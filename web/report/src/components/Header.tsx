@@ -1,0 +1,112 @@
+// The masthead and the control row. The controls scope every chart and
+// table below them, so the row stays in view while scrolling.
+import { For, Show } from 'solid-js';
+import * as format from '../format';
+import { type RunIndex, runIndices } from '../model/access';
+import { useReport } from '../state';
+import type { ThemeChoice } from '../theme';
+import { Swatch } from './common';
+
+const themeChoices: readonly ThemeChoice[] = ['auto', 'light', 'dark'];
+
+function ThemeSwitch() {
+  const report = useReport();
+  return (
+    <fieldset class="theme-switch">
+      <legend class="visually-hidden">Colour theme</legend>
+      <For each={themeChoices}>
+        {(choice) => (
+          <button
+            type="button"
+            aria-pressed={report.themeChoice() === choice ? 'true' : 'false'}
+            onClick={() => report.chooseTheme(choice)}
+          >
+            {format.sentence(choice)}
+          </button>
+        )}
+      </For>
+    </fieldset>
+  );
+}
+
+export function Masthead() {
+  const report = useReport();
+  const subtitle = () => {
+    const { model } = report;
+    const what = report.isComparison
+      ? `${model.runs.length} runs, compared with ${model.runs[report.baseline]?.label ?? ''}`
+      : `${model.runs[0]?.profile.name ?? ''} profile on ${model.runs[0]?.target.path ?? ''}`;
+    return `${what} · generated ${model.generatedAt.replace('T', ' ').replace('Z', ' UTC')}`;
+  };
+  return (
+    <header class="masthead">
+      <div class="masthead-text">
+        <h1>{report.model.title}</h1>
+        <p class="subtitle">{subtitle()}</p>
+      </div>
+      <ThemeSwitch />
+    </header>
+  );
+}
+
+function RunChip(props: { readonly run: RunIndex }) {
+  const report = useReport();
+  return (
+    <button
+      type="button"
+      class={['run-chip', { 'is-focused': report.focusedRun() === props.run }]}
+      aria-pressed={report.isVisible(props.run) ? 'true' : 'false'}
+      disabled={!report.isComparison}
+      title={report.isComparison ? 'Show or hide this run everywhere. Alt-click shows only this run.' : undefined}
+      onClick={(event) => report.toggleRun(props.run, event.altKey)}
+      onMouseEnter={() => report.focus(props.run)}
+      onMouseLeave={() => report.focus(null)}
+      onFocus={() => report.focus(props.run)}
+      onBlur={() => report.focus(null)}
+    >
+      <Swatch run={props.run} />
+      {report.model.runs[props.run]?.label}
+      <Show when={report.isComparison && props.run === report.baseline}>
+        <span class="baseline-tag">(baseline)</span>
+      </Show>
+    </button>
+  );
+}
+
+export interface Section {
+  readonly id: string;
+  readonly title: string;
+}
+
+export function Controls(props: { readonly sections: readonly Section[] }) {
+  const report = useReport();
+  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return (
+    <div class="controls">
+      <fieldset class="control">
+        <legend class="visually-hidden">Runs shown in every chart</legend>
+        <span class="control-label" aria-hidden="true">
+          {report.isComparison ? 'Runs' : 'Run'}
+        </span>
+        <For each={runIndices(report.model)}>{(run) => <RunChip run={run} />}</For>
+      </fieldset>
+      <label class="control">
+        <span class="control-label">Latency percentile</span>
+        <select
+          value={String(report.percentileIndex())}
+          onChange={(event) => report.selectPercentile(Number(event.currentTarget.value))}
+        >
+          <For each={report.model.percentiles}>
+            {(percentile, index) => <option value={String(index())}>{format.percentile(percentile)}</option>}
+          </For>
+        </select>
+      </label>
+      <nav class="control jump" aria-label="Sections">
+        <span class="control-label">Go to</span>
+        <select onChange={(event) => scrollTo(event.currentTarget.value)}>
+          <For each={props.sections}>{(section) => <option value={section.id}>{section.title}</option>}</For>
+        </select>
+      </nav>
+    </div>
+  );
+}

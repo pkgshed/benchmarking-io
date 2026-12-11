@@ -3,3 +3,6 @@
 
 # Default location of benchmark runs
 /results/
+
+# Frontend dependencies
+/web/report/node_modules/

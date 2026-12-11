@@ -141,19 +141,62 @@ func TestWritePageEscapesTitle(t *testing.T) {
 	assert.Contains(t, string(page), "&lt;/title&gt;&lt;script&gt;")
 }
 
-// The assets are inlined into script and style elements, so none of
-// them may contain a closing script tag.
-func TestAssetsCannotCloseTheirElement(t *testing.T) {
-	for _, name := range []string{"assets/report.js", "assets/report.css", "assets/echarts/echarts.min.js"} {
-		t.Run(name, func(t *testing.T) {
+func TestEmbeddedPageHasEachPlaceholderOnce(t *testing.T) {
+	for _, placeholder := range []string{titlePlaceholder, dataPlaceholder} {
+		t.Run(placeholder, func(t *testing.T) {
 			// Act
-			data, err := assets.ReadFile(name)
+			count := strings.Count(page, placeholder)
 
 			// Assert
-			require.NoError(t, err)
-			assert.NotContains(t, strings.ToLower(string(data)), "</script")
+			assert.Equal(t, 1, count, "rebuild the frontend with `just frontend-build`")
 		})
 	}
+}
+
+func TestFillPlaceholders(t *testing.T) {
+	// Arrange
+	template := "<title>TITLE</title><script>DATA</script>"
+	values := map[string]string{"TITLE": "a DATA title", "DATA": `{"title":"TITLE"}`}
+
+	// Act
+	filled, err := fillPlaceholders(template, values)
+
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, `<title>a DATA title</title><script>{"title":"TITLE"}</script>`, filled,
+		"values that contain placeholder names stay as they are")
+}
+
+func TestFillPlaceholdersRejectsMissingOrRepeatedPlaceholders(t *testing.T) {
+	for name, template := range map[string]string{
+		"missing":  "<title></title>",
+		"repeated": "<title>TITLE</title><h1>TITLE</h1>",
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Act
+			_, err := fillPlaceholders(template, map[string]string{"TITLE": "x"})
+
+			// Assert
+			assert.ErrorContains(t, err, "TITLE placeholders, want 1")
+		})
+	}
+}
+
+// The JSON golden file is also the fixture of the frontend tests and of
+// its development server, so both sides work from the same data.
+func TestWriteJSON(t *testing.T) {
+	// Arrange
+	directory := t.TempDir()
+	model := NewModel(loadRuns(t, 2), 0, "diskbench test", generatedAt)
+
+	// Act
+	err := Write(directory, model)
+
+	// Assert
+	require.NoError(t, err)
+	content, err := os.ReadFile(filepath.Join(directory, jsonFile))
+	require.NoError(t, err)
+	golden.AssertBytes(t, content, jsonFile+".golden")
 }
 
 func TestFloatEncodesNaNAsNull(t *testing.T) {

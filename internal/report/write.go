@@ -1,22 +1,29 @@
 package report
 
 import (
-	"bytes"
-	"embed"
+	"cmp"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"html"
 	"os"
 	"path/filepath"
-	"text/template"
+	"slices"
+	"strings"
 )
 
-// The report page is one self-contained HTML file: ECharts, the page
-// script, the style sheet and the data are all inlined, so it opens
-// offline and can be mailed or archived as a single file.
+// page is the report frontend: one self-contained HTML file that the
+// web/report project builds, with its script, styles and charts inlined.
+// It opens offline and can be mailed or archived as a single file.
 //
-//go:embed assets/report.html assets/report.css assets/report.js assets/echarts/echarts.min.js
-var assets embed.FS
+//go:embed frontend/index.html
+var page string
+
+// The page carries one of each placeholder, which Write fills in.
+const (
+	titlePlaceholder = "DISKBENCH_REPORT_TITLE"
+	dataPlaceholder  = "DISKBENCH_REPORT_DATA"
+)
 
 const (
 	htmlFile = "index.html"
@@ -34,8 +41,12 @@ func Write(directory string, model Model) error {
 	if err != nil {
 		return fmt.Errorf("encode report data: %w", err)
 	}
-	if err := writeHTML(filepath.Join(directory, htmlFile), model.Title, data); err != nil {
+	rendered, err := renderPage(model.Title, data)
+	if err != nil {
 		return err
+	}
+	if err := os.WriteFile(filepath.Join(directory, htmlFile), []byte(rendered), 0o644); err != nil {
+		return fmt.Errorf("write %s: %w", htmlFile, err)
 	}
 
 	indented, err := json.MarshalIndent(model, "", "  ")
@@ -48,49 +59,41 @@ func Write(directory string, model Model) error {
 	return writeCSVFiles(directory, model)
 }
 
-// page holds the pieces inlined into the HTML template. The template is
-// text/template, so Title is escaped here. The JSON is safe inside a
-// script element because encoding/json escapes <, > and &.
-type page struct {
-	Title   string
-	Style   string
-	ECharts string
-	Data    string
-	Script  string
+// renderPage fills the placeholders of the page. The title is
+// HTML-escaped. The data is safe inside its script element because
+// encoding/json escapes <, > and &, so it can never close the element.
+func renderPage(title string, data []byte) (string, error) {
+	return fillPlaceholders(page, map[string]string{
+		titlePlaceholder: html.EscapeString(title),
+		dataPlaceholder:  string(data),
+	})
 }
 
-func writeHTML(path, title string, data []byte) error {
-	layout, err := assets.ReadFile("assets/report.html")
-	if err != nil {
-		return err
-	}
-	parsed, err := template.New("report").Parse(string(layout))
-	if err != nil {
-		return fmt.Errorf("parse report template: %w", err)
+// fillPlaceholders replaces each placeholder, which must occur exactly
+// once in template. It locates all of them before replacing any, so a
+// value that happens to contain a placeholder name is left alone.
+func fillPlaceholders(template string, values map[string]string) (string, error) {
+	type position struct {
+		start       int
+		placeholder string
 	}
 
-	content := page{Title: html.EscapeString(title), Data: string(data)}
-	for _, asset := range []struct {
-		name   string
-		target *string
-	}{
-		{"assets/report.css", &content.Style},
-		{"assets/echarts/echarts.min.js", &content.ECharts},
-		{"assets/report.js", &content.Script},
-	} {
-		text, err := assets.ReadFile(asset.name)
-		if err != nil {
-			return err
+	var positions []position
+	for placeholder := range values {
+		if count := strings.Count(template, placeholder); count != 1 {
+			return "", fmt.Errorf("render report page: %d %s placeholders, want 1", count, placeholder)
 		}
-		*asset.target = string(text)
+		positions = append(positions, position{strings.Index(template, placeholder), placeholder})
 	}
+	slices.SortFunc(positions, func(a, b position) int { return cmp.Compare(a.start, b.start) })
 
-	var buffer bytes.Buffer
-	if err := parsed.Execute(&buffer, content); err != nil {
-		return fmt.Errorf("render report: %w", err)
+	var builder strings.Builder
+	previous := 0
+	for _, found := range positions {
+		builder.WriteString(template[previous:found.start])
+		builder.WriteString(values[found.placeholder])
+		previous = found.start + len(found.placeholder)
 	}
-	if err := os.WriteFile(path, buffer.Bytes(), 0o644); err != nil {
-		return fmt.Errorf("write %s: %w", filepath.Base(path), err)
-	}
-	return nil
+	builder.WriteString(template[previous:])
+	return builder.String(), nil
 }

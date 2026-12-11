@@ -138,7 +138,7 @@ The report directory contains the following files:
 
 | File | Content |
 | --- | --- |
-| `index.html` | The interactive report, with Apache ECharts and all data inlined |
+| `index.html` | The interactive report, with its code, styles and data inlined |
 | `report.json` | The data behind the report |
 | `summary.csv` | One row per run, test, group and direction: workload parameters, IOPS, MB/s, mean, min, max and percentile latencies, CPU usage |
 | `latency-percentiles.csv` | Latency distributions, one row per percentile |
@@ -286,23 +286,37 @@ The code is organized as follows:
 | `internal/runner` | Running fio, the monitor and `smartctl`; the run manifest |
 | `internal/fio` | Parsing fio's JSON+ output, logs and histograms |
 | `internal/results`, `internal/compare` | Loading runs, timeline analysis, headlines and scores |
-| `internal/report` | The HTML report, JSON and CSV files |
+| `internal/report` | The report data model, JSON and CSV files, and the embedded report page |
+| `web/report` | The report page: a Solid and TypeScript app built into one HTML file |
 
 The [justfile](justfile) holds the common tasks. Run `just` to list them. The main ones:
 
 | Recipe | Effect |
 | --- | --- |
 | `just build` | Builds `diskbench` into the repository root. |
-| `just check` | Runs the static checks and all tests. |
+| `just check` | Runs every check: Go lint and tests, frontend lint, types and tests, and the freshness of generated files. |
 | `just lint` | Runs golangci-lint with the rules in [`.golangci.yml`](.golangci.yml). |
-| `just fmt` | Formats the code and sorts imports. |
+| `just fmt` | Formats the Go and frontend code. |
 | `just update-golden` | Rewrites the golden files under `testdata/` after an intended output change. |
+| `just generate-types` | Regenerates the TypeScript types of the report data from `internal/report/model.go`. |
+| `just frontend-dev` | Serves the report page with live reload on the data of the Go test fixture. |
+| `just frontend-build` | Builds the report page into `internal/report/frontend/index.html`. |
 | `just demo-report` | Builds a sample report from a short run on tmpfs, so report changes can be checked without wearing a disk. |
 
-golangci-lint is pinned in its own module, [`tools/golangci-lint/go.mod`](tools/golangci-lint/go.mod), and runs through `go tool`, so it needs no separate installation. Recipes longer than a few lines live in [`scripts`](scripts).
+golangci-lint and tygo are pinned in their own modules below [`tools`](tools) and run through `go tool`, so they need no separate installation. Recipes longer than a few lines live in [`scripts`](scripts).
 
-The tests use recorded fio output and need neither fio nor a disk. They follow the arrange, act, assert pattern with testify and load their inputs from `testdata/` directories. Large expected outputs, such as the CSV exports and the plan text, are golden files compared with `gotest.tools/v3/golden`; after an intended change, review the diff of `just update-golden`. The report vendors Apache ECharts 6.1.0; see [`internal/report/assets/echarts/README.md`](internal/report/assets/echarts/README.md) for its source and update steps.
+### Report page
+
+The report page lives in [`web/report`](web/report): a [Solid](https://www.solidjs.com) app in TypeScript, built with Vite and `vite-plugin-singlefile` into one self-contained HTML file. It draws its charts with a tree-shaken build of [Apache ECharts](https://echarts.apache.org). The frontend tools need [bun](https://bun.sh); its lockfile pins every package.
+
+The build writes `internal/report/frontend/index.html`, which is committed and embedded into the Go binary, so building or installing `diskbench` needs Go only. When `diskbench` writes a report, it replaces the page's two placeholders with the report title and the JSON data. `just check` rebuilds the page and fails when the committed file is out of date.
+
+The TypeScript types of the report data are generated from the Go model with [tygo](https://github.com/gzuidhof/tygo), so both sides change together. The Go tests keep the JSON of a sample report as the golden file `internal/report/testdata/report.json.golden`; the frontend tests and the development server use it as their data.
+
+A build plugin collects the licences of the bundled packages into the page, where the footer shows them under **Third-party licences**.
+
+The tests use recorded fio output and need neither fio nor a disk. They follow the arrange, act, assert pattern with testify and load their inputs from `testdata/` directories. Large expected outputs, such as the CSV exports and the plan text, are golden files compared with `gotest.tools/v3/golden`; after an intended change, review the diff of `just update-golden`. The frontend tests use vitest and cover the formatting, data access and chart building code.
 
 ## Licence
 
-For the licence of `diskbench`, see [LICENSE](LICENSE). Apache ECharts is licensed under the Apache License 2.0.
+For the licence of `diskbench`, see [LICENSE](LICENSE). The report page bundles Apache ECharts (Apache License 2.0) and Solid (MIT); each report lists the full licence texts of its bundled packages.

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- diskbench replaces the two DISKBENCH_REPORT_ placeholders when it writes a report. -->
+    <title>DISKBENCH_REPORT_TITLE</title>
+  </head>
+  <body>
+    <div id="app">
+      <noscript>This report needs JavaScript to draw its charts. The same data is in report.json and the CSV files next to this page.</noscript>
+    </div>
+    <script type="application/json" id="report-data">DISKBENCH_REPORT_DATA</script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
