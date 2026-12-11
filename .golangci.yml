@@ -1,0 +1,58 @@
+# golangci-lint configuration. Run it with `just lint`, which uses the
+# version pinned in tools/golangci-lint/go.mod.
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - copyloopvar
+    - dupword
+    - errchkjson
+    - errname
+    - errorlint
+    - forcetypeassert
+    - gocritic
+    - intrange
+    - modernize
+    - nilerr
+    - noctx
+    - nolintlint
+    - predeclared
+    - sloglint
+    - testifylint
+    - thelper
+    - unconvert
+    - unparam
+    - usetesting
+  settings:
+    errcheck:
+      # Discarded errors must be visible as `_ = ...`; a bare call that
+      # drops its error is reported.
+      check-blank: false
+      check-type-assertions: true
+    errorlint:
+      errorf: true
+      asserts: true
+      comparison: true
+    sloglint:
+      no-mixed-args: true
+      kv-only: true
+      static-msg: true
+      key-naming-case: snake
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/pkgshed/benchmarking-io
+
+issues:
+  # Report every finding instead of the first few per linter.
+  max-issues-per-linter: 0
+  max-same-issues: 0

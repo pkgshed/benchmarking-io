@@ -285,11 +285,18 @@ The code is organized as follows:
 | `internal/results`, `internal/compare` | Loading runs, timeline analysis, headlines and scores |
 | `internal/report` | The HTML report, JSON and CSV files |
 
-Run the tests with:
+The [justfile](justfile) holds the common tasks. Run `just` to list them. The main ones:
 
-```sh
-go test ./...
-```
+| Recipe | Effect |
+| --- | --- |
+| `just build` | Builds `diskbench` into the repository root. |
+| `just check` | Runs the static checks and all tests. |
+| `just lint` | Runs golangci-lint with the rules in [`.golangci.yml`](.golangci.yml). |
+| `just fmt` | Formats the code and sorts imports. |
+| `just update-golden` | Rewrites the golden files under `testdata/` after an intended output change. |
+| `just demo-report` | Builds a sample report from a short run on tmpfs, so report changes can be checked without wearing a disk. |
+
+golangci-lint is pinned in its own module, [`tools/golangci-lint/go.mod`](tools/golangci-lint/go.mod), and runs through `go tool`, so it needs no separate installation. Recipes longer than a few lines live in [`scripts`](scripts).
 
 The tests use recorded fio output and need neither fio nor a disk. The report vendors Apache ECharts 6.1.0; see [`internal/report/assets/echarts/README.md`](internal/report/assets/echarts/README.md) for its source and update steps.
 
