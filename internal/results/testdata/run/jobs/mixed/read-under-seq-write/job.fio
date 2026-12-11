@@ -1,0 +1,26 @@
+# diskbench:title       = Read latency under a sequential write load
+# diskbench:category    = mixed
+# diskbench:metric      = read.p99
+# diskbench:description = A QD1 random reader runs next to a heavy sequential writer. Compare its latency with the idle QD1 read test to see how much writes interfere with reads.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+
+# The reader and the writer run at the same time. new_group keeps their
+# statistics apart instead of merging them into one reporting group.
+[reader]
+rw=randread
+bs=4k
+iodepth=1
+
+[writer]
+new_group
+rw=write
+bs=1m
+iodepth=32

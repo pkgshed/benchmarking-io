@@ -1,0 +1,23 @@
+# diskbench:title       = Buffered vs direct sequential read, 1 MiB
+# diskbench:category    = cache
+# diskbench:metric      = read.bandwidth
+# diskbench:description = The same synchronous sequential read through the page cache and with O_DIRECT. The difference is the effect of kernel read-ahead and cache overhead.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=psync
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+rw=read
+bs=1m
+# Drop the file's cached pages before each section, so buffered reads start cold.
+invalidate=1
+
+[buffered]
+direct=0
+
+[direct]
+stonewall
+direct=1
