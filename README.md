@@ -352,7 +352,7 @@ The [justfile](justfile) holds the common tasks. Run `just` to list them. The ma
 | Recipe | Effect |
 | --- | --- |
 | `just build` | Builds `diskbench` into the repository root. |
-| `just check` | Runs every check: Go lint and tests, frontend lint, types and tests, and the freshness of generated files. |
+| `just check` | Runs every check: Go lint and tests, the change files, frontend lint, types and tests, and the freshness of generated files. |
 | `just lint` | Runs golangci-lint with the rules in [`.golangci.yml`](.golangci.yml). |
 | `just fmt` | Formats the Go and frontend code. |
 | `just update-golden` | Rewrites the golden files under `testdata/` after an intended output change. |
@@ -360,8 +360,10 @@ The [justfile](justfile) holds the common tasks. Run `just` to list them. The ma
 | `just frontend-dev` | Serves the report page with live reload on the data of the Go test fixture. |
 | `just frontend-build` | Builds the report page into `internal/report/frontend/index.html`. |
 | `just demo-report` | Builds a sample report from a short run on tmpfs, so report changes can be checked without wearing a disk. |
+| `just change` | Records a change for the changelog, see [Changelog](#changelog). |
+| `just changes` | Checks the change files and the changelog. |
 
-golangci-lint and tygo are pinned in their own modules below [`tools`](tools) and run through `go tool`, so they need no separate installation. Recipes longer than a few lines live in [`scripts`](scripts).
+golangci-lint, tygo and wlz are pinned in their own modules below [`tools`](tools) and run through `go tool`, so they need no separate installation. Recipes longer than a few lines live in [`scripts`](scripts).
 
 ### Report page
 
@@ -376,6 +378,26 @@ The page reads archives with its own small zip reader in `web/report/src/archive
 A build plugin collects the licences of the bundled packages into the page, where the footer shows them under **Third-party licences**.
 
 The tests use recorded fio output and need neither fio nor a disk. They follow the arrange, act, assert pattern with testify and load their inputs from `testdata/` directories. Large expected outputs, such as the CSV exports and the plan text, are golden files compared with `gotest.tools/v3/golden`; after an intended change, review the diff of `just update-golden`. The frontend tests use vitest and cover the formatting, data access, comparison, archive reading and chart building code.
+
+### Changelog
+
+[`CHANGELOG.md`](CHANGELOG.md) lists the changes of each release. [wandelzeug](https://github.com/pkgshed/wandelzeug) writes it from change files in `.changes/unreleased`, one Markdown file per change, so branches don't conflict over the changelog. Its configuration is [`.changes/wandelzeug.yaml`](.changes/wandelzeug.yaml).
+
+When users of `diskbench` notice a change, such as a new option, a changed default or a fixed bug, record it on the same branch:
+
+```sh
+just change
+```
+
+`just change` runs `wlz new`, which asks for the kind of the change, such as `Added` or `Fixed`, and the text of its entry. To record a change without questions, pass them as options:
+
+```sh
+just change --kind Added --body "* TEXT"
+```
+
+Replace `TEXT` with the entry as users read it, for example `` `--keep-data` for `run`, which keeps the data file after the run``. The kinds `Changed` and `Fixed` also take `--breaking` or `--no-breaking`. Commit the change file together with the change. Refactoring, tests and CI need no change file.
+
+`just check` validates the change files and the changelog. Don't edit the changelog between its `wlz` markers by hand: wandelzeug writes the releases there from the change files.
 
 ### Continuous integration and releases
 

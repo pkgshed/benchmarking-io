@@ -2,6 +2,7 @@
 
 golangci_lint := "go tool -modfile=tools/golangci-lint/go.mod golangci-lint"
 tygo := "go tool -modfile=tools/tygo/go.mod tygo"
+wlz := "go tool -modfile=tools/wandelzeug/go.mod wlz"
 frontend := "web/report"
 
 # List the recipes.
@@ -29,14 +30,27 @@ fmt: frontend-install
     {{golangci_lint}} fmt ./...
     cd {{frontend}} && bun run lint --write
 
-# Run every check: Go, frontend, and the freshness of generated files.
-check: lint test frontend-check check-generated
+# Run every check: Go, change files, frontend, and the freshness of generated files.
+check: lint test changes frontend-check check-generated
 
 # Tidy the main module and the tool modules.
 tidy:
     go mod tidy
     cd tools/golangci-lint && go mod tidy
     cd tools/tygo && go mod tidy
+    cd tools/wandelzeug && go mod tidy
+
+# Without options, wlz asks for the kind and the text. With options, it
+# asks nothing, for example:
+#   just change --kind Fixed --no-breaking --body "* A crash when the target is a symlink"
+[doc("Record a change for the changelog with the pinned wlz.")]
+[positional-arguments]
+change *ARGS:
+    {{wlz}} new "$@"
+
+# Check the unreleased change files and the changelog.
+changes:
+    {{wlz}} check
 
 # Generate the TypeScript types of the report data from the Go model.
 generate-types:
