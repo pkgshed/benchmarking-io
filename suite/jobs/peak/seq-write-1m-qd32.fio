@@ -1,0 +1,18 @@
+# diskbench:title       = Sequential write, 1 MiB, QD32
+# diskbench:category    = peak
+# diskbench:metric      = write.bandwidth
+# diskbench:description = Sequential write throughput after ramp-up. The reference number for large-file writes.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+
+[seq-write]
+rw=write
+bs=1m
+iodepth=32

@@ -1,0 +1,17 @@
+# diskbench:title       = Medium sequential write, 1 MiB, QD32
+# diskbench:category    = sustained
+# diskbench:metric      = write.bandwidth
+# diskbench:description = Several minutes of sequential writes. Long enough to fill a small SLC cache, short enough to finish before heavy thermal throttling.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${MEDIUM_RUNTIME}
+
+[seq-write-1m-qd32-medium]
+rw=write
+bs=1m
+iodepth=32

@@ -1,0 +1,17 @@
+# diskbench:title       = Sustained random write, 4 KiB, QD32
+# diskbench:category    = sustained
+# diskbench:metric      = write.iops
+# diskbench:description = Long random write that drives the drive into garbage collection. Shows steady-state IOPS and how consistent it is from second to second.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${SUSTAINED_RUNTIME}
+
+[randwrite-4k-qd32]
+rw=randwrite
+bs=4k
+iodepth=32

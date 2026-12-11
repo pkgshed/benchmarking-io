@@ -1,0 +1,17 @@
+# diskbench:title       = 4 KiB random write with fsync after every write
+# diskbench:category    = durability
+# diskbench:metric      = sync.p99
+# diskbench:description = Each random 4 KiB write is followed by fsync, which also flushes file metadata. Shows the cost of full durability for scattered updates.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=psync
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+
+[randwrite-fsync]
+rw=randwrite
+bs=4k
+fsync=1

@@ -1,0 +1,30 @@
+# diskbench:title       = File create, stat and delete, 4 jobs
+# diskbench:category    = metadata
+# diskbench:metric      = read.iops
+# diskbench:requires    = filesystem
+# diskbench:description = Four jobs each create, stat and delete 10,000 files in the same directory. Shows how metadata operations scale under directory lock contention.
+
+# fio counts each create, stat or delete as one read I/O, so IOPS here
+# means file operations per second.
+
+[global]
+directory=${META_DIR}
+# Every section uses the same names, so stat and delete find the files
+# that create made.
+filename_format=f.$jobnum.$filenum
+nrfiles=10000
+filesize=4k
+openfiles=1
+numjobs=4
+
+[create]
+ioengine=filecreate
+fallocate=none
+
+[stat]
+stonewall
+ioengine=filestat
+
+[delete]
+stonewall
+ioengine=filedelete

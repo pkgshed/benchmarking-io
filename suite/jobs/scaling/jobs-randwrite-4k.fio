@@ -1,0 +1,40 @@
+# diskbench:title       = Thread scaling, 4 KiB random write, QD8 per job
+# diskbench:category    = scaling
+# diskbench:metric      = write.iops
+# diskbench:sweep       = numjobs
+# diskbench:description = Random write IOPS with 1 to 16 concurrent jobs.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${POINT_RUNTIME}
+ramp_time=${RAMP_TIME}
+rw=randwrite
+bs=4k
+iodepth=8
+
+# Each section is one point of the sweep. stonewall runs the points
+# one after another.
+
+[jobs1]
+stonewall
+numjobs=1
+
+[jobs2]
+stonewall
+numjobs=2
+
+[jobs4]
+stonewall
+numjobs=4
+
+[jobs8]
+stonewall
+numjobs=8
+
+[jobs16]
+stonewall
+numjobs=16

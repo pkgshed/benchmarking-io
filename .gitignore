@@ -1,0 +1,5 @@
+# Built binary
+/diskbench
+
+# Default location of benchmark runs
+/results/

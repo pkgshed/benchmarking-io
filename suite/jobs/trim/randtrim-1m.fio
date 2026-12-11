@@ -1,0 +1,16 @@
+# diskbench:title       = Block device TRIM, random 1 MiB
+# diskbench:category    = trim
+# diskbench:metric      = trim.iops
+# diskbench:requires    = block-device
+# diskbench:description = Sends BLKDISCARD for random 1 MiB ranges of the working region. Shows how quickly the drive accepts deallocation requests. Runs last because it destroys the working set.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=psync
+time_based=1
+runtime=${RUNTIME}
+
+[randtrim]
+rw=randtrim
+bs=1m

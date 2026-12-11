@@ -1,0 +1,55 @@
+# diskbench:title       = Block size scaling, random read, QD32
+# diskbench:category    = scaling
+# diskbench:metric      = read.bandwidth
+# diskbench:sweep       = bs
+# diskbench:description = Random read throughput from 4 KiB to 1 MiB blocks. Shows the transfer size at which the drive becomes bandwidth-bound.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${POINT_RUNTIME}
+ramp_time=${RAMP_TIME}
+rw=randread
+iodepth=32
+
+# Each section is one point of the sweep. stonewall runs the points
+# one after another.
+
+[bs4k]
+stonewall
+bs=4k
+
+[bs8k]
+stonewall
+bs=8k
+
+[bs16k]
+stonewall
+bs=16k
+
+[bs32k]
+stonewall
+bs=32k
+
+[bs64k]
+stonewall
+bs=64k
+
+[bs128k]
+stonewall
+bs=128k
+
+[bs256k]
+stonewall
+bs=256k
+
+[bs512k]
+stonewall
+bs=512k
+
+[bs1m]
+stonewall
+bs=1m

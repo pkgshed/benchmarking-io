@@ -1,0 +1,23 @@
+# diskbench:title       = Buffered vs direct sequential write, 1 MiB
+# diskbench:category    = cache
+# diskbench:metric      = write.bandwidth
+# diskbench:description = The same synchronous sequential write through the page cache and with O_DIRECT. Buffered writes run at memory speed until dirty-page limits force writeback; the time series shows that transition.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=psync
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+rw=write
+bs=1m
+
+[buffered]
+direct=0
+# Flush dirty pages when the section ends, so the next section starts clean.
+end_fsync=1
+
+[direct]
+stonewall
+direct=1

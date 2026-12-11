@@ -1,0 +1,16 @@
+# diskbench:title       = Trim then write, sequential 1 MiB
+# diskbench:category    = trim
+# diskbench:metric      = write.bandwidth
+# diskbench:requires    = block-device
+# diskbench:description = Trims each 1 MiB block and then writes it. Shows write speed into freshly deallocated flash, the best case for garbage collection.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=psync
+time_based=1
+runtime=${RUNTIME}
+
+[trimwrite]
+rw=trimwrite
+bs=1m

@@ -1,0 +1,23 @@
+# diskbench:title       = Buffered vs direct random read, 4 KiB
+# diskbench:category    = cache
+# diskbench:metric      = read.iops
+# diskbench:description = The same synchronous 4 KiB random read through the page cache and with O_DIRECT. With a working set larger than free memory, buffered reads mostly miss the cache and pay extra copy and read-ahead cost.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=psync
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+rw=randread
+bs=4k
+# Drop the file's cached pages before each section, so buffered reads start cold.
+invalidate=1
+
+[buffered]
+direct=0
+
+[direct]
+stonewall
+direct=1

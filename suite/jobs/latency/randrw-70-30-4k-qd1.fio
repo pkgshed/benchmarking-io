@@ -1,0 +1,19 @@
+# diskbench:title       = Mixed 70/30 latency, 4 KiB, QD1
+# diskbench:category    = latency
+# diskbench:metric      = read.p99
+# diskbench:description = Read latency while writes are interleaved on the same queue, without queueing effects.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+
+[randrw-70-30-4k-qd1]
+rw=randrw
+rwmixread=70
+bs=4k
+iodepth=1

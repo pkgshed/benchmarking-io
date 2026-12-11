@@ -1,0 +1,15 @@
+# diskbench:title       = Sequential fill of the working set
+# diskbench:category    = prepare
+# diskbench:metric      = write.bandwidth
+# diskbench:description = Writes the whole working set once, so later read tests hit written blocks instead of sparse, unallocated or trimmed ones. Its throughput is the first-fill write speed.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+
+[fill]
+rw=write
+bs=1m
+iodepth=32

@@ -1,0 +1,19 @@
+# diskbench:title       = Mixed 50/50 random read/write, 4 KiB, QD32
+# diskbench:category    = mixed
+# diskbench:metric      = total.iops
+# diskbench:description = Equal reads and writes interleaved on one queue. A write-heavy mix that exposes read/write contention inside the drive.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+
+[randrw-50-50]
+rw=randrw
+rwmixread=50
+bs=4k
+iodepth=32
