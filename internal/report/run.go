@@ -90,7 +90,7 @@ func healthModelsOf(health []results.DiskHealth) []HealthModel {
 	for _, disk := range health {
 		model := HealthModel{Disk: disk.Disk, Model: disk.Model, Firmware: disk.Firmware, Error: disk.Error, Changes: []ChangeModel{}}
 		for _, change := range disk.Changes {
-			model.Changes = append(model.Changes, ChangeModel{Name: change.Name, Before: Number(change.Before), After: Number(change.After)})
+			model.Changes = append(model.Changes, ChangeModel{Name: change.Name, Before: Float(change.Before), After: Float(change.After)})
 		}
 		models = append(models, model)
 	}

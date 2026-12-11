@@ -1,6 +1,7 @@
 # Common project tasks. Run `just` to list them.
 
 golangci_lint := "go tool -modfile=tools/golangci-lint/go.mod golangci-lint"
+tygo := "go tool -modfile=tools/tygo/go.mod tygo"
 
 # List the recipes.
 default:
@@ -37,6 +38,11 @@ check: lint test
 tidy:
     go mod tidy
     cd tools/golangci-lint && go mod tidy
+    cd tools/tygo && go mod tidy
+
+# Generate the TypeScript types of the report data from the Go model.
+generate-types:
+    {{tygo}} generate
 
 # Build a sample report from a short run on tmpfs; the numbers measure memory.
 demo-report:

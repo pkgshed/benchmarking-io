@@ -58,7 +58,7 @@ func writeCSV(path string, rows [][]string) error {
 	return file.Close()
 }
 
-func formatNumber(value Number, scale float64, decimals int) string {
+func formatNumber(value Float, scale float64, decimals int) string {
 	scaled := float64(value) * scale
 	if math.IsNaN(scaled) || math.IsInf(scaled, 0) {
 		return ""

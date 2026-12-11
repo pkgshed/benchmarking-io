@@ -5,12 +5,12 @@ import (
 	"strconv"
 )
 
-// Number is a float that encodes NaN and infinities as JSON null, which
+// Float is a float64 that encodes NaN and infinities as JSON null, which
 // the charts treat as a gap.
-type Number float64
+type Float float64
 
 // MarshalJSON implements json.Marshaler.
-func (n Number) MarshalJSON() ([]byte, error) {
+func (n Float) MarshalJSON() ([]byte, error) {
 	value := float64(n)
 	if math.IsNaN(value) || math.IsInf(value, 0) {
 		return []byte("null"), nil
@@ -20,16 +20,16 @@ func (n Number) MarshalJSON() ([]byte, error) {
 
 // rounded keeps the given number of decimals, which keeps the embedded
 // data small without losing anything a chart can show.
-func rounded(value float64, decimals int) Number {
+func rounded(value float64, decimals int) Float {
 	if math.IsNaN(value) || math.IsInf(value, 0) {
-		return Number(value)
+		return Float(value)
 	}
 	scale := math.Pow(10, float64(decimals))
-	return Number(math.Round(value*scale) / scale)
+	return Float(math.Round(value*scale) / scale)
 }
 
-func roundedSeries(values []float64, decimals int) []Number {
-	series := make([]Number, len(values))
+func roundedSeries(values []float64, decimals int) []Float {
+	series := make([]Float, len(values))
 	for index, value := range values {
 		series[index] = rounded(value, decimals)
 	}

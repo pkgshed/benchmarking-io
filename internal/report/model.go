@@ -41,9 +41,9 @@ type Model struct {
 // RunModel describes one run and its setup.
 type RunModel struct {
 	Label     string          `json:"label"`
-	Status    string          `json:"status"`
+	Status    string          `json:"status" tstype:"'running' | 'completed' | 'interrupted'"`
 	StartedAt string          `json:"startedAt"`
-	DurationS Number          `json:"durationS"`
+	DurationS Float           `json:"durationS"`
 	Profile   ProfileModel    `json:"profile"`
 	IOEngine  string          `json:"ioengine"`
 	Target    TargetModel     `json:"target"`
@@ -64,7 +64,7 @@ type ProfileModel struct {
 }
 
 type TargetModel struct {
-	Kind         string      `json:"kind"`
+	Kind         string      `json:"kind" tstype:"'filesystem' | 'block-device'"`
 	Path         string      `json:"path"`
 	FSType       string      `json:"fsType"`
 	MountOptions string      `json:"mountOptions"`
@@ -104,8 +104,8 @@ type HealthModel struct {
 
 type ChangeModel struct {
 	Name   string `json:"name"`
-	Before Number `json:"before"`
-	After  Number `json:"after"`
+	Before Float  `json:"before"`
+	After  Float  `json:"after"`
 }
 
 type SkippedModel struct {
@@ -133,19 +133,19 @@ type TestModel struct {
 	Category    string `json:"category"`
 	Description string `json:"description"`
 	Metric      string `json:"metric"`
-	MetricKind  string `json:"metricKind"`
+	MetricKind  string `json:"metricKind" tstype:"'iops' | 'bandwidth' | 'latency'"`
 	// MetricDirection is read, write, trim, sync or total.
-	MetricDirection  string  `json:"metricDirection"`
+	MetricDirection  string  `json:"metricDirection" tstype:"'read' | 'write' | 'trim' | 'sync' | 'total'"`
 	MetricPercentile float64 `json:"metricPercentile"`
-	Sweep            string  `json:"sweep"`
+	Sweep            string  `json:"sweep" tstype:"'' | 'iodepth' | 'numjobs' | 'bs'"`
 	// Groups is the union of the group names of all runs, in order.
 	Groups []string `json:"groups"`
 	// Results has one element per run, null where a run lacks the test.
-	Results []*TestResultModel `json:"results"`
+	Results []*TestResultModel `json:"results" tstype:"(TestResultModel | null)[]"`
 }
 
 type TestResultModel struct {
-	Status  string        `json:"status"`
+	Status  string        `json:"status" tstype:"'pending' | 'completed' | 'failed' | 'skipped' | 'interrupted'"`
 	Reason  string        `json:"reason"`
 	Groups  []GroupModel  `json:"groups"`
 	Monitor *MonitorModel `json:"monitor"`
@@ -154,17 +154,17 @@ type TestResultModel struct {
 type GroupModel struct {
 	Name       string            `json:"name"`
 	SweepValue string            `json:"sweepValue"`
-	OffsetS    Number            `json:"offsetS"`
+	OffsetS    Float             `json:"offsetS"`
 	Params     map[string]string `json:"params"`
-	UserCPU    Number            `json:"userCpu"`
-	SystemCPU  Number            `json:"systemCpu"`
+	UserCPU    Float             `json:"userCpu"`
+	SystemCPU  Float             `json:"systemCpu"`
 	Directions []DirectionModel  `json:"directions"`
 }
 
 type DirectionModel struct {
-	Name      string         `json:"name"`
-	IOPS      Number         `json:"iops"`
-	Bandwidth Number         `json:"bandwidth"`
+	Name      string         `json:"name" tstype:"'read' | 'write' | 'trim' | 'sync'"`
+	IOPS      Float          `json:"iops"`
+	Bandwidth Float          `json:"bandwidth"`
 	IOs       int64          `json:"ios"`
 	Latency   LatencyModel   `json:"latency"`
 	Timeline  *TimelineModel `json:"timeline"`
@@ -172,53 +172,53 @@ type DirectionModel struct {
 
 // LatencyModel holds latencies in nanoseconds.
 type LatencyModel struct {
-	Mean    Number `json:"mean"`
-	Min     Number `json:"min"`
-	Max     Number `json:"max"`
-	StdDev  Number `json:"stdDev"`
-	Samples int64  `json:"samples"`
+	Mean    Float `json:"mean"`
+	Min     Float `json:"min"`
+	Max     Float `json:"max"`
+	StdDev  Float `json:"stdDev"`
+	Samples int64 `json:"samples"`
 	// Percentiles align with Model.Percentiles.
-	Percentiles []Number `json:"percentiles"`
+	Percentiles []Float `json:"percentiles"`
 	// Curve holds [percentile, latency] points of the distribution.
-	Curve [][2]Number `json:"curve"`
+	Curve [][2]Float `json:"curve" tstype:"CurvePoint[]"`
 }
 
 type TimelineModel struct {
-	Time      []Number `json:"t"`
-	IOPS      []Number `json:"iops"`
-	Bandwidth []Number `json:"bandwidth"`
+	Time      []Float `json:"t"`
+	IOPS      []Float `json:"iops"`
+	Bandwidth []Float `json:"bandwidth"`
 	// Latency holds one series per entry of Model.Percentiles.
-	Latency  [][]Number     `json:"latency"`
+	Latency  [][]Float      `json:"latency"`
 	Analysis *AnalysisModel `json:"analysis"`
 }
 
 type AnalysisModel struct {
-	Measure       string      `json:"measure"`
+	Measure       string      `json:"measure" tstype:"'iops' | 'bandwidth'"`
 	Samples       int         `json:"samples"`
-	InitialMedian Number      `json:"initialMedian"`
-	SteadyMedian  Number      `json:"steadyMedian"`
-	SteadyP1      Number      `json:"steadyP1"`
-	SteadyP99     Number      `json:"steadyP99"`
-	Consistency   Number      `json:"consistency"`
+	InitialMedian Float       `json:"initialMedian"`
+	SteadyMedian  Float       `json:"steadyMedian"`
+	SteadyP1      Float       `json:"steadyP1"`
+	SteadyP99     Float       `json:"steadyP99"`
+	Consistency   Float       `json:"consistency"`
 	Cliff         *CliffModel `json:"cliff"`
 }
 
 type CliffModel struct {
-	TimeS       Number `json:"timeS"`
-	BytesBefore Number `json:"bytesBefore"`
+	TimeS       Float `json:"timeS"`
+	BytesBefore Float `json:"bytesBefore"`
 }
 
 type MonitorModel struct {
-	Time           []Number `json:"t"`
-	Util           []Number `json:"util"`
-	QueueSize      []Number `json:"queueSize"`
-	ReadIOPS       []Number `json:"readIops"`
-	WriteIOPS      []Number `json:"writeIops"`
-	ReadBandwidth  []Number `json:"readBandwidth"`
-	WriteBandwidth []Number `json:"writeBandwidth"`
-	ReadAwaitMs    []Number `json:"readAwaitMs"`
-	WriteAwaitMs   []Number `json:"writeAwaitMs"`
-	Temperature    []Number `json:"temperature"`
+	Time           []Float `json:"t"`
+	Util           []Float `json:"util"`
+	QueueSize      []Float `json:"queueSize"`
+	ReadIOPS       []Float `json:"readIops"`
+	WriteIOPS      []Float `json:"writeIops"`
+	ReadBandwidth  []Float `json:"readBandwidth"`
+	WriteBandwidth []Float `json:"writeBandwidth"`
+	ReadAwaitMs    []Float `json:"readAwaitMs"`
+	WriteAwaitMs   []Float `json:"writeAwaitMs"`
+	Temperature    []Float `json:"temperature"`
 }
 
 type ComparisonModel struct {
@@ -233,18 +233,18 @@ type EntryModel struct {
 	Category   string        `json:"category"`
 	Group      string        `json:"group"`
 	Metric     string        `json:"metric"`
-	MetricKind string        `json:"metricKind"`
-	Values     []*ValueModel `json:"values"`
-	Ratios     []*Number     `json:"ratios"`
+	MetricKind string        `json:"metricKind" tstype:"'iops' | 'bandwidth' | 'latency'"`
+	Values     []*ValueModel `json:"values" tstype:"(ValueModel | null)[]"`
+	Ratios     []*Float      `json:"ratios" tstype:"(number | null)[]"`
 }
 
 type ValueModel struct {
-	Value Number `json:"value"`
+	Value Float  `json:"value"`
 	At    string `json:"at"`
 }
 
 type ScoreModel struct {
-	Overall    Number               `json:"overall"`
+	Overall    Float                `json:"overall"`
 	Entries    int                  `json:"entries"`
 	Categories []CategoryScoreModel `json:"categories"`
 }
@@ -252,7 +252,7 @@ type ScoreModel struct {
 type CategoryScoreModel struct {
 	Category string `json:"category"`
 	Title    string `json:"title"`
-	Score    Number `json:"score"`
+	Score    Float  `json:"score"`
 	Entries  int    `json:"entries"`
 }
 
@@ -415,7 +415,7 @@ func latencyModelOf(latency results.Latency) LatencyModel {
 		Max:     rounded(latency.MaxNs, 0),
 		StdDev:  rounded(latency.StdDevNs, 0),
 		Samples: latency.Samples,
-		Curve:   [][2]Number{},
+		Curve:   [][2]Float{},
 	}
 	for _, percent := range results.TimelinePercentiles {
 		model.Percentiles = append(model.Percentiles, percentileOrNaN(latency, percent))
@@ -427,14 +427,14 @@ func latencyModelOf(latency results.Latency) LatencyModel {
 		if samplesAbove < 1 {
 			break
 		}
-		model.Curve = append(model.Curve, [2]Number{Number(percent), rounded(latency.Percentile(percent), 0)})
+		model.Curve = append(model.Curve, [2]Float{Float(percent), rounded(latency.Percentile(percent), 0)})
 	}
 	return model
 }
 
-func percentileOrNaN(latency results.Latency, percent float64) Number {
+func percentileOrNaN(latency results.Latency, percent float64) Float {
 	if latency.Samples == 0 {
-		return Number(math.NaN())
+		return Float(math.NaN())
 	}
 	return rounded(latency.Percentile(percent), 0)
 }
@@ -483,7 +483,7 @@ func monitorModelOf(points []results.MonitorPoint) *MonitorModel {
 	}
 	model := &MonitorModel{}
 	for _, point := range points {
-		model.Time = append(model.Time, Number(point.TimeS))
+		model.Time = append(model.Time, Float(point.TimeS))
 		model.Util = append(model.Util, rounded(point.UtilPercent, 1))
 		model.QueueSize = append(model.QueueSize, rounded(point.QueueSize, 2))
 		model.ReadIOPS = append(model.ReadIOPS, rounded(point.ReadIOPS, 1))
@@ -516,7 +516,7 @@ func comparisonModelOf(comparison compare.Comparison) ComparisonModel {
 			entryModel.Values = append(entryModel.Values, valueModel)
 		}
 		for _, ratio := range entry.Ratios {
-			var ratioModel *Number
+			var ratioModel *Float
 			if ratio != nil {
 				number := rounded(*ratio, 4)
 				ratioModel = &number

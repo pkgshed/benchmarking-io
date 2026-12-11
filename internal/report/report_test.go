@@ -156,9 +156,9 @@ func TestAssetsCannotCloseTheirElement(t *testing.T) {
 	}
 }
 
-func TestNumberEncodesNaNAsNull(t *testing.T) {
+func TestFloatEncodesNaNAsNull(t *testing.T) {
 	// Arrange
-	numbers := []Number{1.5, Number(math.NaN()), Number(math.Inf(1)), 2}
+	numbers := []Float{1.5, Float(math.NaN()), Float(math.Inf(1)), 2}
 
 	// Act
 	data, err := json.Marshal(numbers)
