@@ -14,8 +14,10 @@ on:
         type: boolean
         required: true
 
-permissions:
-  contents: read
+# The workflow sets no permissions of its own. A called workflow can only
+# lower the permissions that its caller grants, and publishing needs the
+# write access that the release workflow grants. The rehearsal workflow
+# grants read access only.
 
 env:
   # GoReleaser is pinned here instead of in tools/, and its action
