@@ -1,0 +1,28 @@
+# Publishes a release when a version tag such as v1.2.0 is pushed. It
+# runs every check first and builds the release only if they pass.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]*"
+
+permissions: {}
+
+jobs:
+  check:
+    name: Check
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  release:
+    name: Release
+    needs: check
+    uses: ./.github/workflows/goreleaser.yml
+    with:
+      publish: true
+    # Creating the GitHub release and uploading its files needs write
+    # access to the repository contents.
+    permissions:
+      contents: write

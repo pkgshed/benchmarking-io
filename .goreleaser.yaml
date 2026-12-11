@@ -1,0 +1,77 @@
+# GoReleaser builds the diskbench release archives. The release workflow
+# runs it for a version tag, and the rehearsal workflow runs the same
+# steps under a local tag without publishing. See
+# https://goreleaser.com/customization/ for the options.
+version: 2
+
+project_name: diskbench
+
+builds:
+  - id: diskbench
+    main: ./cmd/diskbench
+    binary: diskbench
+    env:
+      - CGO_ENABLED=0
+    # diskbench reads /proc and sysfs, so it runs on Linux only.
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    # The default flags would set main.version and similar variables,
+    # which diskbench does not have. Go stamps the tag into the build
+    # info instead, where diskbench --version reads it.
+    ldflags:
+      - -s -w
+    # Fixed timestamps keep the binaries and archives reproducible.
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: diskbench
+    ids:
+      - diskbench
+    formats:
+      - tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    # Fixed owners, modes and times keep the archives the same wherever
+    # they are built, and keep the builder's account name out of them.
+    builds_info:
+      owner: root
+      group: root
+      mode: 0755
+      mtime: "{{ .CommitDate }}"
+    files:
+      - src: LICENSE
+        info:
+          owner: root
+          group: root
+          mode: 0644
+          mtime: "{{ .CommitDate }}"
+      - src: AUTHORS
+        info:
+          owner: root
+          group: root
+          mode: 0644
+          mtime: "{{ .CommitDate }}"
+      - src: README.md
+        info:
+          owner: root
+          group: root
+          mode: 0644
+          mtime: "{{ .CommitDate }}"
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: git
+  sort: asc
+
+release:
+  github:
+    owner: pkgshed
+    name: benchmarking-io
+  # Tags such as v1.2.0-rc.1 become pre-releases.
+  prerelease: auto

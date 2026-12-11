@@ -365,7 +365,7 @@ golangci-lint and tygo are pinned in their own modules below [`tools`](tools) an
 
 ### Report page
 
-The report page lives in [`web/report`](web/report): a [Solid](https://www.solidjs.com) app in TypeScript, built with Vite and `vite-plugin-singlefile` into one self-contained HTML file. It draws its charts with a tree-shaken build of [Apache ECharts](https://echarts.apache.org). The frontend tools need [bun](https://bun.sh); its lockfile pins every package.
+The report page lives in [`web/report`](web/report): a [Solid](https://www.solidjs.com) app in TypeScript, built with Vite and `vite-plugin-singlefile` into one self-contained HTML file. It draws its charts with a tree-shaken build of [Apache ECharts](https://echarts.apache.org). The frontend tools need [bun](https://bun.sh) and [Node.js](https://nodejs.org), which runs Vite and vitest. The `packageManager` field of `web/report/package.json` names the bun version, `web/report/.nvmrc` names the Node.js version, and the lockfile pins every package.
 
 The build writes `internal/report/frontend/index.html`, which is committed and embedded into the Go binary, so building or installing `diskbench` needs Go only. When `diskbench` writes a report, it replaces the page's two placeholders with the report title and the JSON data. `just check` rebuilds the page and fails when the committed file is out of date.
 
@@ -376,6 +376,29 @@ The page reads archives with its own small zip reader in `web/report/src/archive
 A build plugin collects the licences of the bundled packages into the page, where the footer shows them under **Third-party licences**.
 
 The tests use recorded fio output and need neither fio nor a disk. They follow the arrange, act, assert pattern with testify and load their inputs from `testdata/` directories. Large expected outputs, such as the CSV exports and the plan text, are golden files compared with `gotest.tools/v3/golden`; after an intended change, review the diff of `just update-golden`. The frontend tests use vitest and cover the formatting, data access, comparison, archive reading and chart building code.
+
+### Continuous integration and releases
+
+Three GitHub Actions workflows in [`.github/workflows`](.github/workflows) build on each other:
+
+| Workflow | Runs on | Effect |
+| --- | --- | --- |
+| CI | Pushes to `main`, pull requests | Runs `just check` |
+| Release | Pushed version tags such as `v1.2.0` | Runs the CI checks, then builds and publishes the release with [GoReleaser](https://goreleaser.com) |
+| Release rehearsal | Pushes to `main`, pull requests | Runs the release's GoReleaser steps under a temporary local tag, without publishing |
+
+The workflows install the tool versions the repository names: Go from `go.mod`, Node.js and bun as described in [Report page](#report-page), and `just` from the CI workflow. GoReleaser is the exception to the `tools` modules: its version is pinned in `.github/workflows/goreleaser.yml`, and its action installs it there. [`.goreleaser.yaml`](.goreleaser.yaml) configures the release: `tar.gz` archives for Linux on amd64 and arm64, a checksum file, and a changelog from the commit messages. The configuration fixes timestamps, owners and file modes, so rebuilding a commit gives identical archives.
+
+The rehearsal tags the commit `v0.0.0-rehearsal` in the runner's checkout, runs the same release steps without publishing, and then checks that the binary reports that version and that the archives match their checksums. A passing rehearsal and CI run on a commit mean that a version tag on that commit releases successfully.
+
+To release a commit of `main` whose CI and rehearsal passed, tag it and push the tag:
+
+```sh
+git tag -a VERSION -m "diskbench VERSION"
+git push origin VERSION
+```
+
+Replace `VERSION` with the version, for example `v1.2.0`. A tag with a suffix, such as `v1.2.0-rc.1`, becomes a pre-release. `diskbench --version` of the released binary reports the tag.
 
 ## Licence
 

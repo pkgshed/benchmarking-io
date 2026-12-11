@@ -1,0 +1,74 @@
+# Builds the release with GoReleaser. The release workflow calls it to
+# publish a version tag. The rehearsal workflow calls it for every change
+# and runs the same steps under a temporary tag without publishing, so a
+# version tag later finds a working release pipeline.
+name: GoReleaser
+
+on:
+  workflow_call:
+    inputs:
+      publish:
+        description: Publish the release of the pushed tag. Otherwise rehearse a release under a local tag.
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  # GoReleaser is pinned here instead of in tools/, and its action
+  # installs exactly this version.
+  GORELEASER_VERSION: v2.20.6
+  # The tag a rehearsal releases. It exists only in the runner's
+  # checkout and is never pushed.
+  REHEARSAL_TAG: v0.0.0-rehearsal
+
+jobs:
+  goreleaser:
+    name: GoReleaser
+    runs-on: ubuntu-24.04
+    steps:
+      # The changelog needs the full history and the earlier tags.
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Tag the commit for the rehearsal
+        if: ${{ !inputs.publish }}
+        run: git tag "$REHEARSAL_TAG"
+
+      - name: Rehearse the release
+        if: ${{ !inputs.publish }}
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: ${{ env.GORELEASER_VERSION }}
+          args: release --clean --skip=publish
+        env:
+          GORELEASER_CURRENT_TAG: ${{ env.REHEARSAL_TAG }}
+
+      # The binary must report the tag, as a released one would, and the
+      # archives must match their checksums.
+      - name: Check the rehearsed release
+        if: ${{ !inputs.publish }}
+        run: |
+          version=$(dist/diskbench_linux_amd64_v1/diskbench --version)
+          echo "diskbench --version: $version"
+          test "$version" = "diskbench $REHEARSAL_TAG"
+          cd dist
+          sha256sum --check checksums.txt
+
+      - name: Publish the release
+        if: ${{ inputs.publish }}
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: ${{ env.GORELEASER_VERSION }}
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
