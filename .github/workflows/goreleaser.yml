@@ -1,5 +1,6 @@
-# Builds the release with GoReleaser, with the notes that frz renders from
-# the changelog. The release workflow calls it to publish a version tag.
+# Builds the release with GoReleaser: the archives, the container image,
+# and the notes that frz renders from the changelog. The release workflow
+# calls it to publish a version tag.
 # The rehearsal workflow calls it for every change: it releases the
 # pending changes with frz in the runner's checkout and runs the same
 # steps without publishing, so a version tag later finds a working
@@ -16,13 +17,15 @@ on:
 
 # The workflow sets no permissions of its own. A called workflow can only
 # lower the permissions that its caller grants, and publishing needs the
-# write access that the release workflow grants. The rehearsal workflow
-# grants read access only.
+# write access to the contents and the packages that the release workflow
+# grants. The rehearsal workflow grants read access only.
 
 env:
   # GoReleaser is pinned here instead of in tools/, and its action
   # installs exactly this version.
   GORELEASER_VERSION: v2.20.6
+  # The container image as .goreleaser.yaml names it.
+  IMAGE: ghcr.io/pkgshed/diskbench
 
 jobs:
   goreleaser:
@@ -43,6 +46,21 @@ jobs:
           cache-dependency-path: |
             go.sum
             tools/*/go.sum
+
+      # The arm64 image installs its packages under emulation. The action
+      # would pull the latest emulator image, so the image is pinned here.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          image: docker.io/tonistiigi/binfmt:qemu-v10.2.3-68@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+          platforms: arm64
+
+      # GoReleaser builds images with a Buildx builder that runs BuildKit
+      # in a container. The BuildKit image is pinned as well.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 
       # The rehearsal releases in the runner's checkout, which nothing
       # pushes. frz and wlz run as the modules in tools/ pin them. frz
@@ -78,6 +96,32 @@ jobs:
           go tool -modfile=tools/freigabezeug/go.mod frz notes "${TAG#v}" >"$RUNNER_TEMP/release-notes.md"
           cat "$RUNNER_TEMP/release-notes.md"
 
+      # GoReleaser builds images only while it publishes, so the rehearsal
+      # builds them with a snapshot, which pushes nothing. A snapshot loads
+      # one image per platform into Docker, with the version of the
+      # snapshot and the architecture as its tag.
+      - name: Build the container images for the rehearsal
+        if: ${{ !inputs.publish }}
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: ${{ env.GORELEASER_VERSION }}
+          args: release --clean --snapshot
+        env:
+          GORELEASER_CURRENT_TAG: ${{ steps.rehearsal.outputs.tag }}
+
+      # The amd64 image must complete a short run. The arm64 image runs
+      # under emulation, so it only has to start diskbench and fio.
+      - name: Check the rehearsed container images
+        if: ${{ !inputs.publish }}
+        shell: bash
+        env:
+          TAG: ${{ steps.rehearsal.outputs.tag }}
+        run: |
+          snapshot="$IMAGE:${TAG#v}-rehearsal"
+          scripts/check-image.sh "$snapshot-amd64" "$TAG" "$RUNNER_TEMP/image-check"
+          docker run --rm --platform linux/arm64 "$snapshot-arm64" --version
+          docker run --rm --platform linux/arm64 --entrypoint fio "$snapshot-arm64" --version
+
       - name: Rehearse the release
         if: ${{ !inputs.publish }}
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
@@ -99,6 +143,14 @@ jobs:
           test "$version" = "diskbench $TAG"
           cd dist
           sha256sum --check checksums.txt
+
+      - name: Log in to the GitHub container registry
+        if: ${{ inputs.publish }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
 
       - name: Publish the release
         if: ${{ inputs.publish }}

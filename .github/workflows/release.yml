@@ -23,6 +23,8 @@ jobs:
     with:
       publish: true
     # Creating the GitHub release and uploading its files needs write
-    # access to the repository contents.
+    # access to the repository contents. Pushing the container image
+    # needs write access to the packages.
     permissions:
       contents: write
+      packages: write

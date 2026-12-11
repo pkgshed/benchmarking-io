@@ -41,7 +41,7 @@ This README is for people who benchmark storage on Linux, for example to choose 
 
 4. Open the report. When the run ends, `diskbench` prints its path, for example `results/20261211T150301Z-990-pro-2tb-ext4/report/index.html`, and the path of the run archive next to the run directory. The page works offline and contains everything it needs.
 
-To compare runs, see [Compare runs](#compare-runs).
+To compare runs, see [Compare runs](#compare-runs). To run `diskbench` without installing Go or fio, see [Run in a container](#run-in-a-container).
 
 ## What the suite measures
 
@@ -111,6 +111,46 @@ To benchmark an unused device, run the following command as root:
 ```
 
 Replace `DEVICE` with the device name, for example `nvme1n1`. The working set is the first `--size` bytes of the device.
+
+## Run in a container
+
+Each release publishes a container image, `ghcr.io/pkgshed/diskbench`, for Linux on amd64 and arm64. The image holds `diskbench`, fio and `smartctl`, so the host needs only a container engine such as Docker or Podman. It takes the same commands and flags as the binary.
+
+To run the quick profile on a filesystem, run the following command:
+
+```sh
+docker run --rm \
+  --hostname "$(hostname)" \
+  --volume TARGET_DIR:/target \
+  --volume RESULTS_DIR:/work/results \
+  ghcr.io/pkgshed/diskbench:VERSION run --target /target --profile quick
+```
+
+Replace `TARGET_DIR` with the absolute path of a directory on the filesystem that you want to measure, `RESULTS_DIR` with the absolute path of a directory on another disk, and `VERSION` with a release, such as `0.1.0`. The run directory, with the report and the run archive, goes to `RESULTS_DIR`.
+
+A run in a container differs from a run on the host in the following points:
+
+- Mount both directories. Without the mount at `/target`, the run measures the storage of the container engine. Without the mount at `/work/results`, the results are gone when the container exits.
+- `--hostname` gives the run the name of the host. Without it, the report shows the ID of the container. The report names the Alpine Linux release of the image as the operating system, next to the kernel of the host.
+- Drive health snapshots need direct access to the drive, which `--privileged` grants. Without it, the run logs a warning and records no drive health.
+- A filesystem that reports no device number of its own, such as btrfs, needs `--privileged` as well, because `diskbench` then finds the disk through its device file. Without it, the run records no device samples and no drive temperature.
+
+To benchmark a raw block device, as [Benchmark a raw block device](#benchmark-a-raw-block-device) describes, give the container the devices of the host with `--privileged`:
+
+```sh
+docker run --rm --privileged \
+  --hostname "$(hostname)" \
+  --volume RESULTS_DIR:/work/results \
+  ghcr.io/pkgshed/diskbench:VERSION run --target /dev/DEVICE --destroy-data /dev/DEVICE --profile standard
+```
+
+To serve the viewer from the image, as [Open run archives](#open-run-archives) describes, publish its port:
+
+```sh
+docker run --rm --publish 127.0.0.1:8080:8080 ghcr.io/pkgshed/diskbench:VERSION serve --listen 0.0.0.0:8080
+```
+
+The viewer is then at `http://127.0.0.1:8080/` on the host.
 
 ## Read the report
 
@@ -406,12 +446,14 @@ Three GitHub Actions workflows in [`.github/workflows`](.github/workflows) build
 | Workflow | Runs on | Effect |
 | --- | --- | --- |
 | CI | Pushes to `main`, pull requests | Runs `just check` |
-| Release | Pushed version tags such as `v1.2.0` | Runs the CI checks, then builds and publishes the release with [GoReleaser](https://goreleaser.com), with the notes from the changelog |
-| Release rehearsal | Pushes to `main`, pull requests | Releases the pending changes with frz in the runner's checkout, then runs the release's GoReleaser steps without publishing |
+| Release | Pushed version tags such as `v1.2.0` | Runs the CI checks, then builds and publishes the release with [GoReleaser](https://goreleaser.com): the archives, the container image, and the notes from the changelog |
+| Release rehearsal | Pushes to `main`, pull requests | Releases the pending changes with frz in the runner's checkout, then runs the release's GoReleaser steps without publishing, and builds and checks the container image |
 
-The workflows install the tool versions the repository names: Go from `go.mod`, Node.js and bun as described in [Report page](#report-page), and `just` from the CI workflow. GoReleaser is the exception to the `tools` modules: its version is pinned in `.github/workflows/goreleaser.yml`, and its action installs it there. [`.goreleaser.yaml`](.goreleaser.yaml) configures the release: `tar.gz` archives for Linux on amd64 and arm64, and a checksum file. The description of each GitHub release holds the notes of its version from the changelog, which `frz notes` renders. The configuration fixes timestamps, owners and file modes, so rebuilding a commit gives identical archives.
+The workflows install the tool versions the repository names: Go from `go.mod`, Node.js and bun as described in [Report page](#report-page), and `just` from the CI workflow. GoReleaser is the exception to the `tools` modules: its version is pinned in `.github/workflows/goreleaser.yml`, and its action installs it there. [`.goreleaser.yaml`](.goreleaser.yaml) configures the release: `tar.gz` archives for Linux on amd64 and arm64, a checksum file, and the container image. The description of each GitHub release holds the notes of its version from the changelog, which `frz notes` renders. The configuration fixes timestamps, owners and file modes, so rebuilding a commit gives identical archives.
 
-The rehearsal runs `frz release` in the runner's checkout. When no change is pending, it records a stand-in change first. It then builds the release with its notes, without publishing, and checks that the binary reports the new tag and that the archives match their checksums. A passing rehearsal and CI run on a commit of `main` mean that releasing that commit succeeds.
+The [`Dockerfile`](Dockerfile) describes the container image: an Alpine Linux base, pinned by its digest, with fio and smartmontools, pinned by their versions. GoReleaser copies the binaries that it built into the image, for amd64 and arm64, and pushes the image to the GitHub container registry as `ghcr.io/pkgshed/diskbench`, with the version and `latest` as its tags. A pre-release doesn't move `latest`. The workflow also pins the QEMU and BuildKit images that build the image.
+
+The rehearsal runs `frz release` in the runner's checkout. When no change is pending, it records a stand-in change first. It then builds the release with its notes, without publishing, and checks that the binary reports the new tag and that the archives match their checksums. GoReleaser builds images only while it publishes, so the rehearsal builds them with a snapshot, which pushes nothing. [`scripts/check-image.sh`](scripts/check-image.sh) then runs three short jobs in the amd64 image, and the arm64 image must start `diskbench` and fio under emulation. A passing rehearsal and CI run on a commit of `main` mean that releasing that commit succeeds, except for the login to the registry and the push of the image, which only a release runs.
 
 Releases use [freigabezeug](https://github.com/pkgshed/freigabezeug), which runs the pinned wlz as its engine, as [`.changes/freigabezeug.yaml`](.changes/freigabezeug.yaml) configures. To release the pending changes of `main` after its CI and rehearsal passed:
 
@@ -437,10 +479,10 @@ Releases use [freigabezeug](https://github.com/pkgshed/freigabezeug), which runs
    git push --atomic origin main TAG
    ```
 
-   Replace `TAG` with the tag that frz created, for example `v0.1.0`. The tag starts the release workflow.
+   Replace `TAG` with the tag that frz created, for example `v0.1.0`. The tag starts the release workflow, which publishes the GitHub release and pushes the container image.
 
 To see the notes of a release as its GitHub release shows them, run `just release-notes VERSION`, for example `just release-notes 0.1.0`. `diskbench --version` of a released binary reports its tag.
 
 ## Licence
 
-For the licence of `diskbench`, see [LICENSE](LICENSE). The report page bundles Apache ECharts (Apache License 2.0) and Solid (MIT); each report lists the full licence texts of its bundled packages.
+For the licence of `diskbench`, see [LICENSE](LICENSE). The report page bundles Apache ECharts (Apache License 2.0) and Solid (MIT); each report lists the full licence texts of its bundled packages. The container image also holds fio and smartmontools, both under the GNU General Public License, and the packages of its Alpine Linux base, each under its own licence.
