@@ -1,6 +1,7 @@
 package target
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"path"
@@ -108,7 +109,11 @@ func (s sysfs) members(name string) ([]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("resolve block device %s: %w", entry.Name(), err)
 		}
-		if s.isHeldBy(candidatePath, name) {
+		isMember, err := s.isHeldBy(candidatePath, name)
+		if err != nil {
+			return nil, err
+		}
+		if isMember {
 			members = append(members, candidatePath)
 		}
 	}
@@ -116,15 +121,20 @@ func (s sysfs) members(name string) ([]string, error) {
 }
 
 // isHeldBy reports whether the named device is built on the device at
-// devicePath.
-func (s sysfs) isHeldBy(devicePath, holder string) bool {
+// devicePath. sysfs gives every block device a holders directory. A
+// missing one counts as empty, so test fixtures can leave out the
+// holders of devices that nothing is built on.
+func (s sysfs) isHeldBy(devicePath, holder string) (bool, error) {
 	holders, err := fs.ReadDir(s.files, path.Join(devicePath, "holders"))
-	if err != nil {
-		return false
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return false, nil
+	case err != nil:
+		return false, fmt.Errorf("read holders of %s: %w", path.Base(devicePath), err)
 	}
 	return slices.ContainsFunc(holders, func(entry fs.DirEntry) bool {
 		return entry.Name() == holder
-	})
+	}), nil
 }
 
 // wholeDisk returns the disk a partition belongs to, or the device

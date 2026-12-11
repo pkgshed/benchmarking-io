@@ -6,6 +6,7 @@ package target
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -88,7 +89,7 @@ func inspectDirectory(directory string, system sysfs) (Target, error) {
 	if err != nil {
 		return Target{}, fmt.Errorf("inspect target: %w", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	mounts, err := parseMountInfo(file)
 	if err != nil {
@@ -149,10 +150,14 @@ func freeSpace(directory, dataPath string) (int64, error) {
 	}
 	free := int64(stat.Bavail) * stat.Bsize
 
-	if info, err := os.Stat(dataPath); err == nil {
-		free += info.Size()
+	info, err := os.Stat(dataPath)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return free, nil
+	case err != nil:
+		return 0, fmt.Errorf("inspect target %s: %w", dataPath, err)
 	}
-	return free, nil
+	return free + info.Size(), nil
 }
 
 func inspectBlockDevice(devicePath string, info os.FileInfo, system sysfs) (Target, error) {
@@ -229,14 +234,14 @@ func (t Target) confirms(confirmDevice string) bool {
 // EBUSY while a filesystem, device mapper, md, swap or another exclusive
 // opener holds the device or one of its partitions.
 func checkNotInUse(devicePath string) error {
-	descriptor, err := syscall.Open(devicePath, syscall.O_RDONLY|syscall.O_EXCL|syscall.O_CLOEXEC, 0)
-	if errors.Is(err, syscall.EBUSY) {
+	switch descriptor, err := syscall.Open(devicePath, syscall.O_RDONLY|syscall.O_EXCL|syscall.O_CLOEXEC, 0); {
+	case errors.Is(err, syscall.EBUSY):
 		return fmt.Errorf("check target %s: device is in use (mounted, swap, or part of LVM or RAID)", devicePath)
-	}
-	if err != nil {
+	case err != nil:
 		return fmt.Errorf("check target %s: open: %w", devicePath, err)
+	default:
+		return syscall.Close(descriptor)
 	}
-	return syscall.Close(descriptor)
 }
 
 // deviceMajor and deviceMinor decode a Linux dev_t, as the glibc

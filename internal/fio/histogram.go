@@ -149,7 +149,7 @@ func coarseBucketValue(index, coarseness int) float64 {
 // coarsenessOf derives the log_hist_coarseness of a histogram log line
 // from its number of buckets.
 func coarsenessOf(buckets int) (int, error) {
-	for coarseness := 0; coarseness <= 6; coarseness++ {
+	for coarseness := range 7 {
 		if HistogramBuckets>>coarseness == buckets {
 			return coarseness, nil
 		}

@@ -163,13 +163,13 @@ func (s *intervalSeries) timeline(offsetS float64) *Timeline {
 // fio skips logs of clones that never ran.
 func readLog(path string) ([]fio.Sample, error) {
 	file, err := os.Open(path)
-	if errors.Is(err, fs.ErrNotExist) {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
 		return nil, nil
-	}
-	if err != nil {
+	case err != nil:
 		return nil, fmt.Errorf("open log: %w", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	samples, err := fio.ParseLog(file)
 	if err != nil {
@@ -180,13 +180,13 @@ func readLog(path string) ([]fio.Sample, error) {
 
 func readHistogramLog(path string) ([]fio.HistogramSample, error) {
 	file, err := os.Open(path)
-	if errors.Is(err, fs.ErrNotExist) {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
 		return nil, nil
-	}
-	if err != nil {
+	case err != nil:
 		return nil, fmt.Errorf("open histogram log: %w", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	samples, err := fio.ParseHistogramLog(file)
 	if err != nil {

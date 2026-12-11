@@ -86,7 +86,12 @@ func Run(ctx context.Context, config Config, output io.Writer) error {
 			if err := writer.Write(sample.record()); err != nil {
 				return fmt.Errorf("write monitor sample: %w", err)
 			}
+			// Flushing every sample keeps the file complete if the run is
+			// killed.
 			writer.Flush()
+			if err := writer.Error(); err != nil {
+				return fmt.Errorf("write monitor sample: %w", err)
+			}
 			previous, previousTime = current, now
 		}
 	}
@@ -114,7 +119,7 @@ func readDeviceCounters(device string) (counters, error) {
 	if err != nil {
 		return counters{}, fmt.Errorf("read diskstats: %w", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	return parseDiskstats(file, device)
 }
 

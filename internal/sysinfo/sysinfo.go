@@ -87,13 +87,14 @@ func memoryBytes() int64 {
 }
 
 // keyValue returns the trimmed value of the first line in path whose key
-// matches.
+// matches. It returns an empty string, meaning unknown, when the file
+// cannot be read or has no such key.
 func keyValue(path, key, separator string) string {
 	file, err := os.Open(path)
 	if err != nil {
 		return ""
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {

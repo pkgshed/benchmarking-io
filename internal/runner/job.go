@@ -36,14 +36,7 @@ func executeJob(ctx context.Context, options Options, runDir string, planned Pla
 	record := manifest.Job{ID: planned.Job.ID, Dir: filepath.ToSlash(relativeDir), StartedAt: time.Now()}
 	jobDir := filepath.Join(runDir, relativeDir)
 
-	err := prepareJobDir(jobDir, planned, options)
-	if err == nil {
-		err = runFio(ctx, options, jobDir)
-	}
-	if err == nil {
-		err = checkFioOutput(jobDir)
-	}
-
+	err := runJobSteps(ctx, options, jobDir, planned)
 	record.FinishedAt = time.Now()
 	switch {
 	case ctx.Err() != nil:
@@ -54,6 +47,18 @@ func executeJob(ctx context.Context, options Options, runDir string, planned Pla
 		record.Status = manifest.JobCompleted
 	}
 	return record
+}
+
+// runJobSteps prepares the job directory, runs fio and checks what it
+// reported.
+func runJobSteps(ctx context.Context, options Options, jobDir string, planned PlannedJob) error {
+	if err := prepareJobDir(jobDir, planned, options); err != nil {
+		return err
+	}
+	if err := runFio(ctx, options, jobDir); err != nil {
+		return err
+	}
+	return checkFioOutput(jobDir)
 }
 
 // prepareJobDir stores the job file as run and the exact command, so the
@@ -109,7 +114,7 @@ func runFio(ctx context.Context, options Options, jobDir string) error {
 	if err != nil {
 		return fmt.Errorf("create fio error log: %w", err)
 	}
-	defer stderrFile.Close()
+	defer func() { _ = stderrFile.Close() }()
 
 	var stderrTail tailBuffer
 	command := exec.CommandContext(ctx, options.FioPath, fioArguments(jobDir, etaMode(options))...)
@@ -138,10 +143,12 @@ func runFio(ctx context.Context, options Options, jobDir string) error {
 		// that cannot take the escape sequence loses nothing.
 		_, _ = io.WriteString(options.Status, "\r\033[K")
 	}
-	if runErr != nil && ctx.Err() == nil {
+	// fio exits with an error after an interrupt; the caller records
+	// that case as interrupted rather than failed.
+	switch {
+	case runErr != nil && ctx.Err() == nil:
 		return fmt.Errorf("fio: %w: %s", runErr, stderrTail.lastLine())
-	}
-	if monitorErr != nil {
+	case monitorErr != nil:
 		return fmt.Errorf("monitor: %w", monitorErr)
 	}
 	return nil

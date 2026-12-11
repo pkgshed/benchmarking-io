@@ -39,9 +39,9 @@ func Capture(ctx context.Context, smartctlPath, disk string) ([]byte, error) {
 
 	// smartctl's exit status is a bit mask that is non-zero for many
 	// harmless reasons, for example an error log with old entries. The
-	// JSON document says whether the device could be read at all.
-	var exitError *exec.ExitError
-	if err != nil && !errors.As(err, &exitError) {
+	// JSON document says whether the device could be read at all, so only
+	// a failure to run smartctl is an error here.
+	if _, exited := errors.AsType[*exec.ExitError](err); err != nil && !exited {
 		return nil, fmt.Errorf("run smartctl for %s: %w", disk, err)
 	}
 	if err := checkReadable(output); err != nil {

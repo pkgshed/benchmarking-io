@@ -38,12 +38,14 @@ func loadTest(runDir string, variables map[string]string, record manifest.Job) T
 	}
 
 	jobDir := filepath.Join(runDir, filepath.FromSlash(record.Dir))
-	if err := test.load(jobDir, variables); err != nil {
-		hasPartialResults := record.Status == manifest.JobInterrupted || record.Status == manifest.JobFailed
-		if !hasPartialResults {
-			test.Status = manifest.JobFailed
-			test.Reason = "load results: " + err.Error()
-		}
+	err := test.load(jobDir, variables)
+
+	// A failed or interrupted job may lack some files; it keeps the
+	// reason the runner recorded, and whatever did load.
+	unfinished := record.Status == manifest.JobInterrupted || record.Status == manifest.JobFailed
+	if err != nil && !unfinished {
+		test.Status = manifest.JobFailed
+		test.Reason = "load results: " + err.Error()
 	}
 	return test
 }
@@ -240,13 +242,14 @@ func (p Params) value(key string) string {
 
 func loadMonitor(path string, originMs int64) ([]MonitorPoint, error) {
 	file, err := os.Open(path)
-	if errors.Is(err, fs.ErrNotExist) {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		// A target without a local block device has no samples.
 		return nil, nil
-	}
-	if err != nil {
+	case err != nil:
 		return nil, err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	samples, err := monitor.ReadCSV(file)
 	if err != nil {

@@ -49,10 +49,10 @@ func writeCSV(path string, rows [][]string) error {
 	if err != nil {
 		return fmt.Errorf("create %s: %w", filepath.Base(path), err)
 	}
-	defer file.Close()
 
-	writer := csv.NewWriter(file)
-	if err := writer.WriteAll(rows); err != nil {
+	if err := csv.NewWriter(file).WriteAll(rows); err != nil {
+		// The write error is the one to report.
+		_ = file.Close()
 		return fmt.Errorf("write %s: %w", filepath.Base(path), err)
 	}
 	return file.Close()
