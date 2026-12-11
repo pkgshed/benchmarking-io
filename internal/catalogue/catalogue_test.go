@@ -20,6 +20,8 @@ func builtinVariables(p profile.Profile) map[string]string {
 	variables := p.Variables()
 	variables["TARGET"] = "/mnt/test/diskbench.data"
 	variables["SIZE"] = "1073741824"
+	variables["LOG_SIZE"] = "134217728"
+	variables["DATA_SIZE"] = "939524096"
 	variables["META_DIR"] = "/mnt/test/diskbench.meta"
 	variables["IOENGINE"] = "libaio"
 	return variables

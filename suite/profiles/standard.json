@@ -40,6 +40,7 @@
     "cache/randread-4k",
     "cache/seq-write-1m",
     "durability/write-4k-fdatasync",
+    "durability/fdatasync-under-seq-write",
     "durability/randwrite-4k-fsync",
     "durability/write-16k-dsync-direct",
     "metadata/files-create-stat-delete",

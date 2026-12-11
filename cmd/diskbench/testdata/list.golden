@@ -1,12 +1,13 @@
 Profiles
-  full       43 jobs, working set 64 GiB. Exhaustive evaluation in about four and a half hours: every job in the suite, a larger working set, and 60-minute sustained tests.
+  full       44 jobs, working set 64 GiB. Exhaustive evaluation in about four and a half hours: every job in the suite, a larger working set, and 60-minute sustained tests.
   quick      15 jobs, working set 4 GiB. Ten-minute overview: one test per category with short runtimes. Good for a first look and for checking the setup.
-  standard   38 jobs, working set 16 GiB. Drive evaluation in about two hours: every category, the main scaling sweeps, and 30-minute sustained writes.
+  standard   39 jobs, working set 16 GiB. Drive evaluation in about two hours: every category, the main scaling sweeps, and 30-minute sustained writes.
 
 Jobs
   cache/randread-4k                          Buffered vs direct random read, 4 KiB (read.iops)
   cache/seq-read-1m                          Buffered vs direct sequential read, 1 MiB (read.bandwidth)
   cache/seq-write-1m                         Buffered vs direct sequential write, 1 MiB (write.bandwidth)
+  durability/fdatasync-under-seq-write       4 KiB append with fdatasync under a sequential write load (sync.p99)
   durability/randwrite-4k-fsync              4 KiB random write with fsync after every write (sync.p99)
   durability/write-16k-dsync-direct          16 KiB append with O_DIRECT and O_DSYNC (write.p99)
   durability/write-4k-fdatasync              4 KiB append with fdatasync after every write (sync.p99)

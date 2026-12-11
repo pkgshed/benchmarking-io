@@ -76,11 +76,31 @@ func NewPlan(suite catalogue.Suite, chosen profile.Profile, inspected target.Tar
 	return plan, nil
 }
 
+// The log region of the working set: an eighth of it, at most
+// maxLogSize, in whole blocks of logBlockSize.
+const (
+	maxLogSize   = units.Bytes(256 << 20)
+	logBlockSize = units.Bytes(4 << 10)
+)
+
+// logSize returns the size of the log region at the start of the
+// working set. Jobs that pair log writes with a background load write
+// the log there and the load in the rest, so the two never share
+// blocks. For working sets of whole MiB multiples of eight, the region
+// is a whole number of MiB, which keeps the load aligned.
+func logSize(workingSet units.Bytes) units.Bytes {
+	size := min(workingSet/8, maxLogSize)
+	return size - size%logBlockSize
+}
+
 // Variables returns the ${VARIABLES} that job files may use.
 func Variables(chosen profile.Profile, inspected target.Target, ioEngine string) map[string]string {
 	variables := chosen.Variables()
 	variables["TARGET"] = inspected.DataPath
 	variables["SIZE"] = strconv.FormatInt(int64(chosen.Size), 10)
+	logRegion := logSize(chosen.Size)
+	variables["LOG_SIZE"] = strconv.FormatInt(int64(logRegion), 10)
+	variables["DATA_SIZE"] = strconv.FormatInt(int64(chosen.Size-logRegion), 10)
 	variables["IOENGINE"] = ioEngine
 	if inspected.Kind == target.Filesystem {
 		variables["META_DIR"] = inspected.MetaDir

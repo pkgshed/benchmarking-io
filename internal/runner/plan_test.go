@@ -13,6 +13,7 @@ import (
 	"github.com/pkgshed/benchmarking-io/internal/catalogue"
 	"github.com/pkgshed/benchmarking-io/internal/profile"
 	"github.com/pkgshed/benchmarking-io/internal/target"
+	"github.com/pkgshed/benchmarking-io/internal/units"
 )
 
 // testdata/suite holds three jobs: one for any target, one that needs a
@@ -90,6 +91,36 @@ func TestEstimate(t *testing.T) {
 	// between the two runnable jobs, and the metadata job is size-bound.
 	assert.Equal(t, 75*time.Second, bounded)
 	assert.Equal(t, 1, unbounded)
+}
+
+func TestVariablesSplitTheWorkingSet(t *testing.T) {
+	tests := map[string]struct {
+		size     string
+		wantLog  string
+		wantData string
+	}{
+		"capped at 256 MiB":   {"17179869184", "268435456", "16911433728"},
+		"an eighth below cap": {"1073741824", "134217728", "939524096"},
+		"whole 4 KiB blocks":  {"1000000", "122880", "877120"},
+		"below one block":     {"20000", "0", "20000"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			_, chosen := loadSuite(t)
+			size, err := units.ParseBytes(test.size)
+			require.NoError(t, err)
+			chosen.Size = size
+
+			// Act
+			variables := Variables(chosen, directoryTarget, "libaio")
+
+			// Assert
+			assert.Equal(t, test.size, variables["SIZE"])
+			assert.Equal(t, test.wantLog, variables["LOG_SIZE"])
+			assert.Equal(t, test.wantData, variables["DATA_SIZE"])
+		})
+	}
 }
 
 func TestDescribe(t *testing.T) {

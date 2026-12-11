@@ -1,0 +1,33 @@
+# diskbench:title       = 4 KiB append with fdatasync under a sequential write load
+# diskbench:category    = durability
+# diskbench:metric      = sync.p99
+# diskbench:description = The write-ahead-log pattern of the idle fdatasync test, next to a heavy sequential writer, as during a database checkpoint. Compare its latency with the idle test to see how much background writes delay commits.
+
+[global]
+filename=${TARGET}
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+
+# The log: the same buffered appends as the idle fdatasync test, in the
+# log region at the start of the working set.
+[wal-fdatasync]
+ioengine=psync
+rw=write
+bs=4k
+fdatasync=1
+size=${LOG_SIZE}
+
+# The load: the writer of the read-under-write test, in the rest of the
+# working set. Its direct writes never touch the region the log keeps in
+# the page cache, as data files never touch a database's log. new_group
+# keeps its statistics apart from the log's.
+[writer]
+new_group
+ioengine=${IOENGINE}
+direct=1
+rw=write
+bs=1m
+iodepth=32
+offset=${LOG_SIZE}
+size=${DATA_SIZE}

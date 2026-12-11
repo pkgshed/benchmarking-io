@@ -56,7 +56,7 @@ The suite groups its jobs into categories. Each job is one fio job file and repo
 | Latency | 4 KiB random read, write and 70/30 mixed at QD1, and 70/30 at QD16 | Completion latency percentiles from p50 to p99.99 |
 | Scalability | Queue depth 1 to 64, 1 to 16 jobs, block size 4 KiB to 1 MiB | Where throughput saturates and where latency starts to climb |
 | Cache behaviour | Sequential read, random read and sequential write, each buffered and with `O_DIRECT` | The effect of the page cache and read-ahead |
-| Flush and durability | 4 KiB appends with `fdatasync`, 4 KiB random writes with `fsync`, 16 KiB writes with `O_DIRECT` and `O_DSYNC` | Commit latency as a database sees it |
+| Flush and durability | 4 KiB appends with `fdatasync`, alone and next to a sequential writer; 4 KiB random writes with `fsync`; 16 KiB writes with `O_DIRECT` and `O_DSYNC` | Commit latency as a database sees it, and how much a background write load such as a checkpoint delays commits |
 | Filesystem metadata | File create, stat and delete, with 1 and 4 jobs | Metadata and journal performance |
 | Trim and discard | Hole punching on a filesystem; `BLKDISCARD` and trim-then-write on a block device | How the stack handles deallocation |
 
@@ -291,10 +291,14 @@ The header has these keys:
 | --- | --- |
 | `TARGET` | The data file, `TARGET_DIR/diskbench.data`, or the block device |
 | `SIZE` | The working set in bytes |
+| `LOG_SIZE` | The size in bytes of the log region at the start of the working set: an eighth of the working set, at most 256 MiB, in whole 4 KiB blocks |
+| `DATA_SIZE` | The rest of the working set in bytes, `SIZE` minus `LOG_SIZE`, starting at offset `LOG_SIZE` |
 | `IOENGINE` | `libaio` or `io_uring` |
 | `META_DIR` | The directory for metadata tests, `TARGET_DIR/diskbench.meta`; filesystem targets only |
 | `RAMP_TIME` | The ramp-up in seconds |
 | `BURST_RUNTIME`, `POINT_RUNTIME`, `RUNTIME`, `MEDIUM_RUNTIME`, `SUSTAINED_RUNTIME` | The runtime classes in seconds |
+
+A job that pairs log writes with a background load writes the log with `size=${LOG_SIZE}` and the load with `offset=${LOG_SIZE}` and `size=${DATA_SIZE}`, so the two never share blocks.
 
 `diskbench` refuses a job that uses any other variable, because fio would silently replace it with an empty string. It adds the reporting options itself: `json+` output, `group_reporting` and the bandwidth, IOPS and histogram logs.
 
