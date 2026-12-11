@@ -1,6 +1,6 @@
 # Builds the release with GoReleaser: the archives, the container image,
-# and the notes that frz renders from the changelog. The release workflow
-# calls it to publish a version tag.
+# their cosign signatures, and the notes that frz renders from the
+# changelog. The release workflow calls it to publish a version tag.
 # The rehearsal workflow calls it for every change: it releases the
 # pending changes with frz in the runner's checkout and runs the same
 # steps without publishing, so a version tag later finds a working
@@ -17,13 +17,16 @@ on:
 
 # The workflow sets no permissions of its own. A called workflow can only
 # lower the permissions that its caller grants, and publishing needs the
-# write access to the contents and the packages that the release workflow
-# grants. The rehearsal workflow grants read access only.
+# write access to the contents and the packages, and the identity token
+# for signing, that the release workflow grants. The rehearsal workflow
+# grants read access only.
 
 env:
   # GoReleaser is pinned here instead of in tools/, and its action
   # installs exactly this version.
   GORELEASER_VERSION: v2.20.6
+  # cosign is pinned here as well. Only the release signs with it.
+  COSIGN_VERSION: v3.1.6
   # The container image as .goreleaser.yaml names it.
   IMAGE: ghcr.io/pkgshed/diskbench
 
@@ -61,6 +64,14 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver-opts: image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+
+      # GoReleaser runs cosign from PATH to sign the release. The rehearsal
+      # signs nothing, because every signature goes into a public log, but
+      # it installs cosign too, so a broken pin shows up before a release.
+      - name: Set up cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
 
       # The rehearsal releases in the runner's checkout, which nothing
       # pushes. frz and wlz run as the modules in tools/ pin them. frz
@@ -105,7 +116,7 @@ jobs:
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: ${{ env.GORELEASER_VERSION }}
-          args: release --clean --snapshot
+          args: release --clean --snapshot --skip=sign
         env:
           GORELEASER_CURRENT_TAG: ${{ steps.rehearsal.outputs.tag }}
 
@@ -127,7 +138,7 @@ jobs:
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: ${{ env.GORELEASER_VERSION }}
-          args: release --clean --skip=publish --release-notes ${{ runner.temp }}/release-notes.md
+          args: release --clean --skip=publish,sign --release-notes ${{ runner.temp }}/release-notes.md
         env:
           GORELEASER_CURRENT_TAG: ${{ steps.rehearsal.outputs.tag }}
 

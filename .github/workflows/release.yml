@@ -24,7 +24,9 @@ jobs:
       publish: true
     # Creating the GitHub release and uploading its files needs write
     # access to the repository contents. Pushing the container image
-    # needs write access to the packages.
+    # needs write access to the packages. cosign signs with the identity
+    # token of the workflow.
     permissions:
       contents: write
       packages: write
+      id-token: write
