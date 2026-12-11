@@ -1,0 +1,48 @@
+# diskbench:title       = Queue depth scaling, 70/30 mixed, 4 KiB
+# diskbench:category    = scaling
+# diskbench:metric      = total.iops
+# diskbench:sweep       = iodepth
+# diskbench:description = Mixed random IOPS and latency from QD1 to QD64.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${POINT_RUNTIME}
+ramp_time=${RAMP_TIME}
+rw=randrw
+rwmixread=70
+bs=4k
+
+# Each section is one point of the sweep. stonewall runs the points
+# one after another.
+
+[qd1]
+stonewall
+iodepth=1
+
+[qd2]
+stonewall
+iodepth=2
+
+[qd4]
+stonewall
+iodepth=4
+
+[qd8]
+stonewall
+iodepth=8
+
+[qd16]
+stonewall
+iodepth=16
+
+[qd32]
+stonewall
+iodepth=32
+
+[qd64]
+stonewall
+iodepth=64

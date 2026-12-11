@@ -1,0 +1,47 @@
+# diskbench:title       = Queue depth scaling, 4 KiB random read
+# diskbench:category    = scaling
+# diskbench:metric      = read.iops
+# diskbench:sweep       = iodepth
+# diskbench:description = Random read IOPS and latency from QD1 to QD64. Shows how much parallelism the drive needs to reach its peak and where latency starts to climb.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${POINT_RUNTIME}
+ramp_time=${RAMP_TIME}
+rw=randread
+bs=4k
+
+# Each section is one point of the sweep. stonewall runs the points
+# one after another.
+
+[qd1]
+stonewall
+iodepth=1
+
+[qd2]
+stonewall
+iodepth=2
+
+[qd4]
+stonewall
+iodepth=4
+
+[qd8]
+stonewall
+iodepth=8
+
+[qd16]
+stonewall
+iodepth=16
+
+[qd32]
+stonewall
+iodepth=32
+
+[qd64]
+stonewall
+iodepth=64

@@ -1,0 +1,17 @@
+# diskbench:title       = Burst sequential read, 1 MiB, QD32
+# diskbench:category    = peak
+# diskbench:metric      = read.bandwidth
+# diskbench:description = Short sequential read without ramp-up. Shows the peak read speed the drive reaches from a rested state.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${BURST_RUNTIME}
+
+[burst-read]
+rw=read
+bs=1m
+iodepth=32

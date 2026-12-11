@@ -1,0 +1,8 @@
+{
+  "description": "Three jobs, one for each kind of target.",
+  "size": "1GiB",
+  "ramp_time": "5s",
+  "settle_time": "10s",
+  "runtime": {"burst": "1s", "point": "1s", "standard": "60s", "medium": "1m", "sustained": "1m"},
+  "jobs": ["random/read", "metadata/meta", "trim/discard"]
+}

@@ -1,0 +1,30 @@
+# diskbench:title       = File create, stat and delete, 1 job
+# diskbench:category    = metadata
+# diskbench:metric      = read.iops
+# diskbench:requires    = filesystem
+# diskbench:description = Creates 10,000 empty files, stats them, then deletes them, one operation at a time. Measures filesystem metadata and journal performance rather than raw device speed.
+
+# fio counts each create, stat or delete as one read I/O, so IOPS here
+# means file operations per second.
+
+[global]
+directory=${META_DIR}
+# Every section uses the same names, so stat and delete find the files
+# that create made.
+filename_format=f.$jobnum.$filenum
+nrfiles=10000
+filesize=4k
+openfiles=1
+numjobs=1
+
+[create]
+ioengine=filecreate
+fallocate=none
+
+[stat]
+stonewall
+ioengine=filestat
+
+[delete]
+stonewall
+ioengine=filedelete

@@ -1,0 +1,8 @@
+{
+  "smartctl": {"exit_status": 4},
+  "model_name": "Example SATA SSD",
+  "ata_smart_attributes": {"table": [
+    {"id": 9, "name": "Power_On_Hours", "raw": {"value": 8760, "string": "8760"}},
+    {"id": 241, "name": "Total_LBAs_Written", "raw": {"value": 987654321, "string": "987654321"}}
+  ]}
+}

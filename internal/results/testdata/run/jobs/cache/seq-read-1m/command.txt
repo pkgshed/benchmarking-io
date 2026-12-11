@@ -1,0 +1,21 @@
+BURST_RUNTIME=30 \
+IOENGINE=libaio \
+MEDIUM_RUNTIME=300 \
+META_DIR=/mnt/bench/diskbench.meta \
+POINT_RUNTIME=1 \
+RAMP_TIME=0 \
+RUNTIME=2 \
+SIZE=67108864 \
+SUSTAINED_RUNTIME=3600 \
+TARGET=/mnt/bench/diskbench.data \
+/usr/bin/fio --output-format=json+ \
+    --output=/srv/results/run/jobs/cache/seq-read-1m/fio.json \
+    --group_reporting \
+    --percentile_list=1:5:10:20:30:40:50:60:70:80:90:95:99:99.5:99.9:99.95:99.99 \
+    --write_bw_log=/srv/results/run/jobs/cache/seq-read-1m/logs/fio \
+    --write_iops_log=/srv/results/run/jobs/cache/seq-read-1m/logs/fio \
+    --write_hist_log=/srv/results/run/jobs/cache/seq-read-1m/logs/fio \
+    --log_avg_msec=1000 \
+    --log_hist_msec=1000 \
+    --eta=never \
+    /srv/results/run/jobs/cache/seq-read-1m/job.fio

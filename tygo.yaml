@@ -1,0 +1,14 @@
+# Generates the TypeScript types of the report data from the Go model.
+# Run `just generate-types` after changing internal/report/model.go.
+packages:
+  - path: github.com/pkgshed/benchmarking-io/internal/report
+    include_files:
+      - model.go
+    output_path: web/report/src/model/generated.ts
+    optional_type: "null"
+    # report.Float marshals NaN and infinities as null.
+    frontmatter: |
+      /** A number that the report model encodes as null when it is NaN or infinite. */
+      export type Float = number | null;
+      /** A point of a latency distribution: a percentile and its latency in nanoseconds. */
+      export type CurvePoint = [percentile: number, latencyNs: Float];

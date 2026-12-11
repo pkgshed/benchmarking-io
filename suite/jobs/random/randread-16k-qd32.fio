@@ -1,0 +1,18 @@
+# diskbench:title       = 16 KiB random read, QD32
+# diskbench:category    = random
+# diskbench:metric      = read.iops
+# diskbench:description = Random read IOPS at the InnoDB default page size and a common NAND page size.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+
+[randread-16k]
+rw=randread
+bs=16k
+iodepth=32

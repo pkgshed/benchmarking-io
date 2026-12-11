@@ -1,0 +1,20 @@
+# diskbench:title       = Queue depth scaling
+# diskbench:category    = scaling
+# diskbench:metric      = read.iops
+# diskbench:sweep       = iodepth
+# diskbench:description = Random reads at rising queue depth.
+
+[global]
+filename=${TARGET}
+time_based=1
+runtime=${POINT_RUNTIME}
+ramp_time=${RAMP_TIME}
+
+; A comment in fio's other style.
+[qd1]
+iodepth=1
+
+[qd4]
+stonewall
+iodepth=4
+numjobs=2

@@ -1,0 +1,18 @@
+# diskbench:title       = 16 KiB append with O_DIRECT and O_DSYNC
+# diskbench:category    = durability
+# diskbench:metric      = write.p99
+# diskbench:description = A redo-log pattern: every write bypasses the page cache and returns only once it is durable. The write latency includes the device cache flush or FUA.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=psync
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+
+[redo-dsync]
+rw=write
+bs=16k
+direct=1
+sync=dsync

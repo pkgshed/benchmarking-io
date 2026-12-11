@@ -1,0 +1,19 @@
+# diskbench:title    = Read under write
+# diskbench:category = mixed
+# diskbench:metric   = read.p99.9
+
+[global]
+filename=${TARGET}
+runtime=60
+
+[reader]
+rw=randread
+
+[writer]
+new_group
+rw=write
+numjobs=3
+
+[follow-up]
+stonewall
+rw=read

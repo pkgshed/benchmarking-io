@@ -1,0 +1,8 @@
+{
+  "description": "Short.",
+  "size": "4GiB",
+  "ramp_time": "2s",
+  "settle_time": "0s",
+  "runtime": {"burst": "10s", "point": "5s", "standard": "15s", "medium": "1m", "sustained": "3m"},
+  "jobs": []
+}

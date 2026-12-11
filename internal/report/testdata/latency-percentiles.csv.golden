@@ -1,0 +1,569 @@
+run,test_id,group,direction,percentile,latency_us
+Fixture disk,random/randread-4k-qd32,randread-4k,read,1,97.792
+Fixture disk,random/randread-4k-qd32,randread-4k,read,5,101.888
+Fixture disk,random/randread-4k-qd32,randread-4k,read,10,103.936
+Fixture disk,random/randread-4k-qd32,randread-4k,read,20,104.960
+Fixture disk,random/randread-4k-qd32,randread-4k,read,30,104.960
+Fixture disk,random/randread-4k-qd32,randread-4k,read,40,105.984
+Fixture disk,random/randread-4k-qd32,randread-4k,read,50,107.008
+Fixture disk,random/randread-4k-qd32,randread-4k,read,60,108.032
+Fixture disk,random/randread-4k-qd32,randread-4k,read,70,111.104
+Fixture disk,random/randread-4k-qd32,randread-4k,read,80,115.200
+Fixture disk,random/randread-4k-qd32,randread-4k,read,90,126.464
+Fixture disk,random/randread-4k-qd32,randread-4k,read,95,150.528
+Fixture disk,random/randread-4k-qd32,randread-4k,read,98,177.152
+Fixture disk,random/randread-4k-qd32,randread-4k,read,99,195.584
+Fixture disk,random/randread-4k-qd32,randread-4k,read,99.5,230.400
+Fixture disk,random/randread-4k-qd32,randread-4k,read,99.9,626.688
+Fixture disk,random/randread-4k-qd32,randread-4k,read,99.95,651.264
+Fixture disk,random/randread-4k-qd32,randread-4k,read,99.99,815.104
+Fixture disk,random/randread-4k-qd32,randread-4k,read,99.995,839.680
+Fixture disk,random/randread-4k-qd32,randread-4k,read,99.999,946.176
+Fixture disk,random/randread-4k-qd32,randread-4k,read,99.9995,954.368
+Fixture disk,mixed/read-under-seq-write,reader,read,1,0.964
+Fixture disk,mixed/read-under-seq-write,reader,read,5,0.972
+Fixture disk,mixed/read-under-seq-write,reader,read,10,0.972
+Fixture disk,mixed/read-under-seq-write,reader,read,20,0.980
+Fixture disk,mixed/read-under-seq-write,reader,read,30,0.980
+Fixture disk,mixed/read-under-seq-write,reader,read,40,0.988
+Fixture disk,mixed/read-under-seq-write,reader,read,50,0.996
+Fixture disk,mixed/read-under-seq-write,reader,read,60,0.996
+Fixture disk,mixed/read-under-seq-write,reader,read,70,1.004
+Fixture disk,mixed/read-under-seq-write,reader,read,80,1.020
+Fixture disk,mixed/read-under-seq-write,reader,read,90,1.176
+Fixture disk,mixed/read-under-seq-write,reader,read,95,1.288
+Fixture disk,mixed/read-under-seq-write,reader,read,98,1.496
+Fixture disk,mixed/read-under-seq-write,reader,read,99,1.736
+Fixture disk,mixed/read-under-seq-write,reader,read,99.5,2.480
+Fixture disk,mixed/read-under-seq-write,reader,read,99.9,13.120
+Fixture disk,mixed/read-under-seq-write,reader,read,99.95,16.320
+Fixture disk,mixed/read-under-seq-write,reader,read,99.99,38.144
+Fixture disk,mixed/read-under-seq-write,reader,read,99.995,58.624
+Fixture disk,mixed/read-under-seq-write,reader,read,99.999,220.160
+Fixture disk,mixed/read-under-seq-write,reader,read,99.9995,1433.600
+Fixture disk,mixed/read-under-seq-write,writer,write,1,6848.512
+Fixture disk,mixed/read-under-seq-write,writer,write,5,7110.656
+Fixture disk,mixed/read-under-seq-write,writer,write,10,7176.192
+Fixture disk,mixed/read-under-seq-write,writer,write,20,7307.264
+Fixture disk,mixed/read-under-seq-write,writer,write,30,7372.800
+Fixture disk,mixed/read-under-seq-write,writer,write,40,7438.336
+Fixture disk,mixed/read-under-seq-write,writer,write,50,7503.872
+Fixture disk,mixed/read-under-seq-write,writer,write,60,7569.408
+Fixture disk,mixed/read-under-seq-write,writer,write,70,7700.480
+Fixture disk,mixed/read-under-seq-write,writer,write,80,8847.360
+Fixture disk,mixed/read-under-seq-write,writer,write,90,10289.152
+Fixture disk,mixed/read-under-seq-write,writer,write,95,10682.368
+Fixture disk,mixed/read-under-seq-write,writer,write,98,11599.872
+Fixture disk,mixed/read-under-seq-write,writer,write,99,12386.304
+Fixture disk,mixed/read-under-seq-write,writer,write,99.5,12910.592
+Fixture disk,mixed/read-under-seq-write,writer,write,99.9,17432.576
+Fixture disk,mixed/read-under-seq-write,writer,write,99.95,17432.576
+Fixture disk,scaling/qd-randread-4k,qd1,read,1,0.964
+Fixture disk,scaling/qd-randread-4k,qd1,read,5,0.972
+Fixture disk,scaling/qd-randread-4k,qd1,read,10,0.972
+Fixture disk,scaling/qd-randread-4k,qd1,read,20,0.980
+Fixture disk,scaling/qd-randread-4k,qd1,read,30,0.980
+Fixture disk,scaling/qd-randread-4k,qd1,read,40,0.980
+Fixture disk,scaling/qd-randread-4k,qd1,read,50,0.988
+Fixture disk,scaling/qd-randread-4k,qd1,read,60,0.996
+Fixture disk,scaling/qd-randread-4k,qd1,read,70,0.996
+Fixture disk,scaling/qd-randread-4k,qd1,read,80,1.004
+Fixture disk,scaling/qd-randread-4k,qd1,read,90,1.020
+Fixture disk,scaling/qd-randread-4k,qd1,read,95,1.128
+Fixture disk,scaling/qd-randread-4k,qd1,read,98,1.288
+Fixture disk,scaling/qd-randread-4k,qd1,read,99,1.928
+Fixture disk,scaling/qd-randread-4k,qd1,read,99.5,2.512
+Fixture disk,scaling/qd-randread-4k,qd1,read,99.9,8.256
+Fixture disk,scaling/qd-randread-4k,qd1,read,99.95,11.840
+Fixture disk,scaling/qd-randread-4k,qd1,read,99.99,32.384
+Fixture disk,scaling/qd-randread-4k,qd1,read,99.995,53.504
+Fixture disk,scaling/qd-randread-4k,qd1,read,99.999,99.840
+Fixture disk,scaling/qd-randread-4k,qd1,read,99.9995,99.840
+Fixture disk,scaling/qd-randread-4k,qd2,read,1,3.952
+Fixture disk,scaling/qd-randread-4k,qd2,read,5,4.016
+Fixture disk,scaling/qd-randread-4k,qd2,read,10,4.080
+Fixture disk,scaling/qd-randread-4k,qd2,read,20,4.128
+Fixture disk,scaling/qd-randread-4k,qd2,read,30,4.192
+Fixture disk,scaling/qd-randread-4k,qd2,read,40,4.256
+Fixture disk,scaling/qd-randread-4k,qd2,read,50,4.256
+Fixture disk,scaling/qd-randread-4k,qd2,read,60,4.320
+Fixture disk,scaling/qd-randread-4k,qd2,read,70,4.384
+Fixture disk,scaling/qd-randread-4k,qd2,read,80,4.512
+Fixture disk,scaling/qd-randread-4k,qd2,read,90,4.768
+Fixture disk,scaling/qd-randread-4k,qd2,read,95,5.600
+Fixture disk,scaling/qd-randread-4k,qd2,read,98,6.944
+Fixture disk,scaling/qd-randread-4k,qd2,read,99,10.176
+Fixture disk,scaling/qd-randread-4k,qd2,read,99.5,14.912
+Fixture disk,scaling/qd-randread-4k,qd2,read,99.9,29.824
+Fixture disk,scaling/qd-randread-4k,qd2,read,99.95,34.560
+Fixture disk,scaling/qd-randread-4k,qd2,read,99.99,61.696
+Fixture disk,scaling/qd-randread-4k,qd2,read,99.995,69.120
+Fixture disk,scaling/qd-randread-4k,qd2,read,99.999,112.128
+Fixture disk,scaling/qd-randread-4k,qd2,read,99.9995,115.200
+Fixture disk,scaling/qd-randread-4k,qd4,read,1,10.176
+Fixture disk,scaling/qd-randread-4k,qd4,read,5,10.304
+Fixture disk,scaling/qd-randread-4k,qd4,read,10,10.432
+Fixture disk,scaling/qd-randread-4k,qd4,read,20,10.560
+Fixture disk,scaling/qd-randread-4k,qd4,read,30,10.688
+Fixture disk,scaling/qd-randread-4k,qd4,read,40,10.688
+Fixture disk,scaling/qd-randread-4k,qd4,read,50,10.816
+Fixture disk,scaling/qd-randread-4k,qd4,read,60,10.944
+Fixture disk,scaling/qd-randread-4k,qd4,read,70,11.072
+Fixture disk,scaling/qd-randread-4k,qd4,read,80,11.200
+Fixture disk,scaling/qd-randread-4k,qd4,read,90,11.968
+Fixture disk,scaling/qd-randread-4k,qd4,read,95,14.784
+Fixture disk,scaling/qd-randread-4k,qd4,read,98,18.816
+Fixture disk,scaling/qd-randread-4k,qd4,read,99,21.888
+Fixture disk,scaling/qd-randread-4k,qd4,read,99.5,30.080
+Fixture disk,scaling/qd-randread-4k,qd4,read,99.9,63.232
+Fixture disk,scaling/qd-randread-4k,qd4,read,99.95,69.120
+Fixture disk,scaling/qd-randread-4k,qd4,read,99.99,107.008
+Fixture disk,scaling/qd-randread-4k,qd4,read,99.995,152.576
+Fixture disk,scaling/qd-randread-4k,qd4,read,99.999,224.256
+Fixture disk,scaling/qd-randread-4k,qd4,read,99.9995,226.304
+Fixture disk,scaling/qd-randread-4k,qd8,read,1,22.912
+Fixture disk,scaling/qd-randread-4k,qd8,read,5,23.168
+Fixture disk,scaling/qd-randread-4k,qd8,read,10,23.424
+Fixture disk,scaling/qd-randread-4k,qd8,read,20,23.424
+Fixture disk,scaling/qd-randread-4k,qd8,read,30,23.680
+Fixture disk,scaling/qd-randread-4k,qd8,read,40,23.936
+Fixture disk,scaling/qd-randread-4k,qd8,read,50,23.936
+Fixture disk,scaling/qd-randread-4k,qd8,read,60,24.192
+Fixture disk,scaling/qd-randread-4k,qd8,read,70,24.448
+Fixture disk,scaling/qd-randread-4k,qd8,read,80,24.960
+Fixture disk,scaling/qd-randread-4k,qd8,read,90,29.056
+Fixture disk,scaling/qd-randread-4k,qd8,read,95,33.536
+Fixture disk,scaling/qd-randread-4k,qd8,read,98,38.656
+Fixture disk,scaling/qd-randread-4k,qd8,read,99,45.824
+Fixture disk,scaling/qd-randread-4k,qd8,read,99.5,52.480
+Fixture disk,scaling/qd-randread-4k,qd8,read,99.9,138.240
+Fixture disk,scaling/qd-randread-4k,qd8,read,99.95,148.480
+Fixture disk,scaling/qd-randread-4k,qd8,read,99.99,185.344
+Fixture disk,scaling/qd-randread-4k,qd8,read,99.995,191.488
+Fixture disk,scaling/qd-randread-4k,qd8,read,99.999,268.288
+Fixture disk,scaling/qd-randread-4k,qd8,read,99.9995,276.480
+Fixture disk,scaling/qd-randread-4k,qd16,read,1,47.360
+Fixture disk,scaling/qd-randread-4k,qd16,read,5,47.872
+Fixture disk,scaling/qd-randread-4k,qd16,read,10,48.384
+Fixture disk,scaling/qd-randread-4k,qd16,read,20,48.896
+Fixture disk,scaling/qd-randread-4k,qd16,read,30,49.408
+Fixture disk,scaling/qd-randread-4k,qd16,read,40,49.408
+Fixture disk,scaling/qd-randread-4k,qd16,read,50,49.920
+Fixture disk,scaling/qd-randread-4k,qd16,read,60,50.432
+Fixture disk,scaling/qd-randread-4k,qd16,read,70,50.944
+Fixture disk,scaling/qd-randread-4k,qd16,read,80,52.480
+Fixture disk,scaling/qd-randread-4k,qd16,read,90,59.648
+Fixture disk,scaling/qd-randread-4k,qd16,read,95,66.048
+Fixture disk,scaling/qd-randread-4k,qd16,read,98,77.312
+Fixture disk,scaling/qd-randread-4k,qd16,read,99,85.504
+Fixture disk,scaling/qd-randread-4k,qd16,read,99.5,98.816
+Fixture disk,scaling/qd-randread-4k,qd16,read,99.9,301.056
+Fixture disk,scaling/qd-randread-4k,qd16,read,99.95,329.728
+Fixture disk,scaling/qd-randread-4k,qd16,read,99.99,366.592
+Fixture disk,scaling/qd-randread-4k,qd16,read,99.995,370.688
+Fixture disk,scaling/qd-randread-4k,qd16,read,99.999,378.880
+Fixture disk,scaling/qd-randread-4k,qd16,read,99.9995,378.880
+Fixture disk,scaling/qd-randread-4k,qd32,read,1,101.888
+Fixture disk,scaling/qd-randread-4k,qd32,read,5,102.912
+Fixture disk,scaling/qd-randread-4k,qd32,read,10,102.912
+Fixture disk,scaling/qd-randread-4k,qd32,read,20,103.936
+Fixture disk,scaling/qd-randread-4k,qd32,read,30,103.936
+Fixture disk,scaling/qd-randread-4k,qd32,read,40,104.960
+Fixture disk,scaling/qd-randread-4k,qd32,read,50,104.960
+Fixture disk,scaling/qd-randread-4k,qd32,read,60,105.984
+Fixture disk,scaling/qd-randread-4k,qd32,read,70,109.056
+Fixture disk,scaling/qd-randread-4k,qd32,read,80,115.200
+Fixture disk,scaling/qd-randread-4k,qd32,read,90,122.368
+Fixture disk,scaling/qd-randread-4k,qd32,read,95,138.240
+Fixture disk,scaling/qd-randread-4k,qd32,read,98,168.960
+Fixture disk,scaling/qd-randread-4k,qd32,read,99,185.344
+Fixture disk,scaling/qd-randread-4k,qd32,read,99.5,203.776
+Fixture disk,scaling/qd-randread-4k,qd32,read,99.9,602.112
+Fixture disk,scaling/qd-randread-4k,qd32,read,99.95,651.264
+Fixture disk,scaling/qd-randread-4k,qd32,read,99.99,733.184
+Fixture disk,scaling/qd-randread-4k,qd32,read,99.995,741.376
+Fixture disk,scaling/qd-randread-4k,qd32,read,99.999,757.760
+Fixture disk,scaling/qd-randread-4k,qd32,read,99.9995,765.952
+Fixture disk,scaling/qd-randread-4k,qd64,read,1,207.872
+Fixture disk,scaling/qd-randread-4k,qd64,read,5,209.920
+Fixture disk,scaling/qd-randread-4k,qd64,read,10,209.920
+Fixture disk,scaling/qd-randread-4k,qd64,read,20,211.968
+Fixture disk,scaling/qd-randread-4k,qd64,read,30,214.016
+Fixture disk,scaling/qd-randread-4k,qd64,read,40,214.016
+Fixture disk,scaling/qd-randread-4k,qd64,read,50,216.064
+Fixture disk,scaling/qd-randread-4k,qd64,read,60,222.208
+Fixture disk,scaling/qd-randread-4k,qd64,read,70,226.304
+Fixture disk,scaling/qd-randread-4k,qd64,read,80,234.496
+Fixture disk,scaling/qd-randread-4k,qd64,read,90,259.072
+Fixture disk,scaling/qd-randread-4k,qd64,read,95,301.056
+Fixture disk,scaling/qd-randread-4k,qd64,read,98,358.400
+Fixture disk,scaling/qd-randread-4k,qd64,read,99,391.168
+Fixture disk,scaling/qd-randread-4k,qd64,read,99.5,440.320
+Fixture disk,scaling/qd-randread-4k,qd64,read,99.9,1187.840
+Fixture disk,scaling/qd-randread-4k,qd64,read,99.95,1269.760
+Fixture disk,scaling/qd-randread-4k,qd64,read,99.99,1400.832
+Fixture disk,scaling/qd-randread-4k,qd64,read,99.995,1417.216
+Fixture disk,scaling/qd-randread-4k,qd64,read,99.999,1449.984
+Fixture disk,scaling/qd-randread-4k,qd64,read,99.9995,1449.984
+Fixture disk,cache/seq-read-1m,buffered,read,1,124.416
+Fixture disk,cache/seq-read-1m,buffered,read,5,127.488
+Fixture disk,cache/seq-read-1m,buffered,read,10,128.512
+Fixture disk,cache/seq-read-1m,buffered,read,20,132.096
+Fixture disk,cache/seq-read-1m,buffered,read,30,134.144
+Fixture disk,cache/seq-read-1m,buffered,read,40,136.192
+Fixture disk,cache/seq-read-1m,buffered,read,50,138.240
+Fixture disk,cache/seq-read-1m,buffered,read,60,140.288
+Fixture disk,cache/seq-read-1m,buffered,read,70,146.432
+Fixture disk,cache/seq-read-1m,buffered,read,80,156.672
+Fixture disk,cache/seq-read-1m,buffered,read,90,177.152
+Fixture disk,cache/seq-read-1m,buffered,read,95,218.112
+Fixture disk,cache/seq-read-1m,buffered,read,98,403.456
+Fixture disk,cache/seq-read-1m,buffered,read,99,593.920
+Fixture disk,cache/seq-read-1m,buffered,read,99.5,675.840
+Fixture disk,cache/seq-read-1m,buffered,read,99.9,765.952
+Fixture disk,cache/seq-read-1m,buffered,read,99.95,815.104
+Fixture disk,cache/seq-read-1m,buffered,read,99.99,921.600
+Fixture disk,cache/seq-read-1m,direct,read,1,86.528
+Fixture disk,cache/seq-read-1m,direct,read,5,87.552
+Fixture disk,cache/seq-read-1m,direct,read,10,88.576
+Fixture disk,cache/seq-read-1m,direct,read,20,90.624
+Fixture disk,cache/seq-read-1m,direct,read,30,92.672
+Fixture disk,cache/seq-read-1m,direct,read,40,93.696
+Fixture disk,cache/seq-read-1m,direct,read,50,95.744
+Fixture disk,cache/seq-read-1m,direct,read,60,102.912
+Fixture disk,cache/seq-read-1m,direct,read,70,107.008
+Fixture disk,cache/seq-read-1m,direct,read,80,110.080
+Fixture disk,cache/seq-read-1m,direct,read,90,123.392
+Fixture disk,cache/seq-read-1m,direct,read,95,140.288
+Fixture disk,cache/seq-read-1m,direct,read,98,228.352
+Fixture disk,cache/seq-read-1m,direct,read,99,296.960
+Fixture disk,cache/seq-read-1m,direct,read,99.5,354.304
+Fixture disk,cache/seq-read-1m,direct,read,99.9,468.992
+Fixture disk,cache/seq-read-1m,direct,read,99.95,509.952
+Fixture disk,cache/seq-read-1m,direct,read,99.99,765.952
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,1,1.288
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,5,1.304
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,10,1.320
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,20,1.416
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,30,1.432
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,40,1.448
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,50,1.480
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,60,1.512
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,70,1.560
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,80,1.608
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,90,1.752
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,95,2.160
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,98,2.992
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,99,3.600
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,99.5,4.576
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,99.9,10.176
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,99.95,16.512
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,99.99,30.080
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,99.995,40.192
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,99.999,59.136
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,99.9995,72.192
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,1,0.524
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,5,0.532
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,10,0.532
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,20,0.532
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,30,0.532
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,40,0.540
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,50,0.540
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,60,0.540
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,70,0.540
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,80,0.540
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,90,0.548
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,95,0.556
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,98,0.580
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,99,0.668
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,99.5,0.772
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,99.9,3.472
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,99.95,8.032
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,99.99,18.560
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,99.995,21.632
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,99.999,51.456
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,sync,99.9995,54.528
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,1,97.792
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,5,101.888
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,10,103.936
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,20,104.960
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,30,104.960
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,40,105.984
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,50,107.008
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,60,108.032
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,70,111.104
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,80,115.200
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,90,126.464
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,95,150.528
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,98,177.152
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,99,195.584
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,99.5,230.400
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,99.9,626.688
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,99.95,651.264
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,99.99,815.104
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,99.995,839.680
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,99.999,946.176
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,99.9995,954.368
+Fixture disk copy,mixed/read-under-seq-write,reader,read,1,0.964
+Fixture disk copy,mixed/read-under-seq-write,reader,read,5,0.972
+Fixture disk copy,mixed/read-under-seq-write,reader,read,10,0.972
+Fixture disk copy,mixed/read-under-seq-write,reader,read,20,0.980
+Fixture disk copy,mixed/read-under-seq-write,reader,read,30,0.980
+Fixture disk copy,mixed/read-under-seq-write,reader,read,40,0.988
+Fixture disk copy,mixed/read-under-seq-write,reader,read,50,0.996
+Fixture disk copy,mixed/read-under-seq-write,reader,read,60,0.996
+Fixture disk copy,mixed/read-under-seq-write,reader,read,70,1.004
+Fixture disk copy,mixed/read-under-seq-write,reader,read,80,1.020
+Fixture disk copy,mixed/read-under-seq-write,reader,read,90,1.176
+Fixture disk copy,mixed/read-under-seq-write,reader,read,95,1.288
+Fixture disk copy,mixed/read-under-seq-write,reader,read,98,1.496
+Fixture disk copy,mixed/read-under-seq-write,reader,read,99,1.736
+Fixture disk copy,mixed/read-under-seq-write,reader,read,99.5,2.480
+Fixture disk copy,mixed/read-under-seq-write,reader,read,99.9,13.120
+Fixture disk copy,mixed/read-under-seq-write,reader,read,99.95,16.320
+Fixture disk copy,mixed/read-under-seq-write,reader,read,99.99,38.144
+Fixture disk copy,mixed/read-under-seq-write,reader,read,99.995,58.624
+Fixture disk copy,mixed/read-under-seq-write,reader,read,99.999,220.160
+Fixture disk copy,mixed/read-under-seq-write,reader,read,99.9995,1433.600
+Fixture disk copy,mixed/read-under-seq-write,writer,write,1,6848.512
+Fixture disk copy,mixed/read-under-seq-write,writer,write,5,7110.656
+Fixture disk copy,mixed/read-under-seq-write,writer,write,10,7176.192
+Fixture disk copy,mixed/read-under-seq-write,writer,write,20,7307.264
+Fixture disk copy,mixed/read-under-seq-write,writer,write,30,7372.800
+Fixture disk copy,mixed/read-under-seq-write,writer,write,40,7438.336
+Fixture disk copy,mixed/read-under-seq-write,writer,write,50,7503.872
+Fixture disk copy,mixed/read-under-seq-write,writer,write,60,7569.408
+Fixture disk copy,mixed/read-under-seq-write,writer,write,70,7700.480
+Fixture disk copy,mixed/read-under-seq-write,writer,write,80,8847.360
+Fixture disk copy,mixed/read-under-seq-write,writer,write,90,10289.152
+Fixture disk copy,mixed/read-under-seq-write,writer,write,95,10682.368
+Fixture disk copy,mixed/read-under-seq-write,writer,write,98,11599.872
+Fixture disk copy,mixed/read-under-seq-write,writer,write,99,12386.304
+Fixture disk copy,mixed/read-under-seq-write,writer,write,99.5,12910.592
+Fixture disk copy,mixed/read-under-seq-write,writer,write,99.9,17432.576
+Fixture disk copy,mixed/read-under-seq-write,writer,write,99.95,17432.576
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,1,0.964
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,5,0.972
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,10,0.972
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,20,0.980
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,30,0.980
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,40,0.980
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,50,0.988
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,60,0.996
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,70,0.996
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,80,1.004
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,90,1.020
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,95,1.128
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,98,1.288
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,99,1.928
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,99.5,2.512
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,99.9,8.256
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,99.95,11.840
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,99.99,32.384
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,99.995,53.504
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,99.999,99.840
+Fixture disk copy,scaling/qd-randread-4k,qd1,read,99.9995,99.840
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,1,3.952
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,5,4.016
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,10,4.080
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,20,4.128
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,30,4.192
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,40,4.256
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,50,4.256
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,60,4.320
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,70,4.384
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,80,4.512
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,90,4.768
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,95,5.600
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,98,6.944
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,99,10.176
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,99.5,14.912
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,99.9,29.824
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,99.95,34.560
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,99.99,61.696
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,99.995,69.120
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,99.999,112.128
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,99.9995,115.200
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,1,10.176
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,5,10.304
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,10,10.432
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,20,10.560
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,30,10.688
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,40,10.688
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,50,10.816
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,60,10.944
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,70,11.072
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,80,11.200
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,90,11.968
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,95,14.784
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,98,18.816
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,99,21.888
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,99.5,30.080
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,99.9,63.232
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,99.95,69.120
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,99.99,107.008
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,99.995,152.576
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,99.999,224.256
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,99.9995,226.304
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,1,22.912
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,5,23.168
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,10,23.424
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,20,23.424
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,30,23.680
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,40,23.936
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,50,23.936
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,60,24.192
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,70,24.448
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,80,24.960
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,90,29.056
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,95,33.536
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,98,38.656
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,99,45.824
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,99.5,52.480
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,99.9,138.240
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,99.95,148.480
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,99.99,185.344
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,99.995,191.488
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,99.999,268.288
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,99.9995,276.480
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,1,47.360
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,5,47.872
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,10,48.384
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,20,48.896
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,30,49.408
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,40,49.408
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,50,49.920
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,60,50.432
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,70,50.944
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,80,52.480
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,90,59.648
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,95,66.048
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,98,77.312
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,99,85.504
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,99.5,98.816
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,99.9,301.056
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,99.95,329.728
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,99.99,366.592
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,99.995,370.688
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,99.999,378.880
+Fixture disk copy,scaling/qd-randread-4k,qd16,read,99.9995,378.880
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,1,101.888
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,5,102.912
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,10,102.912
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,20,103.936
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,30,103.936
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,40,104.960
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,50,104.960
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,60,105.984
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,70,109.056
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,80,115.200
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,90,122.368
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,95,138.240
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,98,168.960
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,99,185.344
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,99.5,203.776
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,99.9,602.112
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,99.95,651.264
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,99.99,733.184
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,99.995,741.376
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,99.999,757.760
+Fixture disk copy,scaling/qd-randread-4k,qd32,read,99.9995,765.952
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,1,207.872
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,5,209.920
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,10,209.920
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,20,211.968
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,30,214.016
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,40,214.016
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,50,216.064
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,60,222.208
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,70,226.304
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,80,234.496
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,90,259.072
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,95,301.056
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,98,358.400
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,99,391.168
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,99.5,440.320
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,99.9,1187.840
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,99.95,1269.760
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,99.99,1400.832
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,99.995,1417.216
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,99.999,1449.984
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,99.9995,1449.984
+Fixture disk copy,cache/seq-read-1m,buffered,read,1,124.416
+Fixture disk copy,cache/seq-read-1m,buffered,read,5,127.488
+Fixture disk copy,cache/seq-read-1m,buffered,read,10,128.512
+Fixture disk copy,cache/seq-read-1m,buffered,read,20,132.096
+Fixture disk copy,cache/seq-read-1m,buffered,read,30,134.144
+Fixture disk copy,cache/seq-read-1m,buffered,read,40,136.192
+Fixture disk copy,cache/seq-read-1m,buffered,read,50,138.240
+Fixture disk copy,cache/seq-read-1m,buffered,read,60,140.288
+Fixture disk copy,cache/seq-read-1m,buffered,read,70,146.432
+Fixture disk copy,cache/seq-read-1m,buffered,read,80,156.672
+Fixture disk copy,cache/seq-read-1m,buffered,read,90,177.152
+Fixture disk copy,cache/seq-read-1m,buffered,read,95,218.112
+Fixture disk copy,cache/seq-read-1m,buffered,read,98,403.456
+Fixture disk copy,cache/seq-read-1m,buffered,read,99,593.920
+Fixture disk copy,cache/seq-read-1m,buffered,read,99.5,675.840
+Fixture disk copy,cache/seq-read-1m,buffered,read,99.9,765.952
+Fixture disk copy,cache/seq-read-1m,buffered,read,99.95,815.104
+Fixture disk copy,cache/seq-read-1m,buffered,read,99.99,921.600
+Fixture disk copy,cache/seq-read-1m,direct,read,1,86.528
+Fixture disk copy,cache/seq-read-1m,direct,read,5,87.552
+Fixture disk copy,cache/seq-read-1m,direct,read,10,88.576
+Fixture disk copy,cache/seq-read-1m,direct,read,20,90.624
+Fixture disk copy,cache/seq-read-1m,direct,read,30,92.672
+Fixture disk copy,cache/seq-read-1m,direct,read,40,93.696
+Fixture disk copy,cache/seq-read-1m,direct,read,50,95.744
+Fixture disk copy,cache/seq-read-1m,direct,read,60,102.912
+Fixture disk copy,cache/seq-read-1m,direct,read,70,107.008
+Fixture disk copy,cache/seq-read-1m,direct,read,80,110.080
+Fixture disk copy,cache/seq-read-1m,direct,read,90,123.392
+Fixture disk copy,cache/seq-read-1m,direct,read,95,140.288
+Fixture disk copy,cache/seq-read-1m,direct,read,98,228.352
+Fixture disk copy,cache/seq-read-1m,direct,read,99,296.960
+Fixture disk copy,cache/seq-read-1m,direct,read,99.5,354.304
+Fixture disk copy,cache/seq-read-1m,direct,read,99.9,468.992
+Fixture disk copy,cache/seq-read-1m,direct,read,99.95,509.952
+Fixture disk copy,cache/seq-read-1m,direct,read,99.99,765.952
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,1,1.288
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,5,1.304
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,10,1.320
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,20,1.416
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,30,1.432
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,40,1.448
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,50,1.480
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,60,1.512
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,70,1.560
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,80,1.608
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,90,1.752
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,95,2.160
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,98,2.992
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,99,3.600
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,99.5,4.576
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,99.9,10.176
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,99.95,16.512
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,99.99,30.080
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,99.995,40.192
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,99.999,59.136
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,99.9995,72.192
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,1,0.524
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,5,0.532
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,10,0.532
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,20,0.532
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,30,0.532
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,40,0.540
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,50,0.540
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,60,0.540
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,70,0.540
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,80,0.540
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,90,0.548
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,95,0.556
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,98,0.580
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,99,0.668
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,99.5,0.772
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,99.9,3.472
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,99.95,8.032
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,99.99,18.560
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,99.995,21.632
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,99.999,51.456
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,sync,99.9995,54.528

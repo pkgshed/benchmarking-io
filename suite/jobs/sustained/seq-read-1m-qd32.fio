@@ -1,0 +1,17 @@
+# diskbench:title       = Sustained sequential read, 1 MiB, QD32
+# diskbench:category    = sustained
+# diskbench:metric      = read.bandwidth
+# diskbench:description = Long sequential read. Reads do not touch the write cache, so any slowdown here usually means thermal throttling.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${SUSTAINED_RUNTIME}
+
+[seq-read-1m-qd32]
+rw=read
+bs=1m
+iodepth=32

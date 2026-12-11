@@ -1,0 +1,5 @@
+22 1 254:0 / / rw,relatime shared:1 - ext4 /dev/mapper/vg-root rw,errors=remount-ro
+66 22 0:52 / /tmp rw,nosuid,nodev shared:182 - tmpfs tmpfs rw,size=6000624k
+165 22 254:2 / /home rw,relatime shared:194 - ext4 /dev/mapper/vg-home rw
+170 165 259:3 / /home/me/fast\040disk rw,noatime shared:3 - xfs /dev/nvme0n1p1 rw,discard
+171 22 0:60 / /srv rw - btrfs /dev/sdb rw,ssd

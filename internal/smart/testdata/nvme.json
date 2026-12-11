@@ -1,0 +1,15 @@
+{
+  "smartctl": {"exit_status": 0},
+  "model_name": "Example NVMe 2TB",
+  "firmware_version": "1B2QGXA7",
+  "temperature": {"current": 41},
+  "nvme_smart_health_information_log": {
+    "critical_warning": 0,
+    "temperature": 41,
+    "available_spare": 100,
+    "percentage_used": 2,
+    "data_units_written": 12345678,
+    "controller_busy_time": 321,
+    "temperature_sensors": [41, 45]
+  }
+}

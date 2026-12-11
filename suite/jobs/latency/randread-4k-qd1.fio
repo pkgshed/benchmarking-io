@@ -1,0 +1,18 @@
+# diskbench:title       = 4 KiB random read latency, QD1
+# diskbench:category    = latency
+# diskbench:metric      = read.p99
+# diskbench:description = One outstanding read at a time. The purest measure of device read latency and its tail.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+
+[randread-4k-qd1]
+rw=randread
+bs=4k
+iodepth=1

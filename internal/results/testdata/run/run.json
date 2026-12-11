@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "tool": "diskbench v0.0.0-20261211134001-8035d3a7c613+dirty",
+  "label": "Fixture disk",
+  "status": "completed",
+  "started_at": "2026-12-11T15:32:46.403204005+01:00",
+  "finished_at": "2026-12-11T15:33:07.174079996+01:00",
+  "profile": {
+    "name": "full",
+    "description": "Exhaustive evaluation in about four and a half hours: every job in the suite, a larger working set, and 60-minute sustained tests.",
+    "size_bytes": 67108864,
+    "ramp_time": "0s",
+    "settle_time": "0s",
+    "runtimes": {
+      "burst": "30s",
+      "medium": "5m0s",
+      "point": "1s",
+      "standard": "2s",
+      "sustained": "1h0m0s"
+    }
+  },
+  "ioengine": "libaio",
+  "target": {
+    "kind": "filesystem",
+    "path": "/mnt/bench",
+    "data_path": "/mnt/bench/diskbench.data",
+    "meta_dir": "/mnt/bench/diskbench.meta",
+    "mount": {
+      "mount_point": "/tmp",
+      "source": "tmpfs",
+      "fs_type": "tmpfs",
+      "options": "rw,nosuid,nodev",
+      "super_options": "rw,size=6000624k,nr_inodes=1048576,inode64",
+      "major": 0,
+      "minor": 52
+    },
+    "capacity_bytes": 4925702144
+  },
+  "system": {
+    "hostname": "example-host",
+    "os": "Debian GNU/Linux forky/sid",
+    "kernel": "7.3.7+deb14-amd64",
+    "cpu_model": "Example CPU",
+    "cpus": 4,
+    "memory_bytes": 12289273856,
+    "fio_version": "fio-3.41"
+  },
+  "variables": {
+    "BURST_RUNTIME": "30",
+    "IOENGINE": "libaio",
+    "MEDIUM_RUNTIME": "300",
+    "META_DIR": "/mnt/bench/diskbench.meta",
+    "POINT_RUNTIME": "1",
+    "RAMP_TIME": "0",
+    "RUNTIME": "2",
+    "SIZE": "67108864",
+    "SUSTAINED_RUNTIME": "3600",
+    "TARGET": "/mnt/bench/diskbench.data"
+  },
+  "jobs": [
+    {
+      "id": "random/randread-4k-qd32",
+      "dir": "jobs/random/randread-4k-qd32",
+      "status": "completed",
+      "started_at": "2026-12-11T15:32:46.428836321+01:00",
+      "finished_at": "2026-12-11T15:32:48.772721182+01:00"
+    },
+    {
+      "id": "mixed/read-under-seq-write",
+      "dir": "jobs/mixed/read-under-seq-write",
+      "status": "completed",
+      "started_at": "2026-12-11T15:32:48.77308606+01:00",
+      "finished_at": "2026-12-11T15:32:51.118259626+01:00"
+    },
+    {
+      "id": "scaling/qd-randread-4k",
+      "dir": "jobs/scaling/qd-randread-4k",
+      "status": "completed",
+      "started_at": "2026-12-11T15:32:51.118820884+01:00",
+      "finished_at": "2026-12-11T15:33:00.224646826+01:00"
+    },
+    {
+      "id": "cache/seq-read-1m",
+      "dir": "jobs/cache/seq-read-1m",
+      "status": "completed",
+      "started_at": "2026-12-11T15:33:00.226043316+01:00",
+      "finished_at": "2026-12-11T15:33:04.820158897+01:00"
+    },
+    {
+      "id": "durability/write-4k-fdatasync",
+      "dir": "jobs/durability/write-4k-fdatasync",
+      "status": "completed",
+      "started_at": "2026-12-11T15:33:04.820616438+01:00",
+      "finished_at": "2026-12-11T15:33:07.162569855+01:00"
+    },
+    {
+      "id": "trim/randtrim-1m",
+      "status": "skipped",
+      "reason": "needs a block device target"
+    }
+  ],
+  "notes": [
+    "The target is on tmpfs, so results measure memory, not a disk.",
+    "smartctl was not found, so drive health was not recorded."
+  ]
+}

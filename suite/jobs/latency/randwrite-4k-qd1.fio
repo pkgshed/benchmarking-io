@@ -1,0 +1,18 @@
+# diskbench:title       = 4 KiB random write latency, QD1
+# diskbench:category    = latency
+# diskbench:metric      = write.p99
+# diskbench:description = One outstanding write at a time. Shows write latency, which the drive's DRAM or SLC cache usually absorbs.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=${IOENGINE}
+direct=1
+time_based=1
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}
+
+[randwrite-4k-qd1]
+rw=randwrite
+bs=4k
+iodepth=1

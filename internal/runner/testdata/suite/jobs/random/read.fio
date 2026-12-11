@@ -1,0 +1,9 @@
+# diskbench:title    = Random read
+# diskbench:category = random
+# diskbench:metric   = read.iops
+
+[read]
+filename=${TARGET}
+size=${SIZE}
+runtime=${RUNTIME}
+ramp_time=${RAMP_TIME}

@@ -1,0 +1,16 @@
+# diskbench:title       = Filesystem discard by hole punching, 1 MiB
+# diskbench:category    = trim
+# diskbench:metric      = trim.iops
+# diskbench:requires    = filesystem
+# diskbench:description = Frees random 1 MiB ranges of the test file with fallocate(PUNCH_HOLE). On a filesystem mounted with the discard option this also sends TRIM to the device. Runs last because it destroys the working set.
+
+[global]
+filename=${TARGET}
+size=${SIZE}
+ioengine=falloc
+time_based=1
+runtime=${RUNTIME}
+
+[punch-hole]
+rw=randtrim
+bs=1m
