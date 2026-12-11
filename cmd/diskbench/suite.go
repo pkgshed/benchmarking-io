@@ -95,11 +95,11 @@ func exportSuite(files fs.FS, destination string) error {
 func writeNewFile(path string, data []byte) error {
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
-		return fmt.Errorf("export %s: %w", path, err)
+		return fmt.Errorf("write %s: %w", path, err)
 	}
 	if _, err := file.Write(data); err != nil {
 		_ = file.Close()
-		return fmt.Errorf("export %s: %w", path, err)
+		return fmt.Errorf("write %s: %w", path, err)
 	}
 	return file.Close()
 }

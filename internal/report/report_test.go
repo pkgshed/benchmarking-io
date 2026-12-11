@@ -95,6 +95,19 @@ func TestNewPageData(t *testing.T) {
 	assert.Equal(t, "Fixture disk copy", data.Runs[1].Run.Label)
 }
 
+func TestViewerPage(t *testing.T) {
+	// Act
+	first, firstErr := ViewerPage()
+	second, secondErr := ViewerPage()
+
+	// Assert
+	require.NoError(t, firstErr)
+	require.NoError(t, secondErr)
+	assert.Equal(t, first, second, "the viewer page is the same on every call")
+	assert.Contains(t, first, "<title>Disk benchmark viewer</title>")
+	assert.Contains(t, first, `"runs":[]`)
+}
+
 func TestPageTitle(t *testing.T) {
 	tests := map[int]string{
 		0: "Disk benchmark viewer",

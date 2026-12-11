@@ -72,6 +72,12 @@ func Page(data PageData) (string, error) {
 	return renderPage(pageTitle(data), encoded)
 }
 
+// ViewerPage returns the report page without runs. It opens run
+// archives from the reader's disk, and it is the same on every call.
+func ViewerPage() (string, error) {
+	return Page(PageData{SchemaVersion: SchemaVersion, Runs: []RunReport{}})
+}
+
 // pageTitle names the page in the browser tab before its script runs.
 func pageTitle(data PageData) string {
 	switch len(data.Runs) {

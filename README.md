@@ -136,6 +136,24 @@ Every chart has a data table in the card, and the CSV files hold all values.
 
 Any report page opens run archives, the `.diskbench.zip` files that `diskbench run` writes. The page reads them in the browser, so the files stay on your computer.
 
+To get a page without runs, the viewer, do one of the following:
+
+- Write the viewer to a file, and open that file in your browser:
+
+  ```sh
+  ./diskbench viewer FILE
+  ```
+
+  Replace `FILE` with the path of the page, for example `diskbench-viewer.html`. `diskbench` never replaces an existing file.
+
+- Serve the viewer from `diskbench`, and open the address it prints:
+
+  ```sh
+  ./diskbench serve
+  ```
+
+  The viewer is at `http://127.0.0.1:8080/` until you press Ctrl-C. To use another address, pass `--listen HOST:PORT`, where port 0 picks a free port. The server sends only the page. Its content security policy forbids the page to fetch or load anything from the network, so archives never leave your browser, even when others reach the viewer through `--listen`.
+
 To add runs to a page, do one of the following:
 
 - Click **Open archives…** next to the run chips, and select one or more archives.
@@ -160,7 +178,7 @@ Throughput uses decimal units, as drive specifications do: 1 MB/s is 10^6 bytes 
 
 ## Compare runs
 
-To compare runs, open their archives in one report page, as described in [Open run archives](#open-run-archives). The first run you open is the baseline. To choose another, use the **Baseline** menu next to the run chips.
+To compare runs, open their archives in one report page or in the viewer, as described in [Open run archives](#open-run-archives). The first run you open is the baseline. To choose another, use the **Baseline** menu next to the run chips.
 
 To write a comparison page that opens with its runs already loaded, pass up to eight run directories to `report`:
 
