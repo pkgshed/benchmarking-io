@@ -1,6 +1,6 @@
 # benchmarking-io
 
-`diskbench` evaluates a disk with [fio](https://github.com/axboe/fio) beyond peak sequential throughput. It runs a suite of fio job files that cover burst and sustained throughput, random IOPS, latency percentiles under load, queue depth, thread and block size scaling, mixed and contending workloads, page cache effects, flush latency, filesystem metadata and TRIM. It then builds an offline HTML report with coordinated charts, plus CSV and JSON files for your own analysis, and compares up to eight runs against a baseline.
+`diskbench` evaluates a disk with [fio](https://github.com/axboe/fio) beyond peak sequential throughput. It runs a suite of fio job files that cover burst and sustained throughput, random IOPS, latency percentiles under load, queue depth, thread and block size scaling, mixed and contending workloads, page cache effects, flush latency, filesystem metadata and TRIM. It then builds an offline HTML report with coordinated charts, plus CSV and JSON files for your own analysis. Each run is also packed into one archive file, and the report page opens up to eight archives from your disk to compare them against a baseline.
 
 This README is for people who benchmark storage on Linux, for example to choose between NVMe drives, to check a RAID or filesystem setup, or to find where a drive slows down. It assumes you can run fio and read its basic options. It doesn't cover Windows or macOS, and it doesn't implement a formal qualification standard such as the SNIA Solid State Storage Performance Test Specification.
 
@@ -39,7 +39,7 @@ This README is for people who benchmark storage on Linux, for example to choose 
 
    Replace `LABEL` with a name for this run, for example `990 Pro 2TB, ext4`. Without `--label`, the run is named after the disk model.
 
-4. Open the report. When the run ends, `diskbench` prints its path, for example `results/20261211T150301Z-990-pro-2tb-ext4/report/index.html`. The file works offline and contains everything it needs.
+4. Open the report. When the run ends, `diskbench` prints its path, for example `results/20261211T150301Z-990-pro-2tb-ext4/report/index.html`, and the path of the run archive next to the run directory. The page works offline and contains everything it needs.
 
 To compare runs, see [Compare runs](#compare-runs).
 
@@ -118,7 +118,7 @@ The report opens with an overview: notices about skipped or failed jobs, tiles w
 
 All charts behave as one coordinated visualization:
 
-- The run chips at the top are the shared legend and filter. Click a chip to hide or show a run in every chart and table, or Alt-click it to show only that run. Each run keeps its colour.
+- The run chips at the top are the shared legend and filter. Click a chip to hide or show a run in every chart and table, or Alt-click it to show only that run. Click **×** on a chip to remove the run from the page. Each run keeps its colour while it stays open.
 - The latency percentile selector, from p50 to p99.99, drives every latency chart and table column, and the marker in every latency distribution.
 - Hovering over a run in a chart, chip or table row highlights that run everywhere on screen.
 - Within a test card, charts that share an axis share their pointer, tooltip and zoom. Drag a slider under a timeline, or hold Shift and scroll, to zoom all timelines of the test together.
@@ -131,6 +131,17 @@ Each test card holds a summary table and, depending on the test, these charts:
 - Long timelines: a consistency note with the starting and steady throughput, the slowest 1 % of seconds as a share of the median, and the point where throughput dropped for good. For writes, the data written before that drop approximates the size of the drive's fast write cache.
 
 Every chart has a data table in the card, and the CSV files hold all values.
+
+### Open run archives
+
+Any report page opens run archives, the `.diskbench.zip` files that `diskbench run` writes. The page reads them in the browser, so the files stay on your computer.
+
+To add runs to a page, do one of the following:
+
+- Click **Open archives…** next to the run chips, and select one or more archives.
+- Drag archives from your file manager and drop them anywhere on the page.
+
+The page holds up to eight runs. It skips a file that isn't a run archive, that was written by a newer `diskbench`, or that holds a run the page already shows, and it names each skipped file with the reason. A page without runs shows only the button to open archives.
 
 ### Report files
 
@@ -149,7 +160,9 @@ Throughput uses decimal units, as drive specifications do: 1 MB/s is 10^6 bytes 
 
 ## Compare runs
 
-To compare up to eight runs, pass their directories to `report`:
+To compare runs, open their archives in one report page, as described in [Open run archives](#open-run-archives). The first run you open is the baseline. To choose another, use the **Baseline** menu next to the run chips.
+
+To write a comparison page that opens with its runs already loaded, pass up to eight run directories to `report`:
 
 ```sh
 ./diskbench report --output compare results/RUN_A results/RUN_B results/RUN_C
@@ -186,9 +199,31 @@ results/20261211T150301Z-LABEL/
   jobs/CATEGORY/NAME/monitor.csv    device samples
   jobs/CATEGORY/NAME/logs/          fio bandwidth, IOPS and histogram logs
   report/                           the report files
+results/20261211T150301Z-LABEL.diskbench.zip
 ```
 
 To rebuild a report, for example after updating `diskbench`, run `./diskbench report RUN_DIR`.
+
+### Run archives
+
+A run archive is a zip file that holds one run, for the report page to open and for you to keep or share. It contains the following entries:
+
+| Entry | Content |
+| --- | --- |
+| `diskbench-archive.json` | The archive format, the version of the run document, the run label and the `diskbench` version that wrote it |
+| `run-report.json` | The run document that the report page reads |
+| `csv/` | The CSV files of the run, as described in [Report files](#report-files) |
+| `raw/` | The run directory without its `report/` directory: manifest, job files, fio output, logs and device samples |
+
+The raw run lets a later `diskbench` rebuild the run document after its format changes. The same run always gives the same archive bytes, because entries are sorted and carry the run's start time.
+
+To archive a run again, for example a run from an older `diskbench` or one whose archive you deleted, run the following command:
+
+```sh
+./diskbench archive RUN_DIR
+```
+
+Replace `RUN_DIR` with the run directory, or with the `raw` directory unpacked from an archive. The archive goes next to it, or to the path you give with `--output`. `diskbench` never replaces an existing archive: delete the old file first.
 
 ## Job files
 
@@ -285,8 +320,9 @@ The code is organized as follows:
 | `internal/target` | Target inspection, device resolution through sysfs, safety checks |
 | `internal/runner` | Running fio, the monitor and `smartctl`; the run manifest |
 | `internal/fio` | Parsing fio's JSON+ output, logs and histograms |
-| `internal/results`, `internal/compare` | Loading runs, timeline analysis, headlines and scores |
-| `internal/report` | The report data model, JSON and CSV files, and the embedded report page |
+| `internal/results`, `internal/headline` | Loading runs, timeline analysis, and the headline number of each test |
+| `internal/report` | The run document, JSON and CSV files, and the embedded report page |
+| `internal/archive` | Run archives |
 | `web/report` | The report page: a Solid and TypeScript app built into one HTML file |
 
 The [justfile](justfile) holds the common tasks. Run `just` to list them. The main ones:
@@ -313,9 +349,11 @@ The build writes `internal/report/frontend/index.html`, which is committed and e
 
 The TypeScript types of the report data are generated from the Go model with [tygo](https://github.com/gzuidhof/tygo), so both sides change together. The Go tests keep the document of a sample run as the golden file `internal/report/testdata/run-report.json.golden`; the frontend tests and the development server use it as their data. Merging runs and comparing them happen only in the page, in `web/report/src/model`.
 
+The page reads archives with its own small zip reader in `web/report/src/archive`, on the browser's `DecompressionStream`. It reads only the entries it needs and checks their size limits and checksums. The Go tests keep the archive of the sample run as the golden file `internal/archive/testdata/fixture.diskbench.zip.golden`, and the frontend tests read the same file, so a format change on either side fails a test.
+
 A build plugin collects the licences of the bundled packages into the page, where the footer shows them under **Third-party licences**.
 
-The tests use recorded fio output and need neither fio nor a disk. They follow the arrange, act, assert pattern with testify and load their inputs from `testdata/` directories. Large expected outputs, such as the CSV exports and the plan text, are golden files compared with `gotest.tools/v3/golden`; after an intended change, review the diff of `just update-golden`. The frontend tests use vitest and cover the formatting, data access and chart building code.
+The tests use recorded fio output and need neither fio nor a disk. They follow the arrange, act, assert pattern with testify and load their inputs from `testdata/` directories. Large expected outputs, such as the CSV exports and the plan text, are golden files compared with `gotest.tools/v3/golden`; after an intended change, review the diff of `just update-golden`. The frontend tests use vitest and cover the formatting, data access, comparison, archive reading and chart building code.
 
 ## Licence
 

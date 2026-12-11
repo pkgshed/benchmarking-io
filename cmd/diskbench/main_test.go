@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gotest.tools/v3/golden"
 
+	"github.com/pkgshed/benchmarking-io/internal/archive"
 	"github.com/pkgshed/benchmarking-io/internal/profile"
 )
 
@@ -155,6 +156,32 @@ func TestResolveBaselineRejectsUnknownRuns(t *testing.T) {
 			assert.Error(t, err)
 		})
 	}
+}
+
+func TestArchiveWritesTheRunArchive(t *testing.T) {
+	// Arrange
+	output := filepath.Join(t.TempDir(), "fixture"+archive.Extension)
+
+	// Act
+	printed, err := run(t, "archive", "--output", output, fixtureRun)
+
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, output+"\n", printed)
+	assert.FileExists(t, output)
+}
+
+func TestArchiveNeverReplacesAFile(t *testing.T) {
+	// Arrange
+	output := filepath.Join(t.TempDir(), "fixture"+archive.Extension)
+	_, firstErr := run(t, "archive", "--output", output, fixtureRun)
+	require.NoError(t, firstErr)
+
+	// Act
+	_, err := run(t, "archive", "--output", output, fixtureRun)
+
+	// Assert
+	assert.ErrorIs(t, err, os.ErrExist)
 }
 
 func TestExportSuiteNeverOverwrites(t *testing.T) {

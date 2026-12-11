@@ -222,14 +222,6 @@ main,
   padding: 3px 10px 3px 8px;
   cursor: pointer;
 }
-.run-chip[aria-pressed="false"] {
-  color: var(--ink-2);
-  text-decoration: line-through;
-}
-.run-chip[aria-pressed="false"] .swatch {
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--swatch);
-}
 .run-chip.is-focused {
   background: var(--wash);
 }
@@ -595,4 +587,78 @@ fieldset.control {
 .downloads button:hover,
 .toolbar-button:hover {
   background: var(--wash);
+}
+
+/* A run chip holds the show/hide toggle and the remove button. */
+.run-chip {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.run-chip .run-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 3px 6px 3px 8px;
+  cursor: pointer;
+}
+.run-chip .run-toggle:disabled {
+  cursor: default;
+}
+.run-chip .run-toggle[aria-pressed="false"] {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+.run-chip .run-toggle[aria-pressed="false"] .swatch {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--swatch);
+}
+.run-chip .run-remove {
+  font: inherit;
+  color: var(--ink-2);
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--border);
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.run-chip .run-remove:hover {
+  color: var(--ink-1);
+  background: var(--wash);
+}
+
+.load-errors {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 12px;
+}
+.empty-state .card {
+  max-width: 72ch;
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+/* Shown while files are dragged over the page. */
+.drop-overlay {
+  position: fixed;
+  inset: 12px;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--focus);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--page) 85%, transparent);
+  pointer-events: none;
+  font-size: 1.2rem;
+  font-weight: 600;
 }

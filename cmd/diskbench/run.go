@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/pkgshed/benchmarking-io/internal/archive"
 	"github.com/pkgshed/benchmarking-io/internal/manifest"
 	"github.com/pkgshed/benchmarking-io/internal/profile"
 	"github.com/pkgshed/benchmarking-io/internal/runner"
@@ -193,11 +194,15 @@ func (c *RunCmd) Run(ctx context.Context, env *environment) error {
 	if err := writeReport([]string{runDir}, 0, reportDir, env.tool); err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(env.stdout, "Report     %s\n", filepath.Join(reportDir, reportPage)); err != nil {
+	archivePath := archive.PathFor(runDir)
+	if err := archiveRun(runDir, archivePath, env.tool); err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintf(env.stdout, "Report     %s\nArchive    %s\n", filepath.Join(reportDir, reportPage), archivePath); err != nil {
 		return err
 	}
 	if ctx.Err() != nil {
-		return errors.New("run interrupted; the report covers the jobs that finished")
+		return errors.New("run interrupted; the report and the archive cover the jobs that finished")
 	}
 	return nil
 }

@@ -1,0 +1,148 @@
+// Opening run archives from the reader's disk: a file picker, dropping
+// files on the page, and the notices of files that could not be opened.
+// The files never leave the browser.
+import { createSignal, For, onSettled, Show } from 'solid-js';
+import { failureReason, readRunArchive } from '../archive/load';
+import { type LoadError, type RunSource, useReport, type Workspace } from '../state';
+import { Notice } from './common';
+
+/** Reads archives in parallel and adds the runs that open. */
+export async function openArchives(workspace: Workspace, files: readonly File[]): Promise<void> {
+  const outcomes = await Promise.all(
+    files.map(async (file): Promise<RunSource | LoadError> => {
+      try {
+        return { report: await readRunArchive(file), source: file.name };
+      } catch (error) {
+        return { source: file.name, reason: failureReason(error) };
+      }
+    }),
+  );
+  const sources = outcomes.filter((outcome): outcome is RunSource => 'report' in outcome);
+  const errors = outcomes.filter((outcome): outcome is LoadError => 'reason' in outcome);
+  workspace.addRuns(sources, errors);
+}
+
+const archiveTypes = '.zip,application/zip';
+
+export function OpenArchivesButton(props: { readonly label?: string }) {
+  const report = useReport();
+  let input: HTMLInputElement | undefined;
+  return (
+    <>
+      <button type="button" class="toolbar-button" onClick={() => input?.click()}>
+        {props.label ?? 'Open archives…'}
+      </button>
+      <input
+        ref={(element) => {
+          input = element;
+        }}
+        type="file"
+        accept={archiveTypes}
+        multiple
+        hidden
+        onChange={(event) => {
+          const files = [...(event.currentTarget.files ?? [])];
+          // Clearing the input lets the same file be chosen again.
+          event.currentTarget.value = '';
+          void openArchives(report.workspace, files);
+        }}
+      />
+    </>
+  );
+}
+
+export function LoadErrors() {
+  const report = useReport();
+  return (
+    <Show when={report.workspace.loadErrors().length > 0}>
+      <div class="load-errors">
+        <For each={report.workspace.loadErrors()}>
+          {(error) => (
+            <Notice kind="critical" title={`Skipped ${error.source}:`}>
+              {error.reason}
+            </Notice>
+          )}
+        </For>
+        <button type="button" class="toolbar-button" onClick={() => report.workspace.dismissErrors()}>
+          Dismiss
+        </button>
+      </div>
+    </Show>
+  );
+}
+
+const carriesFiles = (event: DragEvent): boolean => event.dataTransfer?.types.includes('Files') ?? false;
+
+/**
+ * Accepts archives dropped anywhere on the page, and shows an overlay
+ * while files are dragged over it.
+ */
+export function DropTarget(props: { readonly workspace: Workspace }) {
+  const [dragging, setDragging] = createSignal(false);
+  onSettled(() => {
+    let depth = 0;
+    const enter = (event: DragEvent) => {
+      if (carriesFiles(event)) {
+        depth += 1;
+        setDragging(true);
+      }
+    };
+    const leave = (event: DragEvent) => {
+      if (carriesFiles(event)) {
+        depth = Math.max(0, depth - 1);
+        setDragging(depth > 0);
+      }
+    };
+    const over = (event: DragEvent) => {
+      if (carriesFiles(event)) {
+        // Without this the browser would open the file in place of the page.
+        event.preventDefault();
+      }
+    };
+    const drop = (event: DragEvent) => {
+      if (!carriesFiles(event)) {
+        return;
+      }
+      event.preventDefault();
+      depth = 0;
+      setDragging(false);
+      void openArchives(props.workspace, [...(event.dataTransfer?.files ?? [])]);
+    };
+    window.addEventListener('dragenter', enter);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragenter', enter);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('drop', drop);
+    };
+  });
+  return (
+    <Show when={dragging()}>
+      <div class="drop-overlay" aria-hidden="true">
+        <p>Drop diskbench run archives to add them</p>
+      </div>
+    </Show>
+  );
+}
+
+export function EmptyState() {
+  return (
+    <section class="category empty-state">
+      <div class="card">
+        <h2>Open run archives</h2>
+        <p class="card-description">
+          Every <code>diskbench run</code> writes a <code>.diskbench.zip</code> archive next to its run directory, and
+          <code> diskbench archive</code> builds one for an existing run. Open one archive to view a run, or up to eight
+          to compare them. The files stay on this computer: the page reads them in the browser.
+        </p>
+        <p class="empty-actions">
+          <OpenArchivesButton label="Choose archives…" />
+          <span class="control-label">or drop them anywhere on this page</span>
+        </p>
+      </div>
+    </section>
+  );
+}

@@ -1,6 +1,7 @@
 package report
 
 import (
+	"bytes"
 	"encoding/csv"
 	"fmt"
 	"math"
@@ -23,39 +24,49 @@ const (
 	deviceFile      = "device-timeseries.csv"
 )
 
-// WriteCSVFiles writes the CSV files of the runs into directory, one row
-// per run and observation. Comparisons between runs are downloads of the
-// report page, which computes them.
-func WriteCSVFiles(directory string, reports []RunReport) error {
-	writers := []struct {
-		name  string
-		write func([]RunReport) [][]string
+// File is a named file held in memory.
+type File struct {
+	Name    string
+	Content []byte
+}
+
+// CSVFiles renders the CSV files of the runs, one row per run and
+// observation. Comparisons between runs are downloads of the report
+// page, which computes them.
+func CSVFiles(reports []RunReport) ([]File, error) {
+	tables := []struct {
+		name string
+		rows func([]RunReport) [][]string
 	}{
 		{summaryFile, summaryRows},
 		{percentilesFile, percentileRows},
 		{timeseriesFile, timeseriesRows},
 		{deviceFile, deviceRows},
 	}
-	for _, writer := range writers {
-		if err := writeCSV(filepath.Join(directory, writer.name), writer.write(reports)); err != nil {
-			return err
+
+	files := make([]File, 0, len(tables))
+	for _, table := range tables {
+		var buffer bytes.Buffer
+		if err := csv.NewWriter(&buffer).WriteAll(table.rows(reports)); err != nil {
+			return nil, fmt.Errorf("render %s: %w", table.name, err)
+		}
+		files = append(files, File{Name: table.name, Content: buffer.Bytes()})
+	}
+	return files, nil
+}
+
+// WriteCSVFiles writes the CSV files of the runs into directory.
+func WriteCSVFiles(directory string, reports []RunReport) error {
+	files, err := CSVFiles(reports)
+	if err != nil {
+		return err
+	}
+	for _, file := range files {
+		if err := os.WriteFile(filepath.Join(directory, file.Name), file.Content, 0o644); err != nil {
+			return fmt.Errorf("write %s: %w", file.Name, err)
 		}
 	}
 	return nil
-}
-
-func writeCSV(path string, rows [][]string) error {
-	file, err := os.Create(path)
-	if err != nil {
-		return fmt.Errorf("create %s: %w", filepath.Base(path), err)
-	}
-
-	if err := csv.NewWriter(file).WriteAll(rows); err != nil {
-		// The write error is the one to report.
-		_ = file.Close()
-		return fmt.Errorf("write %s: %w", filepath.Base(path), err)
-	}
-	return file.Close()
 }
 
 func formatNumber(value Float, scale float64, decimals int) string {

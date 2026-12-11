@@ -1,6 +1,7 @@
 // The report page: masthead, controls, overview, one section per test
 // category, run details and the colophon.
 import { createEffect, For, Show } from 'solid-js';
+import { DropTarget, EmptyState, LoadErrors } from './components/Archives';
 import { categoryId } from './components/common';
 import { Controls, Masthead, type Section } from './components/Header';
 import { Overview } from './components/Overview';
@@ -23,17 +24,6 @@ function CategorySection(props: { readonly category: CategoryModel }) {
         </Show>
       </div>
       <For each={tests()}>{(test) => <TestCard test={test} />}</For>
-    </section>
-  );
-}
-
-function EmptyState() {
-  return (
-    <section class="category empty-state">
-      <div class="section-head">
-        <h2>No runs</h2>
-        <p>This page holds no benchmark runs.</p>
-      </div>
     </section>
   );
 }
@@ -75,6 +65,7 @@ function ReportView(props: { readonly workspace: Workspace; readonly model: Mode
       <Masthead />
       <Controls sections={sections()} />
       <main id="report">
+        <LoadErrors />
         <Show when={props.model.runs.length > 0} fallback={<EmptyState />}>
           <Overview />
           <For each={props.model.categories}>{(category) => <CategorySection category={category} />}</For>
@@ -98,8 +89,11 @@ export function App(props: { readonly data: PageData }) {
     },
   );
   return (
-    <Show when={workspace.view()} keyed>
-      {(model) => <ReportView workspace={workspace} model={model} />}
-    </Show>
+    <>
+      <DropTarget workspace={workspace} />
+      <Show when={workspace.view()} keyed>
+        {(model) => <ReportView workspace={workspace} model={model} />}
+      </Show>
+    </>
   );
 }

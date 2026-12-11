@@ -21,7 +21,9 @@ export function checkRunReport(value: unknown): RunReport {
     const newer = value.schemaVersion > SchemaVersion;
     throw new DocumentError(
       `run document schema ${value.schemaVersion}, this page reads schema ${SchemaVersion}; ${
-        newer ? 'open it with a newer diskbench viewer' : 'rebuild it with `diskbench archive` from the raw run'
+        newer
+          ? 'open it with a newer diskbench viewer'
+          : 'unpack the raw directory of its archive and archive that again'
       }`,
     );
   }
