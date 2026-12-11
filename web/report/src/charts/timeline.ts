@@ -10,7 +10,8 @@ import {
   resultOf,
   timelineEnd,
 } from '../model/access';
-import type { AnalysisModel, Float, MonitorModel, TestModel, TimelineModel } from '../model/generated';
+import type { AnalysisModel, Float, MonitorModel, TimelineModel } from '../model/generated';
+import type { TestModel } from '../model/view';
 import type { ChartOption, LineSeriesOption } from './echarts';
 import {
   axisTooltip,

@@ -139,13 +139,11 @@ The report directory contains the following files:
 | File | Content |
 | --- | --- |
 | `index.html` | The interactive report, with its code, styles and data inlined |
-| `report.json` | The data behind the report |
+| `report.json` | The data embedded in the page: one document per run, and the baseline |
 | `summary.csv` | One row per run, test, group and direction: workload parameters, IOPS, MB/s, mean, min, max and percentile latencies, CPU usage |
 | `latency-percentiles.csv` | Latency distributions, one row per percentile |
 | `timeseries.csv` | Per-second IOPS, MB/s and latency percentiles |
 | `device-timeseries.csv` | Per-second device utilization, queue size, IOPS, MB/s, await and temperature |
-| `comparison.csv` | Every headline number per run, with its ratio to the baseline |
-| `scores.csv` | Overall and per-category scores per run |
 
 Throughput uses decimal units, as drive specifications do: 1 MB/s is 10^6 bytes per second. Latencies in CSV files are in microseconds.
 
@@ -159,7 +157,9 @@ To compare up to eight runs, pass their directories to `report`:
 
 Replace `RUN_A`, `RUN_B` and `RUN_C` with run directory names. The first run is the baseline; choose another with `--baseline 2` or `--baseline LABEL`.
 
-For each test, the comparison takes its headline metric: the best point of a sweep, one value per group for tests with several groups, and one value otherwise. Each value becomes a ratio to the baseline, oriented so that above 1 is better: throughput ratios divide the run by the baseline, latency ratios the baseline by the run. A run's score is the geometric mean of its ratios, overall and per category, so one extreme test can't dominate. Preparation jobs don't count.
+The page computes the comparison itself, from each run's headline numbers. For each test, the comparison takes its headline metric: the best point of a sweep, one value per group for tests with several groups, and one value otherwise. Each value becomes a ratio to the baseline, oriented so that above 1 is better: throughput ratios divide the run by the baseline, latency ratios the baseline by the run. A run's score is the geometric mean of its ratios, overall and per category, so one extreme test can't dominate. Preparation jobs don't count.
+
+The overview of a comparison offers two downloads: `comparison.csv`, with every headline number per run and its ratio to the baseline, and `scores.csv`, with the overall and per-category scores.
 
 Compare runs only when their profiles, working sets and hosts match what you want to compare. The run details section of the report lists them side by side.
 
@@ -311,7 +311,7 @@ The report page lives in [`web/report`](web/report): a [Solid](https://www.solid
 
 The build writes `internal/report/frontend/index.html`, which is committed and embedded into the Go binary, so building or installing `diskbench` needs Go only. When `diskbench` writes a report, it replaces the page's two placeholders with the report title and the JSON data. `just check` rebuilds the page and fails when the committed file is out of date.
 
-The TypeScript types of the report data are generated from the Go model with [tygo](https://github.com/gzuidhof/tygo), so both sides change together. The Go tests keep the JSON of a sample report as the golden file `internal/report/testdata/report.json.golden`; the frontend tests and the development server use it as their data.
+The TypeScript types of the report data are generated from the Go model with [tygo](https://github.com/gzuidhof/tygo), so both sides change together. The Go tests keep the document of a sample run as the golden file `internal/report/testdata/run-report.json.golden`; the frontend tests and the development server use it as their data. Merging runs and comparing them happen only in the page, in `web/report/src/model`.
 
 A build plugin collects the licences of the bundled packages into the page, where the footer shows them under **Third-party licences**.
 

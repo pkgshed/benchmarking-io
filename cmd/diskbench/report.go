@@ -81,6 +81,6 @@ func writeReport(runDirs []string, baseline int, outputDir, tool string) error {
 		}
 		runs = append(runs, run)
 	}
-	model := report.NewModel(runs, baseline, tool, time.Now())
-	return report.Write(outputDir, model)
+	data := report.NewPageData(runs, baseline, tool, time.Now())
+	return report.Write(outputDir, data)
 }

@@ -10,7 +10,8 @@ import type {
 } from 'echarts';
 import * as format from '../format';
 import type { RunIndex } from '../model/access';
-import type { Float, RunModel } from '../model/generated';
+import type { Float } from '../model/generated';
+import type { ViewRun } from '../model/view';
 import type { Chrome } from '../theme';
 import type { ChartOption, LineSeriesOption, ScatterSeriesOption } from './echarts';
 import { tooltipBox } from './tooltip';
@@ -18,7 +19,7 @@ import { tooltipBox } from './tooltip';
 /** What every chart builder reads besides its data. */
 export interface ChartInputs {
   readonly chrome: Chrome;
-  readonly runs: readonly RunModel[];
+  readonly runs: readonly ViewRun[];
   readonly visibleRuns: readonly RunIndex[];
   readonly percentileIndex: number;
   /** The selected latency percentile, for example 99. */
@@ -36,8 +37,9 @@ export function runOfSeriesId(seriesId: string | undefined): RunIndex | null {
   return match ? (Number(match[1]) as RunIndex) : null;
 }
 
+/** A run's colour comes from its slot, so it never changes while the run stays loaded. */
 export const runColour = (inputs: ChartInputs, run: RunIndex): string =>
-  inputs.chrome.series[run % inputs.chrome.series.length] ?? inputs.chrome.ink1;
+  inputs.chrome.series[(inputs.runs[run]?.slot ?? run) % inputs.chrome.series.length] ?? inputs.chrome.ink1;
 
 export const runLabel = (inputs: ChartInputs, run: RunIndex): string => inputs.runs[run]?.label ?? `run ${run + 1}`;
 

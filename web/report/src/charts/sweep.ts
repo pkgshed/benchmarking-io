@@ -12,7 +12,7 @@ import {
   type Sweep,
   sweepAxisName,
 } from '../model/access';
-import type { TestModel } from '../model/generated';
+import type { TestModel } from '../model/view';
 import type { ChartOption } from './echarts';
 import {
   axisTooltip,

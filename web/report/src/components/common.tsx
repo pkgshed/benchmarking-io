@@ -7,7 +7,9 @@ import { runColourVariable } from '../theme';
 
 /** A square in the run's colour. Text next to it names the run. */
 export function Swatch(props: { readonly run: RunIndex }) {
-  return <span class="swatch" style={{ '--swatch': runColourVariable(props.run) }} aria-hidden="true" />;
+  const report = useReport();
+  const slot = () => report.model.runs[props.run]?.slot ?? props.run;
+  return <span class="swatch" style={{ '--swatch': runColourVariable(slot()) }} aria-hidden="true" />;
 }
 
 export function RunCell(props: { readonly run: RunIndex }) {

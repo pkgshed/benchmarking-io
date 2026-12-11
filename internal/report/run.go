@@ -12,6 +12,7 @@ func runModelOf(run results.Run) RunModel {
 	record := run.Manifest
 	model := RunModel{
 		Label:     record.Label,
+		Tool:      record.Tool,
 		Status:    string(record.Status),
 		StartedAt: record.StartedAt.UTC().Format("2006-01-02 15:04 UTC"),
 		Profile: ProfileModel{

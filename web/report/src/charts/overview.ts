@@ -3,7 +3,7 @@
 // axis, and dots, unlike bars, imply no zero baseline.
 import * as format from '../format';
 import { type MetricKind, metricText, type RunIndex } from '../model/access';
-import type { EntryModel } from '../model/generated';
+import type { EntryModel } from '../model/compare';
 import type { ChartOption } from './echarts';
 import {
   baseOption,

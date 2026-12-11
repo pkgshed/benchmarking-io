@@ -28,7 +28,7 @@ import {
   sweepLabels,
   throughputMeasure,
 } from '../model/access';
-import type { TestModel } from '../model/generated';
+import type { TestModel } from '../model/view';
 import { useReport } from '../state';
 import { cardId, Notice } from './common';
 import { SummaryTable, SweepSummary } from './tables';

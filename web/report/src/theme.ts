@@ -40,5 +40,5 @@ export function applyTheme(choice: ThemeChoice, root: HTMLElement = document.doc
   }
 }
 
-/** The CSS custom property of a run's colour, for swatches. */
-export const runColourVariable = (run: number): string => `var(--series-${(run % runColourCount) + 1})`;
+/** The CSS custom property of a colour slot, for swatches. */
+export const runColourVariable = (slot: number): string => `var(--series-${(slot % runColourCount) + 1})`;

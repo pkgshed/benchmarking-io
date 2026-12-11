@@ -575,3 +575,24 @@ fieldset.control {
   border: 0;
   padding: 0;
 }
+
+.downloads {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 14px;
+}
+.downloads button,
+.toolbar-button {
+  font: inherit;
+  color: var(--ink-1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.downloads button:hover,
+.toolbar-button:hover {
+  background: var(--wash);
+}

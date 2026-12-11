@@ -1,7 +1,0 @@
-test_id,title,category,group,metric,unit,Fixture disk,Fixture disk vs baseline,Fixture disk copy,Fixture disk copy vs baseline
-random/randread-4k-qd32,"4 KiB random read, QD32",random,,read.iops,IOPS,274680.7,1.0000,274680.7,1.0000
-mixed/read-under-seq-write,Read latency under a sequential write load,mixed,reader,read.p99,us,1.736,1.0000,1.736,1.0000
-scaling/qd-randread-4k,"Queue depth scaling, 4 KiB random read",scaling,,read.iops,IOPS,290208.0,1.0000,290208.0,1.0000
-cache/seq-read-1m,"Buffered vs direct sequential read, 1 MiB",cache,buffered,read.bandwidth,MB/s,6683.951,1.0000,6683.951,1.0000
-cache/seq-read-1m,"Buffered vs direct sequential read, 1 MiB",cache,direct,read.bandwidth,MB/s,9770.989,1.0000,9770.989,1.0000
-durability/write-4k-fdatasync,4 KiB append with fdatasync after every write,durability,,sync.p99,us,0.668,1.0000,0.668,1.0000

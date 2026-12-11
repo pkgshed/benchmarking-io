@@ -7,10 +7,19 @@ export type CurvePoint = [percentile: number, latencyNs: Float];
 //////////
 // source: model.go
 /*
-Package report turns loaded runs into an offline HTML report, a JSON
-document with the same data, and CSV files.
+Package report turns loaded runs into the documents the report page
+reads, the page itself, and CSV files.
+
+Each run becomes one RunReport. The page shows any number of them and
+compares them itself, so a report written by diskbench and run
+archives opened in the browser go through the same code.
 */
 
+/**
+ * SchemaVersion changes when RunReport or PageData change incompatibly.
+ * The page refuses documents of another version.
+ */
+export const SchemaVersion = 1;
 /**
  * MaxRuns caps a comparison at the eight colours of the report palette.
  * A ninth run would need a ninth hue, which colour-blind readers could
@@ -18,24 +27,49 @@ document with the same data, and CSV files.
  */
 export const MaxRuns = 8;
 /**
- * Model is the document the report page renders. Its JSON form is
- * embedded in the HTML and written as report.json.
+ * PageData is the JSON the report page embeds: the runs to show, and the
+ * run the others are compared with. Without runs, the page is a viewer
+ * that opens run archives.
  */
-export interface Model {
-  title: string;
+export interface PageData {
+  schemaVersion: number /* int */;
   generatedAt: string;
+  baseline: number /* int */;
+  runs: RunReport[];
+}
+/**
+ * RunReport is everything the report page shows about one run. Run
+ * archives carry it as run-report.json.
+ */
+export interface RunReport {
+  schemaVersion: number /* int */;
+  /**
+   * Tool names the diskbench that wrote the document; Run.Tool names the
+   * one that ran the benchmark.
+   */
   tool: string;
+  /**
+   * Percentiles are the latency percentiles of every percentiles list.
+   */
   percentiles: number /* float64 */[];
-  runs: RunModel[];
+  run: RunModel;
   categories: CategoryModel[];
-  tests: TestModel[];
-  comparison: ComparisonModel;
+  tests: TestReport[];
+  /**
+   * Headlines hold one number per test, or per group of a multi-group
+   * test, for comparisons.
+   */
+  headlines: HeadlineModel[];
 }
 /**
  * RunModel describes one run and its setup.
  */
 export interface RunModel {
   label: string;
+  /**
+   * Tool names the diskbench that ran the benchmark.
+   */
+  tool: string;
   status: 'running' | 'completed' | 'interrupted';
   startedAt: string;
   durationS: Float;
@@ -105,18 +139,20 @@ export interface VariableModel {
   value: string;
 }
 /**
- * CategoryModel lists the tests of a category in report order.
+ * CategoryModel lists the tests of a category. Rank orders categories
+ * when the page merges runs.
  */
 export interface CategoryModel {
   id: string;
   title: string;
   description: string;
+  rank: number /* int */;
   tests: string[];
 }
 /**
- * TestModel is a test across all runs.
+ * TestReport is one test of a run: its description and its result.
  */
-export interface TestModel {
+export interface TestReport {
   id: string;
   title: string;
   category: string;
@@ -129,14 +165,24 @@ export interface TestModel {
   metricDirection: 'read' | 'write' | 'trim' | 'sync' | 'total';
   metricPercentile: number /* float64 */;
   sweep: '' | 'iodepth' | 'numjobs' | 'bs';
+  result: TestResultModel;
+}
+/**
+ * HeadlineModel is one headline number of a run. Throughput is in IOPS
+ * or bytes per second, latency in nanoseconds.
+ */
+export interface HeadlineModel {
+  testId: string;
+  title: string;
+  category: string;
+  group: string;
+  metric: string;
+  metricKind: 'iops' | 'bandwidth' | 'latency';
+  value: Float;
   /**
-   * Groups is the union of the group names of all runs, in order.
+   * At is the sweep value at which a sweep reached its best result.
    */
-  groups: string[];
-  /**
-   * Results has one element per run, null where a run lacks the test.
-   */
-  results: (TestResultModel | null)[];
+  at: string;
 }
 export interface TestResultModel {
   status: 'pending' | 'completed' | 'failed' | 'skipped' | 'interrupted';
@@ -171,7 +217,7 @@ export interface LatencyModel {
   stdDev: Float;
   samples: number /* int64 */;
   /**
-   * Percentiles align with Model.Percentiles.
+   * Percentiles align with RunReport.Percentiles.
    */
   percentiles: Float[];
   /**
@@ -184,7 +230,7 @@ export interface TimelineModel {
   iops: Float[];
   bandwidth: Float[];
   /**
-   * Latency holds one series per entry of Model.Percentiles.
+   * Latency holds one series per entry of RunReport.Percentiles.
    */
   latency: Float[][];
   analysis: AnalysisModel | null;
@@ -214,34 +260,4 @@ export interface MonitorModel {
   readAwaitMs: Float[];
   writeAwaitMs: Float[];
   temperature: Float[];
-}
-export interface ComparisonModel {
-  baseline: number /* int */;
-  entries: EntryModel[];
-  scores: ScoreModel[];
-}
-export interface EntryModel {
-  testId: string;
-  title: string;
-  category: string;
-  group: string;
-  metric: string;
-  metricKind: 'iops' | 'bandwidth' | 'latency';
-  values: (ValueModel | null)[];
-  ratios: (number | null)[];
-}
-export interface ValueModel {
-  value: Float;
-  at: string;
-}
-export interface ScoreModel {
-  overall: Float;
-  entries: number /* int */;
-  categories: CategoryScoreModel[];
-}
-export interface CategoryScoreModel {
-  category: string;
-  title: string;
-  score: Float;
-  entries: number /* int */;
 }

@@ -7,7 +7,8 @@ import { comparableEntries, headlineOption, relativeOption } from '../charts/ove
 import { coordinate } from '../charts/parts';
 import * as format from '../format';
 import { entryLabel, type MetricKind, metricText, type RunIndex, scoredEntries } from '../model/access';
-import type { EntryModel } from '../model/generated';
+import type { EntryModel } from '../model/compare';
+import { comparisonRows, csvText, download, scoreRows } from '../model/csv';
 import { useReport } from '../state';
 import { focusHandlers, jumpToTest, Notice, RunCell, Swatch } from './common';
 
@@ -152,6 +153,22 @@ function CategoryScoreTable() {
   );
 }
 
+/** The comparison as CSV files, computed here like everything above. */
+function ComparisonDownloads() {
+  const report = useReport();
+  return (
+    <p class="downloads">
+      <span class="control-label">Download</span>
+      <button type="button" onClick={() => download('comparison.csv', csvText(comparisonRows(report.model)))}>
+        comparison.csv
+      </button>
+      <button type="button" onClick={() => download('scores.csv', csvText(scoreRows(report.model)))}>
+        scores.csv
+      </button>
+    </p>
+  );
+}
+
 /** Jumps to the test of the dot under the pointer. */
 const jumpToRow = (entries: readonly EntryModel[]) => (params: ECElementEvent) => {
   const row = coordinate(params as Parameters<typeof coordinate>[0], 1);
@@ -241,6 +258,7 @@ export function Overview() {
         <div class="card">
           <CategoryScoreTable />
           <RelativeChart />
+          <ComparisonDownloads />
         </div>
       </Show>
       <HeadlineCharts />

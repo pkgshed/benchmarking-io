@@ -3,7 +3,8 @@
 import { createMemo, For, Show } from 'solid-js';
 import * as format from '../format';
 import { groupOf, metricText, type RunIndex, resultOf, runIndices, sweepAxisName, sweepLabels } from '../model/access';
-import type { DirectionModel, GroupModel, TestModel } from '../model/generated';
+import type { DirectionModel, GroupModel } from '../model/generated';
+import type { TestModel } from '../model/view';
 import { useReport } from '../state';
 import { focusHandlers, RunCell } from './common';
 

@@ -30,33 +30,57 @@ const (
 	jsonFile = "report.json"
 )
 
-// Write generates the report into directory: index.html, report.json
-// with the same data, and the CSV files.
-func Write(directory string, model Model) error {
+// Write generates a report into directory: index.html with the data
+// embedded, report.json with the same data, and the CSV files.
+func Write(directory string, data PageData) error {
 	if err := os.MkdirAll(directory, 0o755); err != nil {
 		return fmt.Errorf("create report directory: %w", err)
 	}
-
-	data, err := json.Marshal(model)
-	if err != nil {
-		return fmt.Errorf("encode report data: %w", err)
-	}
-	rendered, err := renderPage(model.Title, data)
-	if err != nil {
+	if err := WritePage(filepath.Join(directory, htmlFile), data); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(directory, htmlFile), []byte(rendered), 0o644); err != nil {
-		return fmt.Errorf("write %s: %w", htmlFile, err)
-	}
 
-	indented, err := json.MarshalIndent(model, "", "  ")
+	indented, err := json.MarshalIndent(data, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode report data: %w", err)
 	}
 	if err := os.WriteFile(filepath.Join(directory, jsonFile), append(indented, '\n'), 0o644); err != nil {
 		return fmt.Errorf("write %s: %w", jsonFile, err)
 	}
-	return writeCSVFiles(directory, model)
+	return WriteCSVFiles(directory, data.Runs)
+}
+
+// WritePage writes the report page with data embedded. Without runs it
+// is a viewer that opens run archives from the reader's disk.
+func WritePage(path string, data PageData) error {
+	rendered, err := Page(data)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(path, []byte(rendered), 0o644); err != nil {
+		return fmt.Errorf("write %s: %w", filepath.Base(path), err)
+	}
+	return nil
+}
+
+// Page returns the report page with data embedded, for serving.
+func Page(data PageData) (string, error) {
+	encoded, err := json.Marshal(data)
+	if err != nil {
+		return "", fmt.Errorf("encode report data: %w", err)
+	}
+	return renderPage(pageTitle(data), encoded)
+}
+
+// pageTitle names the page in the browser tab before its script runs.
+func pageTitle(data PageData) string {
+	switch len(data.Runs) {
+	case 0:
+		return "Disk benchmark viewer"
+	case 1:
+		return "Disk benchmark: " + data.Runs[0].Run.Label
+	}
+	return "Disk benchmark comparison"
 }
 
 // renderPage fills the placeholders of the page. The title is

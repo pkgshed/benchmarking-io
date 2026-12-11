@@ -11,7 +11,8 @@ import {
   percentileOfNines,
   resultOf,
 } from '../model/access';
-import type { EntryModel, TestModel } from '../model/generated';
+import type { EntryModel } from '../model/compare';
+import type { TestModel } from '../model/view';
 import type { BarSeriesOption, ChartOption } from './echarts';
 import {
   axisTooltip,

@@ -37,61 +37,95 @@ func loadRuns(t *testing.T, count int) []results.Run {
 	return runs
 }
 
-func TestNewModelForOneRun(t *testing.T) {
+func TestNewRunReport(t *testing.T) {
 	// Arrange
-	runs := loadRuns(t, 1)
+	run := loadRuns(t, 1)[0]
 
 	// Act
-	model := NewModel(runs, 0, "diskbench test", generatedAt)
+	report := NewRunReport(run, "diskbench test")
 
 	// Assert
-	assert.Equal(t, "Disk benchmark: Fixture disk", model.Title)
-	assert.Equal(t, "2026-12-11T12:00:00Z", model.GeneratedAt)
-	assert.Len(t, model.Tests, 5, "the skipped job has no test")
-	assert.Equal(t, []SkippedModel{{ID: "trim/randtrim-1m", Reason: "needs a block device target"}}, model.Runs[0].Skipped)
+	assert.Equal(t, SchemaVersion, report.SchemaVersion)
+	assert.Equal(t, "Fixture disk", report.Run.Label)
+	assert.Len(t, report.Tests, 5, "the skipped job has no test")
+	assert.Equal(t, []SkippedModel{{ID: "trim/randtrim-1m", Reason: "needs a block device target"}}, report.Run.Skipped)
 
 	var order []string
-	for _, category := range model.Categories {
+	var ranks []int
+	for _, category := range report.Categories {
 		order = append(order, category.ID)
+		ranks = append(ranks, category.Rank)
 	}
 	assert.Equal(t, []string{"random", "mixed", "scaling", "cache", "durability"}, order, "report order")
+	assert.IsIncreasing(t, ranks)
 
-	for _, test := range model.Tests {
+	for _, test := range report.Tests {
 		assert.NotEmpty(t, test.Title, test.ID)
-		assert.NotNil(t, test.Results[0], test.ID)
+		assert.Equal(t, "completed", test.Result.Status, test.ID)
 	}
+	assert.Len(t, report.Headlines, 6, "one per test, two for the cache test's groups")
 }
 
-func TestNewModelComparesRuns(t *testing.T) {
+// The golden document is also the fixture of the frontend tests and of
+// its development server, so both sides work from the same data.
+func TestRunReportJSON(t *testing.T) {
+	// Arrange
+	report := NewRunReport(loadRuns(t, 1)[0], "diskbench test")
+
+	// Act
+	content, err := json.MarshalIndent(report, "", "  ")
+
+	// Assert
+	require.NoError(t, err)
+	golden.AssertBytes(t, append(content, '\n'), "run-report.json.golden")
+}
+
+func TestNewPageData(t *testing.T) {
 	// Arrange
 	runs := loadRuns(t, 2)
 
 	// Act
-	model := NewModel(runs, 1, "diskbench test", generatedAt)
+	data := NewPageData(runs, 1, "diskbench test", generatedAt)
 
 	// Assert
-	assert.Equal(t, "Disk benchmark comparison", model.Title)
-	assert.Equal(t, 1, model.Comparison.Baseline)
-	assert.Len(t, model.Comparison.Scores, 2)
-	for _, entry := range model.Comparison.Entries {
-		for _, ratio := range entry.Ratios {
-			require.NotNil(t, ratio, entry.TestID)
-			assert.InDelta(t, 1, float64(*ratio), 0, "identical runs compare as 1 in %s", entry.TestID)
-		}
+	assert.Equal(t, SchemaVersion, data.SchemaVersion)
+	assert.Equal(t, "2026-12-11T12:00:00Z", data.GeneratedAt)
+	assert.Equal(t, 1, data.Baseline)
+	require.Len(t, data.Runs, 2)
+	assert.Equal(t, "Fixture disk copy", data.Runs[1].Run.Label)
+}
+
+func TestPageTitle(t *testing.T) {
+	tests := map[int]string{
+		0: "Disk benchmark viewer",
+		1: "Disk benchmark: Fixture disk",
+		2: "Disk benchmark comparison",
+	}
+	for count, want := range tests {
+		t.Run(want, func(t *testing.T) {
+			// Arrange
+			data := NewPageData(loadRuns(t, count), 0, "diskbench test", generatedAt)
+
+			// Act
+			title := pageTitle(data)
+
+			// Assert
+			assert.Equal(t, want, title)
+		})
 	}
 }
 
 func TestWriteCSVFiles(t *testing.T) {
 	// Arrange
 	directory := t.TempDir()
-	model := NewModel(loadRuns(t, 2), 0, "diskbench test", generatedAt)
+	data := NewPageData(loadRuns(t, 2), 0, "diskbench test", generatedAt)
 
 	// Act
-	err := Write(directory, model)
+	err := Write(directory, data)
 
 	// Assert
 	require.NoError(t, err)
-	for _, name := range []string{summaryFile, percentilesFile, timeseriesFile, deviceFile, comparisonFile, scoresFile} {
+	for _, name := range []string{summaryFile, percentilesFile, timeseriesFile, deviceFile} {
 		t.Run(name, func(t *testing.T) {
 			content, err := os.ReadFile(filepath.Join(directory, name))
 			require.NoError(t, err)
@@ -103,10 +137,10 @@ func TestWriteCSVFiles(t *testing.T) {
 func TestWritePage(t *testing.T) {
 	// Arrange
 	directory := t.TempDir()
-	model := NewModel(loadRuns(t, 2), 0, "diskbench test", generatedAt)
+	data := NewPageData(loadRuns(t, 2), 0, "diskbench test", generatedAt)
 
 	// Act
-	err := Write(directory, model)
+	err := Write(directory, data)
 
 	// Assert
 	require.NoError(t, err)
@@ -116,11 +150,12 @@ func TestWritePage(t *testing.T) {
 	assert.Contains(t, string(page), `<script type="application/json" id="report-data">`)
 	assert.Contains(t, string(page), `"label":"Fixture disk copy"`)
 
-	data, err := os.ReadFile(filepath.Join(directory, jsonFile))
+	content, err := os.ReadFile(filepath.Join(directory, jsonFile))
 	require.NoError(t, err)
-	var decoded Model
-	require.NoError(t, json.Unmarshal(data, &decoded))
-	assert.Equal(t, model.Title, decoded.Title)
+	var decoded PageData
+	require.NoError(t, json.Unmarshal(content, &decoded))
+	assert.Equal(t, data.Baseline, decoded.Baseline)
+	assert.Len(t, decoded.Runs, 2)
 }
 
 func TestWritePageEscapesTitle(t *testing.T) {
@@ -128,10 +163,10 @@ func TestWritePageEscapesTitle(t *testing.T) {
 	directory := t.TempDir()
 	runs := loadRuns(t, 1)
 	runs[0].Manifest.Label = "</title><script>alert(1)</script>"
-	model := NewModel(runs, 0, "diskbench test", generatedAt)
+	data := NewPageData(runs, 0, "diskbench test", generatedAt)
 
 	// Act
-	err := Write(directory, model)
+	err := Write(directory, data)
 
 	// Assert
 	require.NoError(t, err)
@@ -180,23 +215,6 @@ func TestFillPlaceholdersRejectsMissingOrRepeatedPlaceholders(t *testing.T) {
 			assert.ErrorContains(t, err, "TITLE placeholders, want 1")
 		})
 	}
-}
-
-// The JSON golden file is also the fixture of the frontend tests and of
-// its development server, so both sides work from the same data.
-func TestWriteJSON(t *testing.T) {
-	// Arrange
-	directory := t.TempDir()
-	model := NewModel(loadRuns(t, 2), 0, "diskbench test", generatedAt)
-
-	// Act
-	err := Write(directory, model)
-
-	// Assert
-	require.NoError(t, err)
-	content, err := os.ReadFile(filepath.Join(directory, jsonFile))
-	require.NoError(t, err)
-	golden.AssertBytes(t, content, jsonFile+".golden")
 }
 
 func TestFloatEncodesNaNAsNull(t *testing.T) {

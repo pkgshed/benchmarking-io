@@ -1,16 +1,9 @@
 // Typed access to the report data, and the measures charts and tables
 // read from it. Everything here is pure, so it is tested without a DOM.
 import * as format from '../format';
-import type {
-  DirectionModel,
-  EntryModel,
-  Float,
-  GroupModel,
-  Model,
-  TestModel,
-  TestResultModel,
-  TimelineModel,
-} from './generated';
+import type { EntryModel } from './compare';
+import type { DirectionModel, Float, GroupModel, TestResultModel, TimelineModel } from './generated';
+import type { Model, TestModel } from './view';
 
 /** The position of a run in Model.runs. Colours and series follow it. */
 export type RunIndex = number & { readonly __brand: 'RunIndex' };

@@ -33,10 +33,12 @@ export function Masthead() {
   const report = useReport();
   const subtitle = () => {
     const { model } = report;
-    const what = report.isComparison
+    if (model.runs.length === 0) {
+      return 'Open diskbench run archives to view and compare them.';
+    }
+    return report.isComparison
       ? `${model.runs.length} runs, compared with ${model.runs[report.baseline]?.label ?? ''}`
       : `${model.runs[0]?.profile.name ?? ''} profile on ${model.runs[0]?.target.path ?? ''}`;
-    return `${what} · generated ${model.generatedAt.replace('T', ' ').replace('Z', ' UTC')}`;
   };
   return (
     <header class="masthead">

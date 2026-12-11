@@ -1,5 +1,9 @@
-// Package report turns loaded runs into an offline HTML report, a JSON
-// document with the same data, and CSV files.
+// Package report turns loaded runs into the documents the report page
+// reads, the page itself, and CSV files.
+//
+// Each run becomes one RunReport. The page shows any number of them and
+// compares them itself, so a report written by diskbench and run
+// archives opened in the browser go through the same code.
 package report
 
 import (
@@ -8,10 +12,14 @@ import (
 	"time"
 
 	"github.com/pkgshed/benchmarking-io/internal/catalogue"
-	"github.com/pkgshed/benchmarking-io/internal/compare"
+	"github.com/pkgshed/benchmarking-io/internal/headline"
 	"github.com/pkgshed/benchmarking-io/internal/manifest"
 	"github.com/pkgshed/benchmarking-io/internal/results"
 )
+
+// SchemaVersion changes when RunReport or PageData change incompatibly.
+// The page refuses documents of another version.
+const SchemaVersion = 1
 
 // MaxRuns caps a comparison at the eight colours of the report palette.
 // A ninth run would need a ninth hue, which colour-blind readers could
@@ -25,22 +33,38 @@ var distributionPercentiles = []float64{
 	99.5, 99.9, 99.95, 99.99, 99.995, 99.999, 99.9995, 99.9999,
 }
 
-// Model is the document the report page renders. Its JSON form is
-// embedded in the HTML and written as report.json.
-type Model struct {
-	Title       string          `json:"title"`
-	GeneratedAt string          `json:"generatedAt"`
-	Tool        string          `json:"tool"`
+// PageData is the JSON the report page embeds: the runs to show, and the
+// run the others are compared with. Without runs, the page is a viewer
+// that opens run archives.
+type PageData struct {
+	SchemaVersion int         `json:"schemaVersion"`
+	GeneratedAt   string      `json:"generatedAt"`
+	Baseline      int         `json:"baseline"`
+	Runs          []RunReport `json:"runs"`
+}
+
+// RunReport is everything the report page shows about one run. Run
+// archives carry it as run-report.json.
+type RunReport struct {
+	SchemaVersion int `json:"schemaVersion"`
+	// Tool names the diskbench that wrote the document; Run.Tool names the
+	// one that ran the benchmark.
+	Tool string `json:"tool"`
+	// Percentiles are the latency percentiles of every percentiles list.
 	Percentiles []float64       `json:"percentiles"`
-	Runs        []RunModel      `json:"runs"`
+	Run         RunModel        `json:"run"`
 	Categories  []CategoryModel `json:"categories"`
-	Tests       []TestModel     `json:"tests"`
-	Comparison  ComparisonModel `json:"comparison"`
+	Tests       []TestReport    `json:"tests"`
+	// Headlines hold one number per test, or per group of a multi-group
+	// test, for comparisons.
+	Headlines []HeadlineModel `json:"headlines"`
 }
 
 // RunModel describes one run and its setup.
 type RunModel struct {
-	Label     string          `json:"label"`
+	Label string `json:"label"`
+	// Tool names the diskbench that ran the benchmark.
+	Tool      string          `json:"tool"`
 	Status    string          `json:"status" tstype:"'running' | 'completed' | 'interrupted'"`
 	StartedAt string          `json:"startedAt"`
 	DurationS Float           `json:"durationS"`
@@ -118,16 +142,18 @@ type VariableModel struct {
 	Value string `json:"value"`
 }
 
-// CategoryModel lists the tests of a category in report order.
+// CategoryModel lists the tests of a category. Rank orders categories
+// when the page merges runs.
 type CategoryModel struct {
 	ID          string   `json:"id"`
 	Title       string   `json:"title"`
 	Description string   `json:"description"`
+	Rank        int      `json:"rank"`
 	Tests       []string `json:"tests"`
 }
 
-// TestModel is a test across all runs.
-type TestModel struct {
+// TestReport is one test of a run: its description and its result.
+type TestReport struct {
 	ID          string `json:"id"`
 	Title       string `json:"title"`
 	Category    string `json:"category"`
@@ -135,13 +161,24 @@ type TestModel struct {
 	Metric      string `json:"metric"`
 	MetricKind  string `json:"metricKind" tstype:"'iops' | 'bandwidth' | 'latency'"`
 	// MetricDirection is read, write, trim, sync or total.
-	MetricDirection  string  `json:"metricDirection" tstype:"'read' | 'write' | 'trim' | 'sync' | 'total'"`
-	MetricPercentile float64 `json:"metricPercentile"`
-	Sweep            string  `json:"sweep" tstype:"'' | 'iodepth' | 'numjobs' | 'bs'"`
-	// Groups is the union of the group names of all runs, in order.
-	Groups []string `json:"groups"`
-	// Results has one element per run, null where a run lacks the test.
-	Results []*TestResultModel `json:"results" tstype:"(TestResultModel | null)[]"`
+	MetricDirection  string          `json:"metricDirection" tstype:"'read' | 'write' | 'trim' | 'sync' | 'total'"`
+	MetricPercentile float64         `json:"metricPercentile"`
+	Sweep            string          `json:"sweep" tstype:"'' | 'iodepth' | 'numjobs' | 'bs'"`
+	Result           TestResultModel `json:"result"`
+}
+
+// HeadlineModel is one headline number of a run. Throughput is in IOPS
+// or bytes per second, latency in nanoseconds.
+type HeadlineModel struct {
+	TestID     string `json:"testId"`
+	Title      string `json:"title"`
+	Category   string `json:"category"`
+	Group      string `json:"group"`
+	Metric     string `json:"metric"`
+	MetricKind string `json:"metricKind" tstype:"'iops' | 'bandwidth' | 'latency'"`
+	Value      Float  `json:"value"`
+	// At is the sweep value at which a sweep reached its best result.
+	At string `json:"at"`
 }
 
 type TestResultModel struct {
@@ -177,7 +214,7 @@ type LatencyModel struct {
 	Max     Float `json:"max"`
 	StdDev  Float `json:"stdDev"`
 	Samples int64 `json:"samples"`
-	// Percentiles align with Model.Percentiles.
+	// Percentiles align with RunReport.Percentiles.
 	Percentiles []Float `json:"percentiles"`
 	// Curve holds [percentile, latency] points of the distribution.
 	Curve [][2]Float `json:"curve" tstype:"CurvePoint[]"`
@@ -187,7 +224,7 @@ type TimelineModel struct {
 	Time      []Float `json:"t"`
 	IOPS      []Float `json:"iops"`
 	Bandwidth []Float `json:"bandwidth"`
-	// Latency holds one series per entry of Model.Percentiles.
+	// Latency holds one series per entry of RunReport.Percentiles.
 	Latency  [][]Float      `json:"latency"`
 	Analysis *AnalysisModel `json:"analysis"`
 }
@@ -221,113 +258,78 @@ type MonitorModel struct {
 	Temperature    []Float `json:"temperature"`
 }
 
-type ComparisonModel struct {
-	Baseline int          `json:"baseline"`
-	Entries  []EntryModel `json:"entries"`
-	Scores   []ScoreModel `json:"scores"`
-}
-
-type EntryModel struct {
-	TestID     string        `json:"testId"`
-	Title      string        `json:"title"`
-	Category   string        `json:"category"`
-	Group      string        `json:"group"`
-	Metric     string        `json:"metric"`
-	MetricKind string        `json:"metricKind" tstype:"'iops' | 'bandwidth' | 'latency'"`
-	Values     []*ValueModel `json:"values" tstype:"(ValueModel | null)[]"`
-	Ratios     []*Float      `json:"ratios" tstype:"(number | null)[]"`
-}
-
-type ValueModel struct {
-	Value Float  `json:"value"`
-	At    string `json:"at"`
-}
-
-type ScoreModel struct {
-	Overall    Float                `json:"overall"`
-	Entries    int                  `json:"entries"`
-	Categories []CategoryScoreModel `json:"categories"`
-}
-
-type CategoryScoreModel struct {
-	Category string `json:"category"`
-	Title    string `json:"title"`
-	Score    Float  `json:"score"`
-	Entries  int    `json:"entries"`
-}
-
-// NewModel builds the report document. runs must hold between one and
-// MaxRuns runs; baseline indexes the run the others are compared with.
-func NewModel(runs []results.Run, baseline int, tool string, generatedAt time.Time) Model {
-	model := Model{
-		Title:       titleOf(runs),
-		GeneratedAt: generatedAt.UTC().Format(time.RFC3339),
-		Tool:        tool,
-		Percentiles: results.TimelinePercentiles,
+// NewPageData builds the data of a report page. runs may be empty, for
+// a page that opens archives; baseline indexes the run the others are
+// compared with.
+func NewPageData(runs []results.Run, baseline int, tool string, generatedAt time.Time) PageData {
+	data := PageData{
+		SchemaVersion: SchemaVersion,
+		GeneratedAt:   generatedAt.UTC().Format(time.RFC3339),
+		Baseline:      baseline,
+		Runs:          []RunReport{},
 	}
 	for _, run := range runs {
-		model.Runs = append(model.Runs, runModelOf(run))
+		data.Runs = append(data.Runs, NewRunReport(run, tool))
 	}
-	model.Tests = testModelsOf(runs)
-	model.Categories = categoryModelsOf(model.Tests)
-	model.Comparison = comparisonModelOf(compare.Compare(runs, baseline))
-	return model
+	return data
 }
 
-func titleOf(runs []results.Run) string {
-	if len(runs) == 1 {
-		return "Disk benchmark: " + runs[0].Manifest.Label
+// NewRunReport builds the document of one run. Skipped tests appear only
+// in the run's list of skipped jobs.
+func NewRunReport(run results.Run, tool string) RunReport {
+	report := RunReport{
+		SchemaVersion: SchemaVersion,
+		Tool:          tool,
+		Percentiles:   results.TimelinePercentiles,
+		Run:           runModelOf(run),
+		Tests:         []TestReport{},
+		Headlines:     []HeadlineModel{},
 	}
-	return "Disk benchmark comparison"
-}
-
-// testModelsOf merges the tests of all runs by ID, keeping the order in
-// which they first appear.
-func testModelsOf(runs []results.Run) []TestModel {
-	var tests []TestModel
-	positions := map[string]int{}
-
-	for runIndex, run := range runs {
-		for _, test := range run.Tests {
-			if test.Status == manifest.JobSkipped {
-				continue
-			}
-			position, known := positions[test.Job.ID]
-			if !known {
-				position = len(tests)
-				positions[test.Job.ID] = position
-				tests = append(tests, newTestModel(test, len(runs)))
-			}
-			model := &tests[position]
-			model.adopt(test)
-			model.Results[runIndex] = testResultOf(test)
+	for _, test := range run.Tests {
+		if test.Status == manifest.JobSkipped {
+			continue
+		}
+		report.Tests = append(report.Tests, testReportOf(test))
+		for _, measured := range headline.Of(test) {
+			report.Headlines = append(report.Headlines, headlineModelOf(measured))
 		}
 	}
-	return tests
+	report.Categories = categoryModelsOf(report.Tests)
+	return report
 }
 
-func newTestModel(test results.Test, runCount int) TestModel {
-	return TestModel{ID: test.Job.ID, Groups: []string{}, Results: make([]*TestResultModel, runCount)}
-}
-
-// adopt takes the job description from the first run that has one; a
-// failed job may lack it.
-func (m *TestModel) adopt(test results.Test) {
-	if m.Title == "" && test.Job.Title != "" {
-		job := test.Job
-		m.Title, m.Category, m.Description = job.Title, job.Category, job.Description
-		m.Metric, m.MetricKind = job.Metric.String(), string(job.Metric.Kind)
-		m.MetricDirection, m.MetricPercentile = string(job.Metric.Direction), job.Metric.Percentile
-		m.Sweep = string(job.Sweep)
-	}
-	for _, group := range test.Groups {
-		if !slices.Contains(m.Groups, group.Name) {
-			m.Groups = append(m.Groups, group.Name)
-		}
+func testReportOf(test results.Test) TestReport {
+	job := test.Job
+	return TestReport{
+		ID:               job.ID,
+		Title:            job.Title,
+		Category:         job.Category,
+		Description:      job.Description,
+		Metric:           job.Metric.String(),
+		MetricKind:       string(job.Metric.Kind),
+		MetricDirection:  string(job.Metric.Direction),
+		MetricPercentile: job.Metric.Percentile,
+		Sweep:            string(job.Sweep),
+		Result:           testResultOf(test),
 	}
 }
 
-func categoryModelsOf(tests []TestModel) []CategoryModel {
+func headlineModelOf(measured headline.Measured) HeadlineModel {
+	return HeadlineModel{
+		TestID:     measured.TestID,
+		Title:      measured.Title,
+		Category:   measured.Category,
+		Group:      measured.Group,
+		Metric:     measured.Metric.String(),
+		MetricKind: string(measured.Metric.Kind),
+		Value:      rounded(measured.Value.Value, 1),
+		At:         measured.At,
+	}
+}
+
+// categoryModelsOf groups the tests by category in report order. A test
+// whose job file failed to load has no category and lands in "unknown".
+func categoryModelsOf(tests []TestReport) []CategoryModel {
 	byID := map[string]*CategoryModel{}
 	var order []string
 	for _, test := range tests {
@@ -337,7 +339,12 @@ func categoryModelsOf(tests []TestModel) []CategoryModel {
 		}
 		if byID[id] == nil {
 			category := catalogue.LookupCategory(id)
-			byID[id] = &CategoryModel{ID: id, Title: category.Title, Description: category.Description}
+			byID[id] = &CategoryModel{
+				ID:          id,
+				Title:       category.Title,
+				Description: category.Description,
+				Rank:        catalogue.CategoryRank(id),
+			}
 			order = append(order, id)
 		}
 		byID[id].Tests = append(byID[id].Tests, test.ID)
@@ -353,8 +360,8 @@ func categoryModelsOf(tests []TestModel) []CategoryModel {
 	return categories
 }
 
-func testResultOf(test results.Test) *TestResultModel {
-	result := &TestResultModel{Status: string(test.Status), Reason: test.Reason, Groups: []GroupModel{}}
+func testResultOf(test results.Test) TestResultModel {
+	result := TestResultModel{Status: string(test.Status), Reason: test.Reason, Groups: []GroupModel{}}
 	for _, group := range test.Groups {
 		result.Groups = append(result.Groups, groupModelOf(group))
 	}
@@ -493,50 +500,6 @@ func monitorModelOf(points []results.MonitorPoint) *MonitorModel {
 		model.ReadAwaitMs = append(model.ReadAwaitMs, rounded(point.ReadAwaitMs, 3))
 		model.WriteAwaitMs = append(model.WriteAwaitMs, rounded(point.WriteAwaitMs, 3))
 		model.Temperature = append(model.Temperature, rounded(point.TemperatureC, 1))
-	}
-	return model
-}
-
-func comparisonModelOf(comparison compare.Comparison) ComparisonModel {
-	model := ComparisonModel{Baseline: comparison.Baseline, Entries: []EntryModel{}, Scores: []ScoreModel{}}
-	for _, entry := range comparison.Entries {
-		entryModel := EntryModel{
-			TestID:     entry.TestID,
-			Title:      entry.Title,
-			Category:   entry.Category,
-			Group:      entry.Group,
-			Metric:     entry.Metric.String(),
-			MetricKind: string(entry.Metric.Kind),
-		}
-		for _, value := range entry.Values {
-			var valueModel *ValueModel
-			if value != nil {
-				valueModel = &ValueModel{Value: rounded(value.Value, 1), At: value.At}
-			}
-			entryModel.Values = append(entryModel.Values, valueModel)
-		}
-		for _, ratio := range entry.Ratios {
-			var ratioModel *Float
-			if ratio != nil {
-				number := rounded(*ratio, 4)
-				ratioModel = &number
-			}
-			entryModel.Ratios = append(entryModel.Ratios, ratioModel)
-		}
-		model.Entries = append(model.Entries, entryModel)
-	}
-
-	for _, score := range comparison.Scores {
-		scoreModel := ScoreModel{Overall: rounded(score.Overall, 4), Entries: score.Entries, Categories: []CategoryScoreModel{}}
-		for _, category := range score.Categories {
-			scoreModel.Categories = append(scoreModel.Categories, CategoryScoreModel{
-				Category: category.Category,
-				Title:    catalogue.LookupCategory(category.Category).Title,
-				Score:    rounded(category.Score, 4),
-				Entries:  category.Entries,
-			})
-		}
-		model.Scores = append(model.Scores, scoreModel)
 	}
 	return model
 }
