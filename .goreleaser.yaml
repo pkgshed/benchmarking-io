@@ -1,7 +1,7 @@
 # GoReleaser builds the diskbench release archives. The release workflow
 # runs it for a version tag, and the rehearsal workflow runs the same
-# steps under a local tag without publishing. See
-# https://goreleaser.com/customization/ for the options.
+# steps for a release that frz makes in the runner's checkout, without
+# publishing. See https://goreleaser.com/customization/ for the options.
 version: 2
 
 project_name: diskbench
@@ -65,9 +65,11 @@ archives:
 checksum:
   name_template: checksums.txt
 
-changelog:
-  use: git
-  sort: asc
+# The notes come from the changelog: the GoReleaser workflow renders them
+# with "frz notes" and hands them over with --release-notes. GoReleaser
+# reads that file in its changelog step, which then builds no notes from
+# the commit messages. The step must stay on, because without it
+# GoReleaser ignores the file and the release gets an empty description.
 
 release:
   github:

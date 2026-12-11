@@ -363,7 +363,7 @@ The [justfile](justfile) holds the common tasks. Run `just` to list them. The ma
 | `just change` | Records a change for the changelog, see [Changelog](#changelog). |
 | `just changes` | Checks the change files and the changelog. |
 
-golangci-lint, tygo and wlz are pinned in their own modules below [`tools`](tools) and run through `go tool`, so they need no separate installation. Recipes longer than a few lines live in [`scripts`](scripts).
+golangci-lint, tygo, wlz and frz are pinned in their own modules below [`tools`](tools) and run through `go tool`, so they need no separate installation. Recipes longer than a few lines live in [`scripts`](scripts).
 
 ### Report page
 
@@ -406,21 +406,40 @@ Three GitHub Actions workflows in [`.github/workflows`](.github/workflows) build
 | Workflow | Runs on | Effect |
 | --- | --- | --- |
 | CI | Pushes to `main`, pull requests | Runs `just check` |
-| Release | Pushed version tags such as `v1.2.0` | Runs the CI checks, then builds and publishes the release with [GoReleaser](https://goreleaser.com) |
-| Release rehearsal | Pushes to `main`, pull requests | Runs the release's GoReleaser steps under a temporary local tag, without publishing |
+| Release | Pushed version tags such as `v1.2.0` | Runs the CI checks, then builds and publishes the release with [GoReleaser](https://goreleaser.com), with the notes from the changelog |
+| Release rehearsal | Pushes to `main`, pull requests | Releases the pending changes with frz in the runner's checkout, then runs the release's GoReleaser steps without publishing |
 
-The workflows install the tool versions the repository names: Go from `go.mod`, Node.js and bun as described in [Report page](#report-page), and `just` from the CI workflow. GoReleaser is the exception to the `tools` modules: its version is pinned in `.github/workflows/goreleaser.yml`, and its action installs it there. [`.goreleaser.yaml`](.goreleaser.yaml) configures the release: `tar.gz` archives for Linux on amd64 and arm64, a checksum file, and a changelog from the commit messages. The configuration fixes timestamps, owners and file modes, so rebuilding a commit gives identical archives.
+The workflows install the tool versions the repository names: Go from `go.mod`, Node.js and bun as described in [Report page](#report-page), and `just` from the CI workflow. GoReleaser is the exception to the `tools` modules: its version is pinned in `.github/workflows/goreleaser.yml`, and its action installs it there. [`.goreleaser.yaml`](.goreleaser.yaml) configures the release: `tar.gz` archives for Linux on amd64 and arm64, and a checksum file. The description of each GitHub release holds the notes of its version from the changelog, which `frz notes` renders. The configuration fixes timestamps, owners and file modes, so rebuilding a commit gives identical archives.
 
-The rehearsal tags the commit `v0.0.0-rehearsal` in the runner's checkout, runs the same release steps without publishing, and then checks that the binary reports that version and that the archives match their checksums. A passing rehearsal and CI run on a commit mean that a version tag on that commit releases successfully.
+The rehearsal runs `frz release` in the runner's checkout. When no change is pending, it records a stand-in change first. It then builds the release with its notes, without publishing, and checks that the binary reports the new tag and that the archives match their checksums. A passing rehearsal and CI run on a commit of `main` mean that releasing that commit succeeds.
 
-To release a commit of `main` whose CI and rehearsal passed, tag it and push the tag:
+Releases use [freigabezeug](https://github.com/pkgshed/freigabezeug), which runs the pinned wlz as its engine, as [`.changes/freigabezeug.yaml`](.changes/freigabezeug.yaml) configures. To release the pending changes of `main` after its CI and rehearsal passed:
 
-```sh
-git tag -a VERSION -m "diskbench VERSION"
-git push origin VERSION
-```
+1. Check the release without changing anything:
 
-Replace `VERSION` with the version, for example `v1.2.0`. A tag with a suffix, such as `v1.2.0-rc.1`, becomes a pre-release. `diskbench --version` of the released binary reports the tag.
+   ```sh
+   just release --dry-run
+   ```
+
+   The output names the version, which the kinds of the pending changes decide, for example `0.1.0`.
+
+2. Release:
+
+   ```sh
+   just release
+   ```
+
+   frz has wandelzeug write the release into `CHANGELOG.md` and delete its change files, commits the result as `release VERSION`, and tags the commit with an annotated tag such as `v0.1.0`. git signs the tag when `tag.gpgSign` is on. frz pushes nothing.
+
+3. Push the release commit and its tag:
+
+   ```sh
+   git push --atomic origin main TAG
+   ```
+
+   Replace `TAG` with the tag that frz created, for example `v0.1.0`. The tag starts the release workflow.
+
+To see the notes of a release as its GitHub release shows them, run `just release-notes VERSION`, for example `just release-notes 0.1.0`. `diskbench --version` of a released binary reports its tag.
 
 ## Licence
 

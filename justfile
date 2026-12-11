@@ -3,6 +3,7 @@
 golangci_lint := "go tool -modfile=tools/golangci-lint/go.mod golangci-lint"
 tygo := "go tool -modfile=tools/tygo/go.mod tygo"
 wlz := "go tool -modfile=tools/wandelzeug/go.mod wlz"
+frz := "go tool -modfile=tools/freigabezeug/go.mod frz"
 frontend := "web/report"
 
 # List the recipes.
@@ -39,6 +40,7 @@ tidy:
     cd tools/golangci-lint && go mod tidy
     cd tools/tygo && go mod tidy
     cd tools/wandelzeug && go mod tidy
+    cd tools/freigabezeug && go mod tidy
 
 # Without options, wlz asks for the kind and the text. With options, it
 # asks nothing, for example:
@@ -51,6 +53,20 @@ change *ARGS:
 # Check the unreleased change files and the changelog.
 changes:
     {{wlz}} check
+
+# frz has wlz write the pending changes into the changelog, commits them
+# as "release VERSION", and tags the commit. It pushes nothing. With
+# --dry-run, it only runs the checks of the release:
+#   just release --dry-run
+[doc("Release the pending changes with the pinned frz.")]
+[positional-arguments]
+release *ARGS:
+    {{frz}} release "$@"
+
+# The GitHub release of a version shows the same notes.
+[doc("Print the notes of a released VERSION, such as 1.2.0.")]
+release-notes VERSION:
+    {{frz}} notes {{quote(VERSION)}}
 
 # Generate the TypeScript types of the report data from the Go model.
 generate-types:

@@ -1,8 +1,8 @@
-# Rehearses the release for every change, so that tagging any commit of
-# main releases it successfully. The rehearsal runs the release's own
-# GoReleaser workflow under a temporary local tag and publishes nothing.
-# The release's other job, the checks, runs as the CI workflow on the
-# same changes.
+# Rehearses the release for every change, so that releasing any commit of
+# main with frz succeeds. The rehearsal runs the release's own GoReleaser
+# workflow for a release that frz makes in the runner's checkout, and
+# publishes nothing. The release's other job, the checks, runs as the CI
+# workflow on the same changes.
 name: Release rehearsal
 
 on:

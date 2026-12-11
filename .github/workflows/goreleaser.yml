@@ -1,14 +1,16 @@
-# Builds the release with GoReleaser. The release workflow calls it to
-# publish a version tag. The rehearsal workflow calls it for every change
-# and runs the same steps under a temporary tag without publishing, so a
-# version tag later finds a working release pipeline.
+# Builds the release with GoReleaser, with the notes that frz renders from
+# the changelog. The release workflow calls it to publish a version tag.
+# The rehearsal workflow calls it for every change: it releases the
+# pending changes with frz in the runner's checkout and runs the same
+# steps without publishing, so a version tag later finds a working
+# release pipeline.
 name: GoReleaser
 
 on:
   workflow_call:
     inputs:
       publish:
-        description: Publish the release of the pushed tag. Otherwise rehearse a release under a local tag.
+        description: Publish the release of the pushed tag. Otherwise rehearse a release in the runner's checkout.
         type: boolean
         required: true
 
@@ -19,16 +21,13 @@ env:
   # GoReleaser is pinned here instead of in tools/, and its action
   # installs exactly this version.
   GORELEASER_VERSION: v2.20.6
-  # The tag a rehearsal releases. It exists only in the runner's
-  # checkout and is never pushed.
-  REHEARSAL_TAG: v0.0.0-rehearsal
 
 jobs:
   goreleaser:
     name: GoReleaser
     runs-on: ubuntu-26.04
     steps:
-      # The changelog needs the full history and the earlier tags.
+      # frz refuses a tag that exists already, so it needs every tag.
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,28 +38,63 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/*/go.sum
 
-      - name: Tag the commit for the rehearsal
+      # The rehearsal releases in the runner's checkout, which nothing
+      # pushes. frz and wlz run as the modules in tools/ pin them. frz
+      # releases only pending changes, so without one the step records a
+      # stand-in first. The commit and the tag need an identity, but no
+      # signature.
+      - name: Release the pending changes for the rehearsal
+        id: rehearsal
         if: ${{ !inputs.publish }}
-        run: git tag "$REHEARSAL_TAG"
+        shell: bash
+        env:
+          GIT_AUTHOR_NAME: diskbench release rehearsal
+          GIT_AUTHOR_EMAIL: rehearsal@benchmarking-io.invalid
+          GIT_COMMITTER_NAME: diskbench release rehearsal
+          GIT_COMMITTER_EMAIL: rehearsal@benchmarking-io.invalid
+        run: |
+          pending=$(go tool -modfile=tools/freigabezeug/go.mod frz --json plan | jq --raw-output '.plan.version // empty')
+          if [ -z "$pending" ]; then
+            go tool -modfile=tools/wandelzeug/go.mod wlz new --kind Fixed --no-breaking --body "* Rehearse the release."
+            git add .changes
+            git commit --quiet --message "Record a change for the rehearsal"
+          fi
+          released=$(go tool -modfile=tools/freigabezeug/go.mod frz --json release)
+          echo "tag=$(jq --raw-output .tag <<<"$released")" >>"$GITHUB_OUTPUT"
+
+      # The notes of the release come from the changelog of the tagged
+      # commit. The file stays outside dist, which GoReleaser cleans.
+      - name: Render the release notes
+        shell: bash
+        env:
+          TAG: ${{ inputs.publish && github.ref_name || steps.rehearsal.outputs.tag }}
+        run: |
+          go tool -modfile=tools/freigabezeug/go.mod frz notes "${TAG#v}" >"$RUNNER_TEMP/release-notes.md"
+          cat "$RUNNER_TEMP/release-notes.md"
 
       - name: Rehearse the release
         if: ${{ !inputs.publish }}
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: ${{ env.GORELEASER_VERSION }}
-          args: release --clean --skip=publish
+          args: release --clean --skip=publish --release-notes ${{ runner.temp }}/release-notes.md
         env:
-          GORELEASER_CURRENT_TAG: ${{ env.REHEARSAL_TAG }}
+          GORELEASER_CURRENT_TAG: ${{ steps.rehearsal.outputs.tag }}
 
       # The binary must report the tag, as a released one would, and the
       # archives must match their checksums.
       - name: Check the rehearsed release
         if: ${{ !inputs.publish }}
+        env:
+          TAG: ${{ steps.rehearsal.outputs.tag }}
         run: |
           version=$(dist/diskbench_linux_amd64_v1/diskbench --version)
           echo "diskbench --version: $version"
-          test "$version" = "diskbench $REHEARSAL_TAG"
+          test "$version" = "diskbench $TAG"
           cd dist
           sha256sum --check checksums.txt
 
@@ -69,6 +103,6 @@ jobs:
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: ${{ env.GORELEASER_VERSION }}
-          args: release --clean
+          args: release --clean --release-notes ${{ runner.temp }}/release-notes.md
         env:
           GITHUB_TOKEN: ${{ github.token }}
