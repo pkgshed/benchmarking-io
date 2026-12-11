@@ -10,7 +10,8 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
-	"syscall"
+
+	"golang.org/x/sys/unix"
 )
 
 // System describes the benchmark host.
@@ -55,19 +56,11 @@ func osName() string {
 }
 
 func kernelRelease() string {
-	var name syscall.Utsname
-	if err := syscall.Uname(&name); err != nil {
+	var name unix.Utsname
+	if err := unix.Uname(&name); err != nil {
 		return ""
 	}
-
-	var builder strings.Builder
-	for _, character := range name.Release {
-		if character == 0 {
-			break
-		}
-		builder.WriteByte(byte(character))
-	}
-	return builder.String()
+	return unix.ByteSliceToString(name.Release[:])
 }
 
 func cpuModel() string {

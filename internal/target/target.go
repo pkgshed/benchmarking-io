@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"syscall"
 
+	"golang.org/x/sys/unix"
+
 	"github.com/pkgshed/benchmarking-io/internal/units"
 )
 
@@ -131,7 +133,7 @@ func resolveMountDevice(mount Mount, system sysfs) *Device {
 		if !isUnix || info.Mode()&os.ModeDevice == 0 {
 			return nil
 		}
-		major, minor = deviceMajor(stat.Rdev), deviceMinor(stat.Rdev)
+		major, minor = unix.Major(stat.Rdev), unix.Minor(stat.Rdev)
 	}
 
 	device, err := system.resolveDevice(major, minor)
@@ -144,8 +146,8 @@ func resolveMountDevice(mount Mount, system sysfs) *Device {
 // freeSpace returns the space available for the data file: the free
 // space of the filesystem plus what an existing data file already uses.
 func freeSpace(directory, dataPath string) (int64, error) {
-	var stat syscall.Statfs_t
-	if err := syscall.Statfs(directory, &stat); err != nil {
+	var stat unix.Statfs_t
+	if err := unix.Statfs(directory, &stat); err != nil {
 		return 0, fmt.Errorf("inspect target %s: statfs: %w", directory, err)
 	}
 	free := int64(stat.Bavail) * stat.Bsize
@@ -166,7 +168,7 @@ func inspectBlockDevice(devicePath string, info os.FileInfo, system sysfs) (Targ
 		return Target{}, fmt.Errorf("inspect target %s: no device number", devicePath)
 	}
 
-	major, minor := deviceMajor(stat.Rdev), deviceMinor(stat.Rdev)
+	major, minor := unix.Major(stat.Rdev), unix.Minor(stat.Rdev)
 	device, err := system.resolveDevice(major, minor)
 	if err != nil {
 		return Target{}, fmt.Errorf("inspect target: %w", err)
@@ -234,22 +236,12 @@ func (t Target) confirms(confirmDevice string) bool {
 // EBUSY while a filesystem, device mapper, md, swap or another exclusive
 // opener holds the device or one of its partitions.
 func checkNotInUse(devicePath string) error {
-	switch descriptor, err := syscall.Open(devicePath, syscall.O_RDONLY|syscall.O_EXCL|syscall.O_CLOEXEC, 0); {
-	case errors.Is(err, syscall.EBUSY):
+	switch descriptor, err := unix.Open(devicePath, unix.O_RDONLY|unix.O_EXCL|unix.O_CLOEXEC, 0); {
+	case errors.Is(err, unix.EBUSY):
 		return fmt.Errorf("check target %s: device is in use (mounted, swap, or part of LVM or RAID)", devicePath)
 	case err != nil:
 		return fmt.Errorf("check target %s: open: %w", devicePath, err)
 	default:
-		return syscall.Close(descriptor)
+		return unix.Close(descriptor)
 	}
-}
-
-// deviceMajor and deviceMinor decode a Linux dev_t, as the glibc
-// gnu_dev_major and gnu_dev_minor macros do.
-func deviceMajor(device uint64) uint32 {
-	return uint32(((device >> 8) & 0xfff) | ((device >> 32) &^ 0xfff))
-}
-
-func deviceMinor(device uint64) uint32 {
-	return uint32((device & 0xff) | ((device >> 12) &^ 0xff))
 }

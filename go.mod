@@ -6,6 +6,7 @@ require (
 	github.com/alecthomas/kong v1.17.0
 	github.com/lmittmann/tint v1.2.1
 	github.com/stretchr/testify v1.12.1
+	golang.org/x/sys v0.51.0
 	gotest.tools/v3 v3.5.2
 )
 

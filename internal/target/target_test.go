@@ -140,25 +140,6 @@ func TestDiskSize(t *testing.T) {
 	assert.Equal(t, int64(150994944*512), size)
 }
 
-func TestDeviceNumberDecoding(t *testing.T) {
-	// makedev(259, 3) and makedev(254, 300) as glibc encodes them.
-	tests := []struct {
-		encoded      uint64
-		major, minor uint32
-	}{
-		{(259 << 8) | 3, 259, 3},
-		{(254 << 8) | (300 & 0xff) | ((300 &^ 0xff) << 12), 254, 300},
-	}
-	for _, test := range tests {
-		// Act
-		major, minor := deviceMajor(test.encoded), deviceMinor(test.encoded)
-
-		// Assert
-		assert.Equal(t, test.major, major)
-		assert.Equal(t, test.minor, minor)
-	}
-}
-
 func TestCheckUsableOnFilesystem(t *testing.T) {
 	// Arrange
 	filesystem := Target{Kind: Filesystem, Path: "/mnt/test", CapacityBytes: 10 << 30}
