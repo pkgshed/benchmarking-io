@@ -1,7 +1,8 @@
-# GoReleaser builds the diskbench release archives. The release workflow
-# runs it for a version tag, and the rehearsal workflow runs the same
-# steps for a release that frz makes in the runner's checkout, without
-# publishing. See https://goreleaser.com/customization/ for the options.
+# GoReleaser builds the diskbench release archives and the container
+# image. The release workflow runs it for a version tag, and the rehearsal
+# workflow runs the same steps for a release that frz makes in the
+# runner's checkout, without publishing. See
+# https://goreleaser.com/customization/ for the options.
 version: 2
 
 project_name: diskbench
@@ -64,6 +65,73 @@ archives:
 
 checksum:
   name_template: checksums.txt
+
+# The container image holds diskbench with fio and smartctl, see the
+# Dockerfile. GoReleaser builds and pushes it in one step while it
+# publishes, so a run with --skip=publish builds no image. The rehearsal
+# workflow builds it with a snapshot run instead.
+dockers_v2:
+  - id: diskbench
+    ids:
+      - diskbench
+    dockerfile: Dockerfile
+    images:
+      - ghcr.io/pkgshed/diskbench
+    tags:
+      - "{{ .Version }}"
+      # A pre-release such as 1.2.0-rc.1 does not move the latest tag.
+      - "{{ if not .Prerelease }}latest{{ end }}"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    # The labels go into the image of each platform, where "docker inspect"
+    # shows them, and GitHub links the package to the repository through
+    # the source label. The annotations go into the index of the
+    # multi-platform image, where the package page reads the description.
+    labels: &image_metadata
+      org.opencontainers.image.title: diskbench
+      org.opencontainers.image.description: Evaluates a disk with a suite of fio jobs and builds an offline HTML report.
+      org.opencontainers.image.source: https://github.com/pkgshed/benchmarking-io
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.created: "{{ .CommitDate }}"
+    annotations: *image_metadata
+
+# cosign signs every archive and the checksum file, and writes the
+# signature of each file next to it as a Sigstore bundle. It signs without
+# a key: the release workflow proves its GitHub identity to Sigstore,
+# which issues a short-lived certificate for it and records the signature
+# in its public transparency log. The workflow installs cosign and grants
+# the identity token. The rehearsal skips the signing with --skip=sign.
+signs:
+  - id: cosign
+    cmd: cosign
+    artifacts: all
+    signature: "${artifact}.sigstore.json"
+    args:
+      - sign-blob
+      - "--bundle=${signature}"
+      - "--yes"
+      - "${artifact}"
+    output: true
+
+# cosign signs the container image the same way, by its digest, after
+# GoReleaser pushed it. The signature goes to the registry, next to the
+# image.
+docker_signs:
+  - id: cosign
+    cmd: cosign
+    args:
+      - sign
+      - "--yes"
+      - "${artifact}@${digest}"
+    output: true
+
+# A snapshot builds without a release. The rehearsal workflow uses one to
+# build the container image without pushing it, and finds the image by
+# this version.
+snapshot:
+  version_template: "{{ .Version }}-rehearsal"
 
 # The notes come from the changelog: the GoReleaser workflow renders them
 # with "frz notes" and hands them over with --release-notes. GoReleaser
