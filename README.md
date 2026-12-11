@@ -8,7 +8,7 @@ This README is for people who benchmark storage on Linux, for example to choose 
 
 - Linux. The monitor reads `/proc/diskstats` and sysfs.
 - fio with the `libaio` or `io_uring` engine. The suite was tested with fio 3.41.
-- Go 1.26 or later, to build `diskbench`.
+- Go 1.27 or later, to build `diskbench`.
 - Optional: `smartctl` from smartmontools, for drive health snapshots before and after a run.
 - Root access, to benchmark a raw block device or to read SMART data.
 - A target that you can overwrite: an empty directory on the filesystem under test, or an unused block device.

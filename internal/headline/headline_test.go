@@ -52,7 +52,10 @@ func TestOfSweepTakesBestPoint(t *testing.T) {
 
 	// Assert
 	assert.Equal(t, []Measured{{
-		Headline: Headline{TestID: "scaling/qd", Title: "scaling/qd", Category: "scaling", Metric: sweep.Job.Metric},
+		TestID:   "scaling/qd",
+		Title:    "scaling/qd",
+		Category: "scaling",
+		Metric:   sweep.Job.Metric,
 		Value:    Value{Value: 80e3, At: "8"},
 	}}, headlines)
 }

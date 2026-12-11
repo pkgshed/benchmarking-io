@@ -1,6 +1,6 @@
 module github.com/pkgshed/benchmarking-io/tools/tygo
 
-go 1.26.2
+go 1.27.5
 
 tool github.com/gzuidhof/tygo
 
