@@ -1,0 +1,7 @@
+# diskbench:title = T
+# diskbench:category = c
+# diskbench:title = U
+# diskbench:metric = read.iops
+
+[job]
+rw=read

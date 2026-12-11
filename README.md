@@ -301,7 +301,7 @@ The [justfile](justfile) holds the common tasks. Run `just` to list them. The ma
 
 golangci-lint is pinned in its own module, [`tools/golangci-lint/go.mod`](tools/golangci-lint/go.mod), and runs through `go tool`, so it needs no separate installation. Recipes longer than a few lines live in [`scripts`](scripts).
 
-The tests use recorded fio output and need neither fio nor a disk. The report vendors Apache ECharts 6.1.0; see [`internal/report/assets/echarts/README.md`](internal/report/assets/echarts/README.md) for its source and update steps.
+The tests use recorded fio output and need neither fio nor a disk. They follow the arrange, act, assert pattern with testify and load their inputs from `testdata/` directories. Large expected outputs, such as the CSV exports and the plan text, are golden files compared with `gotest.tools/v3/golden`; after an intended change, review the diff of `just update-golden`. The report vendors Apache ECharts 6.1.0; see [`internal/report/assets/echarts/README.md`](internal/report/assets/echarts/README.md) for its source and update steps.
 
 ## Licence
 

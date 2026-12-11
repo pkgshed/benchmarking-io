@@ -1,0 +1,11 @@
+Profile    test: Three jobs, one for each kind of target.
+Target     /mnt/bench (filesystem)
+Data       /mnt/bench/diskbench.data, working set 1 GiB
+Engine     libaio
+Runtimes   burst 1s, point 1s, standard 1m00s, medium 1m00s, sustained 1m00s; ramp 5s, settle 10s
+
+  1  random/read                               1m05s
+  2  metadata/meta                             size-bound
+  3  trim/discard                              skipped: needs a block device target
+
+Estimated duration 1m15s plus 1 size-bound stage(s) that depend on device speed

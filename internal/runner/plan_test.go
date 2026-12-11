@@ -1,134 +1,157 @@
 package runner
 
 import (
+	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gotest.tools/v3/golden"
+
 	"github.com/pkgshed/benchmarking-io/internal/catalogue"
-	"github.com/pkgshed/benchmarking-io/internal/jobfile"
 	"github.com/pkgshed/benchmarking-io/internal/profile"
 	"github.com/pkgshed/benchmarking-io/internal/target"
 )
 
-func mustParse(t *testing.T, id, source string) jobfile.Job {
+// testdata/suite holds three jobs: one for any target, one that needs a
+// filesystem and one that needs a block device.
+func loadSuite(t *testing.T) (catalogue.Suite, profile.Profile) {
 	t.Helper()
-	job, err := jobfile.Parse(id, []byte(source))
-	if err != nil {
-		t.Fatalf("parse %s: %v", id, err)
-	}
-	return job
+	suite, err := catalogue.Load(os.DirFS(filepath.Join("testdata", "suite")))
+	require.NoError(t, err)
+	return suite, suite.Profiles["test"]
 }
 
-func testSuite(t *testing.T) (catalogue.Suite, profile.Profile) {
-	t.Helper()
-	header := func(category, extra string) string {
-		return "# diskbench:title = T\n# diskbench:category = " + category + "\n# diskbench:metric = read.iops\n" + extra
+var (
+	directoryTarget = target.Target{
+		Kind:     target.Filesystem,
+		Path:     "/mnt/bench",
+		DataPath: "/mnt/bench/diskbench.data",
+		MetaDir:  "/mnt/bench/diskbench.meta",
 	}
-	jobs := map[string]jobfile.Job{
-		"random/read":   mustParse(t, "random/read", header("random", "")+"[a]\nfilename=${TARGET}\nruntime=${RUNTIME}\nramp_time=${RAMP_TIME}\n"),
-		"metadata/meta": mustParse(t, "metadata/meta", header("metadata", "# diskbench:requires = filesystem\n")+"[a]\ndirectory=${META_DIR}\n"),
-		"trim/discard":  mustParse(t, "trim/discard", header("trim", "# diskbench:requires = block-device\n")+"[a]\nfilename=${TARGET}\nruntime=${RUNTIME}\n"),
-	}
-	chosen := profile.Profile{
-		Name:       "test",
-		Size:       1 << 30,
-		RampTime:   5 * time.Second,
-		SettleTime: 10 * time.Second,
-		Runtimes: map[profile.RuntimeClass]time.Duration{
-			profile.Burst: time.Second, profile.Point: time.Second, profile.Standard: 60 * time.Second,
-			profile.Medium: time.Minute, profile.Sustained: time.Minute,
-		},
-		Jobs: []string{"random/read", "metadata/meta", "trim/discard"},
-	}
-	return catalogue.Suite{Jobs: jobs, Profiles: map[string]profile.Profile{"test": chosen}}, chosen
-}
+	deviceTarget = target.Target{Kind: target.BlockDevice, Path: "/dev/sdx", DataPath: "/dev/sdx"}
+)
 
-func TestNewPlanSkipsJobsForOtherTargets(t *testing.T) {
-	suite, chosen := testSuite(t)
-	directory := target.Target{Kind: target.Filesystem, Path: "/mnt", DataPath: "/mnt/diskbench.data", MetaDir: "/mnt/diskbench.meta"}
-
-	plan, err := NewPlan(suite, chosen, directory, "libaio", nil)
-	if err != nil {
-		t.Fatalf("NewPlan returned error: %v", err)
-	}
-
+func skipReasons(plan Plan) map[string]string {
 	reasons := map[string]string{}
 	for _, planned := range plan.Jobs {
 		reasons[planned.Job.ID] = planned.SkipReason
 	}
-	if reasons["random/read"] != "" || reasons["metadata/meta"] != "" {
-		t.Errorf("runnable jobs were skipped: %v", reasons)
-	}
-	if reasons["trim/discard"] != "needs a block device target" {
-		t.Errorf("trim skip reason = %q", reasons["trim/discard"])
-	}
+	return reasons
+}
 
-	if plan.Variables["TARGET"] != "/mnt/diskbench.data" || plan.Variables["SIZE"] != "1073741824" || plan.Variables["META_DIR"] != "/mnt/diskbench.meta" {
-		t.Errorf("variables = %v", plan.Variables)
-	}
+func TestNewPlanForDirectory(t *testing.T) {
+	// Arrange
+	suite, chosen := loadSuite(t)
 
-	// Two runnable jobs: 65 s of the read job, the size-bound metadata
-	// job, and one settle pause between them.
+	// Act
+	plan, err := NewPlan(suite, chosen, directoryTarget, "libaio", nil)
+
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{
+		"random/read":   "",
+		"metadata/meta": "",
+		"trim/discard":  "needs a block device target",
+	}, skipReasons(plan))
+	assert.Equal(t, "/mnt/bench/diskbench.data", plan.Variables["TARGET"])
+	assert.Equal(t, "1073741824", plan.Variables["SIZE"])
+	assert.Equal(t, "/mnt/bench/diskbench.meta", plan.Variables["META_DIR"])
+	assert.Equal(t, "libaio", plan.Variables["IOENGINE"])
+}
+
+func TestNewPlanForBlockDevice(t *testing.T) {
+	// Arrange
+	suite, chosen := loadSuite(t)
+
+	// Act
+	plan, err := NewPlan(suite, chosen, deviceTarget, "io_uring", nil)
+
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, "needs a filesystem target", skipReasons(plan)["metadata/meta"])
+	assert.Empty(t, skipReasons(plan)["trim/discard"])
+	assert.NotContains(t, plan.Variables, "META_DIR")
+}
+
+func TestEstimate(t *testing.T) {
+	// Arrange
+	suite, chosen := loadSuite(t)
+	plan, err := NewPlan(suite, chosen, directoryTarget, "libaio", nil)
+	require.NoError(t, err)
+
+	// Act
 	bounded, unbounded := plan.Estimate()
-	if bounded != 75*time.Second || unbounded != 1 {
-		t.Errorf("Estimate = %v, %d; want 1m15s, 1", bounded, unbounded)
-	}
+
+	// Assert
+	// The read job takes 5 s ramp plus 60 s, one 10 s settle pause sits
+	// between the two runnable jobs, and the metadata job is size-bound.
+	assert.Equal(t, 75*time.Second, bounded)
+	assert.Equal(t, 1, unbounded)
 }
 
-func TestNewPlanOnBlockDeviceLeavesOutMetaDir(t *testing.T) {
-	suite, chosen := testSuite(t)
-	device := target.Target{Kind: target.BlockDevice, Path: "/dev/sdx", DataPath: "/dev/sdx"}
+func TestDescribe(t *testing.T) {
+	// Arrange
+	suite, chosen := loadSuite(t)
+	plan, err := NewPlan(suite, chosen, directoryTarget, "libaio", nil)
+	require.NoError(t, err)
 
-	plan, err := NewPlan(suite, chosen, device, "io_uring", nil)
-	if err != nil {
-		t.Fatalf("NewPlan returned error: %v", err)
-	}
-	if _, present := plan.Variables["META_DIR"]; present {
-		t.Error("META_DIR must not be set for a block device")
-	}
-	if plan.Jobs[1].SkipReason != "needs a filesystem target" {
-		t.Errorf("metadata skip reason = %q", plan.Jobs[1].SkipReason)
-	}
+	// Act
+	description := plan.Describe()
+
+	// Assert
+	golden.Assert(t, description, "describe-directory.golden")
 }
 
-func TestNewPlanFilters(t *testing.T) {
-	suite, chosen := testSuite(t)
-	directory := target.Target{Kind: target.Filesystem, Path: "/mnt", DataPath: "/mnt/d", MetaDir: "/mnt/m"}
+func TestNewPlanFiltersByCategory(t *testing.T) {
+	// Arrange
+	suite, chosen := loadSuite(t)
 
-	plan, err := NewPlan(suite, chosen, directory, "libaio", []string{"metadata"})
-	if err != nil {
-		t.Fatalf("NewPlan returned error: %v", err)
-	}
-	if len(plan.Jobs) != 1 || plan.Jobs[0].Job.ID != "metadata/meta" {
-		t.Errorf("filtered jobs = %+v", plan.Jobs)
-	}
+	// Act
+	plan, err := NewPlan(suite, chosen, directoryTarget, "libaio", []string{"metadata"})
 
-	_, err = NewPlan(suite, chosen, directory, "libaio", []string{"randon"})
-	if err == nil || !strings.Contains(err.Error(), "--only randon") {
-		t.Errorf("typo in filter: error = %v", err)
-	}
+	// Assert
+	require.NoError(t, err)
+	require.Len(t, plan.Jobs, 1)
+	assert.Equal(t, "metadata/meta", plan.Jobs[0].Job.ID)
+}
 
-	_, err = NewPlan(suite, chosen, directory, "libaio", []string{"trim"})
-	if err == nil {
-		t.Error("a filter that leaves no runnable job must be an error")
+func TestNewPlanRejectsUnusableFilters(t *testing.T) {
+	tests := map[string]struct {
+		only []string
+		want string
+	}{
+		"typo":            {[]string{"randon"}, "--only randon matches no job"},
+		"nothing to run":  {[]string{"trim"}, "no job of profile test can run"},
+		"one entry wrong": {[]string{"random", "trims"}, "--only trims"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			suite, chosen := loadSuite(t)
+
+			// Act
+			_, err := NewPlan(suite, chosen, directoryTarget, "libaio", test.only)
+
+			// Assert
+			assert.ErrorContains(t, err, test.want)
+		})
 	}
 }
 
 func TestCreateRunDir(t *testing.T) {
+	// Arrange
 	results := t.TempDir()
 	started := time.Date(2026, 12, 11, 15, 3, 1, 0, time.UTC)
 
+	// Act
 	runDir, err := createRunDir(results, "Samsung 990 PRO / ext4", started)
-	if err != nil {
-		t.Fatalf("createRunDir returned error: %v", err)
-	}
-	if want := filepath.Join(results, "20261211T150301Z-samsung-990-pro-ext4"); runDir != want {
-		t.Errorf("run directory = %q, want %q", runDir, want)
-	}
+	_, repeatErr := createRunDir(results, "Samsung 990 PRO / ext4", started)
 
-	if _, err := createRunDir(results, "Samsung 990 PRO / ext4", started); err == nil {
-		t.Error("creating the same run directory twice must fail rather than mix runs")
-	}
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(results, "20261211T150301Z-samsung-990-pro-ext4"), runDir)
+	assert.Error(t, repeatErr, "a second run never mixes into an existing directory")
 }

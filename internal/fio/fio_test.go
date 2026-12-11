@@ -1,11 +1,14 @@
 package fio
 
 import (
-	"math"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // The testdata files come from a real fio 3.41 run of a job file with a
@@ -14,57 +17,61 @@ import (
 
 func loadOutput(t *testing.T) Output {
 	t.Helper()
-	data, err := os.ReadFile("testdata/output.json")
-	if err != nil {
-		t.Fatalf("read fixture: %v", err)
-	}
+	data, err := os.ReadFile(filepath.Join("testdata", "output.json"))
+	require.NoError(t, err)
 	output, err := ParseOutput(data)
-	if err != nil {
-		t.Fatalf("ParseOutput returned error: %v", err)
-	}
+	require.NoError(t, err)
 	return output
 }
 
+func openFixture(t *testing.T, name string) *os.File {
+	t.Helper()
+	file, err := os.Open(filepath.Join("testdata", name))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = file.Close() })
+	return file
+}
+
 func TestParseOutput(t *testing.T) {
+	// Act
 	output := loadOutput(t)
 
-	if !strings.HasPrefix(output.Version, "fio-") {
-		t.Errorf("version = %q", output.Version)
-	}
-	if len(output.Jobs) != 3 {
-		t.Fatalf("jobs = %d, want 3", len(output.Jobs))
-	}
+	// Assert
+	assert.True(t, strings.HasPrefix(output.Version, "fio-"))
+	assert.Equal(t, "32M", output.GlobalOptions["size"])
+	require.Len(t, output.Jobs, 3)
 
 	reader, writer, wal := output.Jobs[0], output.Jobs[1], output.Jobs[2]
-	if reader.Name != "reader" || writer.GroupID != 1 || wal.GroupID != 2 {
-		t.Errorf("names and groups = %s/%d, %s/%d, %s/%d",
-			reader.Name, reader.GroupID, writer.Name, writer.GroupID, wal.Name, wal.GroupID)
-	}
-	if reader.StartMs == 0 || wal.StartMs <= reader.StartMs {
-		t.Errorf("job starts = %d, %d; want the stonewalled group to start later", reader.StartMs, wal.StartMs)
-	}
-	if reader.Read.TotalIOs == 0 || reader.Write.TotalIOs == 0 || reader.Read.IOPS <= 0 {
-		t.Errorf("reader directions = %+v, %+v", reader.Read, reader.Write)
-	}
-	if wal.Sync.Latency.Samples == 0 {
-		t.Error("wal group has no sync latency samples")
-	}
-	if output.GlobalOptions["size"] != "32M" {
-		t.Errorf("global size option = %q", output.GlobalOptions["size"])
-	}
+	assert.Equal(t, "reader", reader.Name)
+	assert.Equal(t, 1, writer.GroupID)
+	assert.Equal(t, 2, wal.GroupID)
+	assert.Greater(t, wal.StartMs, reader.StartMs, "the stonewalled group starts later")
+	assert.Positive(t, reader.Read.TotalIOs)
+	assert.Positive(t, reader.Write.TotalIOs)
+	assert.Positive(t, reader.Read.IOPS)
+	assert.Positive(t, wal.Sync.Latency.Samples)
 }
 
 func TestParseOutputRejectsGarbage(t *testing.T) {
-	for _, input := range []string{"", "fio: error\n", "{\"jobs\": []}"} {
-		if _, err := ParseOutput([]byte(input)); err == nil {
-			t.Errorf("ParseOutput(%q) succeeded, want an error", input)
-		}
+	for name, input := range map[string]string{
+		"empty":         "",
+		"no JSON":       "fio: error\n",
+		"no jobs array": `{"jobs": []}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Act
+			_, err := ParseOutput([]byte(input))
+
+			// Assert
+			assert.Error(t, err)
+		})
 	}
 }
 
 // TestPercentilesMatchFio checks the histogram maths against the
 // percentiles fio itself printed for the same distributions.
 func TestPercentilesMatchFio(t *testing.T) {
+	// Arrange
 	output := loadOutput(t)
 	distributions := map[string]LatencyResult{
 		"reader read":  output.Jobs[0].Read.CompletionLatency,
@@ -74,41 +81,37 @@ func TestPercentilesMatchFio(t *testing.T) {
 	}
 
 	for name, latency := range distributions {
-		histogram, err := latency.Histogram()
-		if err != nil {
-			t.Fatalf("%s: Histogram returned error: %v", name, err)
-		}
-		if histogram.Total() != uint64(latency.Samples) {
-			t.Errorf("%s: histogram holds %d samples, fio counted %d", name, histogram.Total(), latency.Samples)
-		}
+		t.Run(name, func(t *testing.T) {
+			// Act
+			histogram, err := latency.Histogram()
 
-		for key, want := range latency.Percentiles {
-			percent, err := strconv.ParseFloat(key, 64)
-			if err != nil {
-				t.Fatalf("%s: bad percentile key %q", name, key)
+			// Assert
+			require.NoError(t, err)
+			assert.Equal(t, uint64(latency.Samples), histogram.Total())
+			for key, want := range latency.Percentiles {
+				percent, err := strconv.ParseFloat(key, 64)
+				require.NoError(t, err)
+				assert.InDelta(t, want, histogram.Percentile(percent), 0, "p%v", percent)
 			}
-			if got := histogram.Percentile(percent); got != want {
-				t.Errorf("%s: p%v = %v, fio says %v", name, percent, got, want)
-			}
-		}
+		})
 	}
 }
 
 func TestBucketValuesMatchFioBins(t *testing.T) {
+	// Arrange
 	known := map[float64]bool{}
 	for index := range HistogramBuckets {
 		known[BucketValue(index)] = true
 	}
+	bins := loadOutput(t).Jobs[0].Read.CompletionLatency.Bins
 
-	output := loadOutput(t)
-	for key := range output.Jobs[0].Read.CompletionLatency.Bins {
+	for key := range bins {
+		// Act
 		value, err := strconv.ParseFloat(key, 64)
-		if err != nil {
-			t.Fatalf("bad bin key %q", key)
-		}
-		if !known[value] {
-			t.Errorf("fio bin %v is not a bucket value", value)
-		}
+
+		// Assert
+		require.NoError(t, err)
+		assert.True(t, known[value], "fio bin %v is a bucket value", value)
 	}
 }
 
@@ -123,104 +126,108 @@ func TestBucketValue(t *testing.T) {
 		320: 1032, // group 5: width 16, middle of [1024, 1040)
 	}
 	for index, want := range tests {
-		if got := BucketValue(index); got != want {
-			t.Errorf("BucketValue(%d) = %v, want %v", index, got, want)
-		}
+		t.Run(strconv.Itoa(index), func(t *testing.T) {
+			// Act
+			got := BucketValue(index)
+
+			// Assert
+			assert.InDelta(t, want, got, 0)
+		})
 	}
 }
 
 func TestCoarseBucketValue(t *testing.T) {
-	// Coarseness 1 merges buckets 256 and 257, covering [512, 528).
-	if got := coarseBucketValue(128, 1); got != 520 {
-		t.Errorf("coarseBucketValue(128, 1) = %v, want 520", got)
-	}
-	if got := coarseBucketValue(256, 0); got != BucketValue(256) {
-		t.Errorf("coarseness 0 must match BucketValue, got %v", got)
-	}
+	// Act
+	merged := coarseBucketValue(128, 1)
+	full := coarseBucketValue(256, 0)
+
+	// Assert
+	assert.InDelta(t, 520, merged, 0, "coarseness 1 merges buckets 256 and 257, covering [512, 528)")
+	assert.InDelta(t, BucketValue(256), full, 0, "coarseness 0 matches BucketValue")
 }
 
 func TestParseLog(t *testing.T) {
-	file, err := os.Open("testdata/bw.log")
-	if err != nil {
-		t.Fatalf("open fixture: %v", err)
-	}
-	defer file.Close()
+	// Arrange
+	file := openFixture(t, "bw.log")
 
+	// Act
 	samples, err := ParseLog(file)
-	if err != nil {
-		t.Fatalf("ParseLog returned error: %v", err)
-	}
-	want := []Sample{
+
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, []Sample{
 		{TimeMs: 1068, Value: 188026, Direction: DirectionRead},
 		{TimeMs: 1068, Value: 80561, Direction: DirectionWrite},
 		{TimeMs: 2068, Value: 171152, Direction: DirectionRead},
 		{TimeMs: 2068, Value: 73044, Direction: DirectionWrite},
-	}
-	if len(samples) != len(want) {
-		t.Fatalf("samples = %+v, want %+v", samples, want)
-	}
-	for index := range want {
-		if samples[index] != want[index] {
-			t.Errorf("sample %d = %+v, want %+v", index, samples[index], want[index])
-		}
-	}
+	}, samples)
 }
 
 func TestParseLogRejectsMalformedLines(t *testing.T) {
-	for _, input := range []string{"1000, 5\n", "x, 5, 0\n", "1000, y, 0\n"} {
-		if _, err := ParseLog(strings.NewReader(input)); err == nil {
-			t.Errorf("ParseLog(%q) succeeded, want an error", input)
-		}
+	for name, input := range map[string]string{
+		"too few fields": "1000, 5\n",
+		"bad time":       "x, 5, 0\n",
+		"bad value":      "1000, y, 0\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Act
+			_, err := ParseLog(strings.NewReader(input))
+
+			// Assert
+			assert.Error(t, err)
+		})
 	}
 }
 
 func TestParseHistogramLog(t *testing.T) {
-	file, err := os.Open("testdata/clat_hist.log")
-	if err != nil {
-		t.Fatalf("open fixture: %v", err)
-	}
-	defer file.Close()
+	// Arrange
+	file := openFixture(t, "clat_hist.log")
+	reader := loadOutput(t).Jobs[0].Read
 
+	// Act
 	samples, err := ParseHistogramLog(file)
-	if err != nil {
-		t.Fatalf("ParseHistogramLog returned error: %v", err)
-	}
+
+	// Assert
+	require.NoError(t, err)
 	// fio writes no line for the final, partial interval, so this 2 s
 	// run logged only its first second, once per direction.
-	if len(samples) != 2 {
-		t.Fatalf("samples = %d, want 2", len(samples))
-	}
-	if samples[0].TimeMs != 1001 || samples[0].Direction != DirectionRead || samples[1].Direction != DirectionWrite {
-		t.Errorf("samples = %d/%d, %d/%d", samples[0].TimeMs, samples[0].Direction, samples[1].TimeMs, samples[1].Direction)
-	}
+	require.Len(t, samples, 2)
+	assert.Equal(t, int64(1001), samples[0].TimeMs)
+	assert.Equal(t, DirectionRead, samples[0].Direction)
+	assert.Equal(t, DirectionWrite, samples[1].Direction)
 
-	output := loadOutput(t)
-	var reads []Histogram
-	for _, sample := range samples {
-		if sample.Direction == DirectionRead {
-			reads = append(reads, sample.Histogram)
-		}
-	}
+	// The logged second holds about half of the reads of the 2 s run,
+	// with a median close to the one fio reported for the whole run.
+	logged := samples[0].Histogram
+	assert.LessOrEqual(t, logged.Total(), uint64(reader.TotalIOs))
+	assert.GreaterOrEqual(t, float64(logged.Total()), 0.4*float64(reader.TotalIOs))
+	fioMedian := reader.CompletionLatency.Percentiles["50.000000"]
+	assert.InEpsilon(t, fioMedian, logged.Percentile(50), 0.1)
+}
 
-	// The logged second holds about half of the reads of the 2 s run.
-	merged := Merge(reads...)
-	logged, counted := float64(merged.Total()), float64(output.Jobs[0].Read.TotalIOs)
-	if logged > counted || logged < 0.4*counted {
-		t.Errorf("histogram log holds %v reads, fio counted %v", logged, counted)
-	}
+func TestMerge(t *testing.T) {
+	// Arrange
+	first := Histogram{{LatencyNs: 100, Count: 2}, {LatencyNs: 300, Count: 1}}
+	second := Histogram{{LatencyNs: 100, Count: 1}, {LatencyNs: 200, Count: 4}}
 
-	median, fioMedian := merged.Percentile(50), output.Jobs[0].Read.CompletionLatency.Percentiles["50.000000"]
-	if math.Abs(median-fioMedian)/fioMedian > 0.1 {
-		t.Errorf("median from log = %v, fio says %v", median, fioMedian)
-	}
+	// Act
+	merged := Merge(first, second)
+
+	// Assert
+	assert.Equal(t, Histogram{{LatencyNs: 100, Count: 3}, {LatencyNs: 200, Count: 4}, {LatencyNs: 300, Count: 1}}, merged)
+	assert.InDelta(t, 200, merged.Percentile(50), 0)
 }
 
 func TestHistogramMathOnEmptyInput(t *testing.T) {
+	// Arrange
 	var empty Histogram
-	if empty.Percentile(99) != 0 || empty.Mean() != 0 || empty.Total() != 0 {
-		t.Error("empty histogram must report zeros")
-	}
-	if _, err := (LatencyResult{Samples: 5}).Histogram(); err == nil {
-		t.Error("Histogram without bins succeeded, want an error about json+")
-	}
+
+	// Act
+	_, err := LatencyResult{Samples: 5}.Histogram()
+
+	// Assert
+	assert.Zero(t, empty.Percentile(99))
+	assert.Zero(t, empty.Mean())
+	assert.Zero(t, empty.Total())
+	assert.ErrorContains(t, err, "json+")
 }

@@ -1,29 +1,39 @@
 package target
 
 import (
-	"io/fs"
-	"strings"
+	"os"
+	"path/filepath"
 	"testing"
-	"testing/fstest"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-const mountInfo = `22 1 254:0 / / rw,relatime shared:1 - ext4 /dev/mapper/vg-root rw,errors=remount-ro
-66 22 0:52 / /tmp rw,nosuid,nodev shared:182 - tmpfs tmpfs rw,size=6000624k
-165 22 254:2 / /home rw,relatime shared:194 - ext4 /dev/mapper/vg-home rw
-170 165 259:3 / /home/me/fast\040disk rw,noatime shared:3 - xfs /dev/nvme0n1p1 rw,discard
-171 22 0:60 / /srv rw - btrfs /dev/sdb rw,ssd
-`
+func loadMounts(t *testing.T) []Mount {
+	t.Helper()
+	file, err := os.Open(filepath.Join("testdata", "mountinfo"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = file.Close() })
+
+	mounts, err := parseMountInfo(file)
+	require.NoError(t, err)
+	return mounts
+}
+
+// fixtureSysfs is testdata/sysfs: an LVM volume (dm-2) on a SATA
+// partition (sda3), and a RAID1 (md0) over two NVMe drives of which one
+// has a temperature sensor.
+func fixtureSysfs() sysfs {
+	return sysfs{files: os.DirFS(filepath.Join("testdata", "sysfs")), root: "/sys"}
+}
 
 func TestParseMountInfo(t *testing.T) {
-	mounts, err := parseMountInfo(strings.NewReader(mountInfo))
-	if err != nil {
-		t.Fatalf("parseMountInfo returned error: %v", err)
-	}
-	if len(mounts) != 5 {
-		t.Fatalf("mounts = %d, want 5", len(mounts))
-	}
+	// Act
+	mounts := loadMounts(t)
 
-	want := Mount{
+	// Assert
+	require.Len(t, mounts, 5)
+	assert.Equal(t, Mount{
 		MountPoint:   "/home/me/fast disk",
 		Source:       "/dev/nvme0n1p1",
 		FSType:       "xfs",
@@ -31,26 +41,27 @@ func TestParseMountInfo(t *testing.T) {
 		SuperOptions: "rw,discard",
 		Major:        259,
 		Minor:        3,
-	}
-	if mounts[3] != want {
-		t.Errorf("mount 3 = %+v, want %+v", mounts[3], want)
-	}
+	}, mounts[3])
 }
 
 func TestParseMountInfoRejectsMalformedLines(t *testing.T) {
-	for _, line := range []string{"22 1 254:0 / / rw", "22 1 x:0 / / rw - ext4 /dev/sda rw"} {
-		if _, err := parseMountInfo(strings.NewReader(line + "\n")); err == nil {
-			t.Errorf("parseMountInfo(%q) succeeded, want an error", line)
-		}
+	for name, line := range map[string]string{
+		"no separator":      "22 1 254:0 / / rw",
+		"bad device number": "22 1 x:0 / / rw - ext4 /dev/sda rw",
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Act
+			_, err := parseMountLine(line)
+
+			// Assert
+			assert.Error(t, err)
+		})
 	}
 }
 
 func TestMountOf(t *testing.T) {
-	mounts, err := parseMountInfo(strings.NewReader(mountInfo))
-	if err != nil {
-		t.Fatalf("parseMountInfo returned error: %v", err)
-	}
-
+	// Arrange
+	mounts := loadMounts(t)
 	tests := map[string]string{
 		"/home/me/fast disk/bench": "/home/me/fast disk",
 		"/home/me/other":           "/home",
@@ -58,127 +69,75 @@ func TestMountOf(t *testing.T) {
 		"/tmp":                     "/tmp",
 		"/":                        "/",
 	}
-	for path, wantMountPoint := range tests {
-		mount, found := mountOf(mounts, path)
-		if !found || mount.MountPoint != wantMountPoint {
-			t.Errorf("mountOf(%q) = %q, %v; want %q", path, mount.MountPoint, found, wantMountPoint)
-		}
+
+	for path, want := range tests {
+		t.Run(path, func(t *testing.T) {
+			// Act
+			mount, found := mountOf(mounts, path)
+
+			// Assert
+			require.True(t, found)
+			assert.Equal(t, want, mount.MountPoint)
+		})
 	}
-}
-
-// fakeSysfs models an LVM volume (dm-2) on a SATA partition (sda3) and a
-// RAID1 (md0) over two NVMe drives, one with a temperature sensor.
-func fakeSysfs() sysfs {
-	link := func(target string) *fstest.MapFile {
-		return &fstest.MapFile{Data: []byte(target), Mode: fs.ModeSymlink}
-	}
-	text := func(value string) *fstest.MapFile {
-		return &fstest.MapFile{Data: []byte(value + "\n")}
-	}
-
-	sata := "devices/pci0000:00/0000:00:1f.2/ata1/host1/target1:0:0/1:0:0:0/block/sda"
-	nvme0 := "devices/pci0000:00/0000:00:01.1/0000:01:00.0/nvme/nvme0/nvme0n1"
-	nvme1 := "devices/pci0000:00/0000:00:01.2/0000:02:00.0/nvme/nvme1/nvme1n1"
-
-	files := fstest.MapFS{
-		"dev/block/254:2":     link("../../devices/virtual/block/dm-2"),
-		"dev/block/9:0":       link("../../devices/virtual/block/md0"),
-		"dev/block/259:0":     link("../../" + nvme0),
-		"class/block/sda3":    link("../../" + sata + "/sda3"),
-		"class/block/nvme0n1": link("../../" + nvme0),
-		"class/block/nvme1n1": link("../../" + nvme1),
-		"class/block/dm-2":    link("../../devices/virtual/block/dm-2"),
-
-		"devices/virtual/block/dm-2/size": text("150994944"),
-		"devices/virtual/block/md0/size":  text("3906764800"),
-
-		sata + "/sda3/holders/dm-2": link("../../../../../../../../../../virtual/block/dm-2"),
-		nvme0 + "/holders/md0":      link("../../../../../../../virtual/block/md0"),
-		nvme1 + "/holders/md0":      link("../../../../../../../virtual/block/md0"),
-
-		sata + "/sda3/partition":            text("3"),
-		sata + "/size":                      text("335544320"),
-		sata + "/queue/rotational":          text("1"),
-		sata + "/queue/logical_block_size":  text("512"),
-		sata + "/queue/physical_block_size": text("4096"),
-		sata + "/queue/scheduler":           text("none [mq-deadline] kyber"),
-		sata + "/queue/write_cache":         text("write back"),
-		sata + "/queue/discard_max_bytes":   text("0"),
-		sata + "/device/model":              text("QEMU HARDDISK"),
-		sata + "/device/rev":                text("2.5+"),
-
-		nvme0 + "/size":                      text("3907029168"),
-		nvme0 + "/queue/rotational":          text("0"),
-		nvme0 + "/queue/discard_max_bytes":   text("2199023255040"),
-		nvme0 + "/device/model":              text("Example NVMe 2TB"),
-		nvme0 + "/device/firmware_rev":       text("1B2QGXA7"),
-		nvme0 + "/device/hwmon3/temp1_input": text("41850"),
-		nvme1 + "/size":                      text("3907029168"),
-		nvme1 + "/device/model":              text("Example NVMe 2TB"),
-	}
-	return sysfs{files: files, root: "/sys"}
 }
 
 func TestResolveDeviceThroughLVM(t *testing.T) {
-	device, err := fakeSysfs().resolveDevice(254, 2)
-	if err != nil {
-		t.Fatalf("resolveDevice returned error: %v", err)
-	}
-	if device.Name != "dm-2" || len(device.Disks) != 1 {
-		t.Fatalf("device = %+v, want dm-2 on one disk", device)
-	}
+	// Act
+	device, err := fixtureSysfs().resolveDevice(254, 2)
 
-	disk := device.Disks[0]
-	want := Disk{
-		Name:              "sda",
-		Model:             "QEMU HARDDISK",
-		Firmware:          "2.5+",
-		Transport:         "ata",
-		SizeBytes:         335544320 * 512,
-		Rotational:        true,
-		LogicalBlockSize:  512,
-		PhysicalBlockSize: 4096,
-		Scheduler:         "mq-deadline",
-		WriteCache:        "write back",
-	}
-	if disk != want {
-		t.Errorf("disk = %+v, want %+v", disk, want)
-	}
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, &Device{
+		Name: "dm-2",
+		Disks: []Disk{{
+			Name:              "sda",
+			Model:             "QEMU HARDDISK",
+			Firmware:          "2.5+",
+			Transport:         "ata",
+			SizeBytes:         335544320 * 512,
+			Rotational:        true,
+			LogicalBlockSize:  512,
+			PhysicalBlockSize: 4096,
+			Scheduler:         "mq-deadline",
+			WriteCache:        "write back",
+		}},
+	}, device)
 }
 
 func TestResolveDeviceThroughRAID(t *testing.T) {
-	device, err := fakeSysfs().resolveDevice(9, 0)
-	if err != nil {
-		t.Fatalf("resolveDevice returned error: %v", err)
-	}
-	if device.Name != "md0" || len(device.Disks) != 2 {
-		t.Fatalf("device = %+v, want md0 on two disks", device)
-	}
+	// Act
+	device, err := fixtureSysfs().resolveDevice(9, 0)
 
-	first := device.Disks[0]
-	if first.Name != "nvme0n1" || first.Transport != "nvme" || first.Firmware != "1B2QGXA7" {
-		t.Errorf("first disk = %+v", first)
-	}
-	wantSensor := "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/nvme/nvme0/nvme0n1/device/hwmon3/temp1_input"
-	if first.TemperatureSensor != wantSensor {
-		t.Errorf("sensor = %q, want %q", first.TemperatureSensor, wantSensor)
-	}
-	if device.Disks[1].TemperatureSensor != "" {
-		t.Errorf("second disk has sensor %q, want none", device.Disks[1].TemperatureSensor)
-	}
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, "md0", device.Name)
+	require.Len(t, device.Disks, 2)
+
+	first, second := device.Disks[0], device.Disks[1]
+	assert.Equal(t, "nvme0n1", first.Name)
+	assert.Equal(t, "nvme", first.Transport)
+	assert.Equal(t, "1B2QGXA7", first.Firmware)
+	assert.Equal(t, "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/nvme/nvme0/nvme0n1/device/hwmon3/temp1_input", first.TemperatureSensor)
+	assert.Equal(t, "nvme1n1", second.Name)
+	assert.Empty(t, second.TemperatureSensor)
 }
 
 func TestResolveUnknownDevice(t *testing.T) {
-	if _, err := fakeSysfs().resolveDevice(8, 99); err == nil {
-		t.Error("resolveDevice(8:99) succeeded, want an error")
-	}
+	// Act
+	_, err := fixtureSysfs().resolveDevice(8, 99)
+
+	// Assert
+	assert.Error(t, err)
 }
 
 func TestDiskSize(t *testing.T) {
-	size, err := fakeSysfs().diskSize("dm-2")
-	if err != nil || size != 150994944*512 {
-		t.Errorf("diskSize(dm-2) = %d, %v", size, err)
-	}
+	// Act
+	size, err := fixtureSysfs().diskSize("dm-2")
+
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, int64(150994944*512), size)
 }
 
 func TestDeviceNumberDecoding(t *testing.T) {
@@ -191,27 +150,37 @@ func TestDeviceNumberDecoding(t *testing.T) {
 		{(254 << 8) | (300 & 0xff) | ((300 &^ 0xff) << 12), 254, 300},
 	}
 	for _, test := range tests {
-		if major, minor := deviceMajor(test.encoded), deviceMinor(test.encoded); major != test.major || minor != test.minor {
-			t.Errorf("decode %#x = %d:%d, want %d:%d", test.encoded, major, minor, test.major, test.minor)
-		}
+		// Act
+		major, minor := deviceMajor(test.encoded), deviceMinor(test.encoded)
+
+		// Assert
+		assert.Equal(t, test.major, major)
+		assert.Equal(t, test.minor, minor)
 	}
 }
 
-func TestCheckUsable(t *testing.T) {
+func TestCheckUsableOnFilesystem(t *testing.T) {
+	// Arrange
 	filesystem := Target{Kind: Filesystem, Path: "/mnt/test", CapacityBytes: 10 << 30}
-	if err := filesystem.CheckUsable(8<<30, ""); err != nil {
-		t.Errorf("8 GiB on 10 GiB free: %v", err)
-	}
-	if err := filesystem.CheckUsable(10<<30, ""); err == nil {
-		t.Error("10 GiB on 10 GiB free succeeded, want an error about the reserve")
-	}
 
+	// Act
+	fits := filesystem.CheckUsable(8<<30, "")
+	leavesNoReserve := filesystem.CheckUsable(10<<30, "")
+
+	// Assert
+	require.NoError(t, fits)
+	assert.ErrorContains(t, leavesNoReserve, "reserve")
+}
+
+func TestCheckUsableRequiresDeviceConfirmation(t *testing.T) {
+	// Arrange
 	device := Target{Kind: BlockDevice, Path: "/dev/null-device", CapacityBytes: 100 << 30}
-	err := device.CheckUsable(1<<30, "")
-	if err == nil || !strings.Contains(err.Error(), "--destroy-data /dev/null-device") {
-		t.Errorf("unconfirmed device error = %v, want a hint to pass --destroy-data", err)
-	}
-	if err := device.CheckUsable(1<<30, "/dev/other"); err == nil {
-		t.Error("confirmation of another device succeeded, want an error")
-	}
+
+	// Act
+	unconfirmed := device.CheckUsable(1<<30, "")
+	otherDevice := device.CheckUsable(1<<30, "/dev/other")
+
+	// Assert
+	require.ErrorContains(t, unconfirmed, "--destroy-data /dev/null-device")
+	assert.Error(t, otherDevice)
 }

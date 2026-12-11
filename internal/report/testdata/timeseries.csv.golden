@@ -1,0 +1,31 @@
+run,test_id,group,direction,time_s,iops,bandwidth_mb_s,clat_p50_us,clat_p90_us,clat_p95_us,clat_p99_us,clat_p99_9_us,clat_p99_99_us
+Fixture disk,random/randread-4k-qd32,randread-4k,read,1.000,270686.0,1108.615,107.008,134.144,158.720,203.776,634.880,839.680
+Fixture disk,random/randread-4k-qd32,randread-4k,read,2.000,278938.0,1142.579,,,,,,
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,1.000,270686.0,1108.615,107.008,134.144,158.720,203.776,634.880,839.680
+Fixture disk copy,random/randread-4k-qd32,randread-4k,read,2.000,278938.0,1142.579,,,,,,
+Fixture disk,mixed/read-under-seq-write,reader,read,1.000,220956.0,905.019,0.996,1.176,1.320,2.064,13.632,50.432
+Fixture disk,mixed/read-under-seq-write,reader,read,2.000,231787.0,949.445,,,,,,
+Fixture disk,mixed/read-under-seq-write,writer,write,1.020,3750.0,3932.421,7503.872,10289.152,10813.440,12779.520,17432.576,19529.728
+Fixture disk,mixed/read-under-seq-write,writer,write,2.020,3940.0,4133.425,,,,,,
+Fixture disk copy,mixed/read-under-seq-write,reader,read,1.000,220956.0,905.019,0.996,1.176,1.320,2.064,13.632,50.432
+Fixture disk copy,mixed/read-under-seq-write,reader,read,2.000,231787.0,949.445,,,,,,
+Fixture disk copy,mixed/read-under-seq-write,writer,write,1.020,3750.0,3932.421,7503.872,10289.152,10813.440,12779.520,17432.576,19529.728
+Fixture disk copy,mixed/read-under-seq-write,writer,write,2.020,3940.0,4133.425,,,,,,
+Fixture disk,scaling/qd-randread-4k,qd2,read,2.304,261410.0,1070.736,,,,,,
+Fixture disk,scaling/qd-randread-4k,qd4,read,3.608,278313.0,1139.970,,,,,,
+Fixture disk,scaling/qd-randread-4k,qd8,read,4.911,263323.0,1078.571,,,,,,
+Fixture disk,scaling/qd-randread-4k,qd64,read,8.825,273104.0,1118.634,,,,,,
+Fixture disk copy,scaling/qd-randread-4k,qd2,read,2.304,261410.0,1070.736,,,,,,
+Fixture disk copy,scaling/qd-randread-4k,qd4,read,3.608,278313.0,1139.970,,,,,,
+Fixture disk copy,scaling/qd-randread-4k,qd8,read,4.911,263323.0,1078.571,,,,,,
+Fixture disk copy,scaling/qd-randread-4k,qd64,read,8.825,273104.0,1118.634,,,,,,
+Fixture disk,cache/seq-read-1m,buffered,read,1.000,6258.0,6561.848,138.240,185.344,246.784,618.496,774.144,1253.376
+Fixture disk,cache/seq-read-1m,direct,read,3.206,9360.0,9813.623,95.744,124.416,142.336,292.864,473.088,1089.536
+Fixture disk,cache/seq-read-1m,direct,read,4.206,9295.0,9746.823,,,,,,
+Fixture disk copy,cache/seq-read-1m,buffered,read,1.000,6258.0,6561.848,138.240,185.344,246.784,618.496,774.144,1253.376
+Fixture disk copy,cache/seq-read-1m,direct,read,3.206,9360.0,9813.623,95.744,124.416,142.336,292.864,473.088,1089.536
+Fixture disk copy,cache/seq-read-1m,direct,read,4.206,9295.0,9746.823,,,,,,
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,1.000,396673.0,1624.584,1.480,1.768,2.160,3.632,10.176,30.080
+Fixture disk,durability/write-4k-fdatasync,wal-fdatasync,write,2.000,397877.0,1629.801,,,,,,
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,1.000,396673.0,1624.584,1.480,1.768,2.160,3.632,10.176,30.080
+Fixture disk copy,durability/write-4k-fdatasync,wal-fdatasync,write,2.000,397877.0,1629.801,,,,,,

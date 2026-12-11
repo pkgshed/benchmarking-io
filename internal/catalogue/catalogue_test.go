@@ -1,9 +1,13 @@
 package catalogue
 
 import (
+	"os"
+	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/pkgshed/benchmarking-io/internal/jobfile"
 	"github.com/pkgshed/benchmarking-io/internal/profile"
@@ -11,103 +15,98 @@ import (
 )
 
 // builtinVariables mirrors what the runner defines for a filesystem
-// target, so the test catches job files that use anything else.
+// target, so the tests catch job files that use anything else.
 func builtinVariables(p profile.Profile) map[string]string {
 	variables := p.Variables()
 	variables["TARGET"] = "/mnt/test/diskbench.data"
 	variables["SIZE"] = "1073741824"
-	variables["META_DIR"] = "/mnt/test/diskbench-meta"
+	variables["META_DIR"] = "/mnt/test/diskbench.meta"
 	variables["IOENGINE"] = "libaio"
 	return variables
 }
 
-func TestBuiltinSuiteLoads(t *testing.T) {
+func loadBuiltin(t *testing.T) Suite {
+	t.Helper()
 	loaded, err := Load(suite.Files)
-	if err != nil {
-		t.Fatalf("Load(builtin) returned error: %v", err)
-	}
+	require.NoError(t, err)
+	return loaded
+}
 
-	for _, name := range []string{"quick", "standard", "full"} {
-		if _, present := loaded.Profiles[name]; !present {
-			t.Errorf("profile %s is missing", name)
-		}
-	}
+func TestBuiltinSuiteHasItsProfiles(t *testing.T) {
+	// Act
+	loaded := loadBuiltin(t)
 
-	full := loaded.Profiles["full"]
-	if len(full.Jobs) != len(loaded.Jobs) {
-		t.Errorf("full profile runs %d jobs, the suite has %d", len(full.Jobs), len(loaded.Jobs))
-	}
+	// Assert
+	assert.Equal(t, []string{"full", "quick", "standard"}, loaded.SortedProfileNames())
+	assert.Len(t, loaded.Profiles["full"].Jobs, len(loaded.Jobs), "the full profile runs every job")
+}
 
-	variables := builtinVariables(full)
+func TestBuiltinJobsAreConsistent(t *testing.T) {
+	// Arrange
+	loaded := loadBuiltin(t)
+	variables := builtinVariables(loaded.Profiles["full"])
+
 	for _, id := range loaded.SortedJobIDs() {
 		job := loaded.Jobs[id]
-		if err := job.CheckVariables(variables); err != nil {
-			t.Errorf("%v", err)
-		}
-		if CategoryRank(job.Category) == len(categories) {
-			t.Errorf("job %s uses unknown category %q", id, job.Category)
-		}
-		if !strings.HasPrefix(id, job.Category+"/") {
-			t.Errorf("job %s lives outside the directory of its category %q", id, job.Category)
-		}
-		if _, err := job.Layout(variables); err != nil {
-			t.Errorf("job %s layout: %v", id, err)
-		}
+		t.Run(id, func(t *testing.T) {
+			// Act
+			variablesErr := job.CheckVariables(variables)
+			_, layoutErr := job.Layout(variables)
+
+			// Assert
+			require.NoError(t, variablesErr)
+			require.NoError(t, layoutErr)
+			assert.Less(t, CategoryRank(job.Category), len(categories), "known category")
+			assert.True(t, strings.HasPrefix(id, job.Category+"/"), "job lives in the directory of its category")
+		})
 	}
 }
 
 func TestBuiltinSweepsVaryTheirOption(t *testing.T) {
-	loaded, err := Load(suite.Files)
-	if err != nil {
-		t.Fatalf("Load(builtin) returned error: %v", err)
-	}
+	// Arrange
+	loaded := loadBuiltin(t)
 
 	for _, id := range loaded.SortedJobIDs() {
 		job := loaded.Jobs[id]
 		if job.Sweep == jobfile.NoSweep {
 			continue
 		}
-		for _, section := range job.Sections {
-			if section.IsGlobal() {
-				continue
-			}
-			if !sectionSets(section, string(job.Sweep)) {
-				t.Errorf("job %s section [%s] does not set the swept option %s", id, section.Name, job.Sweep)
-			}
-		}
-	}
-}
+		t.Run(id, func(t *testing.T) {
+			for _, section := range job.Sections {
+				if section.IsGlobal() {
+					continue
+				}
 
-func sectionSets(section jobfile.Section, key string) bool {
-	for _, option := range section.Options {
-		if option.Key == key {
-			return true
-		}
+				// Act
+				setsSweep := slices.ContainsFunc(section.Options, func(option jobfile.Option) bool {
+					return option.Key == string(job.Sweep)
+				})
+
+				// Assert
+				assert.True(t, setsSweep, "section [%s] sets %s", section.Name, job.Sweep)
+			}
+		})
 	}
-	return false
 }
 
 func TestLoadRejectsUnknownProfileJob(t *testing.T) {
-	fsys := fstest.MapFS{
-		"jobs/random/a.fio": {Data: []byte("# diskbench:title = A\n# diskbench:category = random\n# diskbench:metric = read.iops\n[a]\nrw=randread\n")},
-		"profiles/p.json": {Data: []byte(`{"description": "", "size": "1GiB", "ramp_time": "0s", "settle_time": "0s",
-			"runtime": {"burst": "1s", "point": "1s", "standard": "1s", "medium": "1s", "sustained": "1s"},
-			"jobs": ["random/a", "random/b"]}`)},
-	}
+	// Arrange
+	fsys := os.DirFS("testdata/unknown-job")
+
+	// Act
 	_, err := Load(fsys)
-	if err == nil || !strings.Contains(err.Error(), "unknown job random/b") {
-		t.Errorf("Load error = %v, want unknown job random/b", err)
-	}
+
+	// Assert
+	assert.ErrorContains(t, err, "unknown job random/b")
 }
 
 func TestLookupCategory(t *testing.T) {
-	if got := LookupCategory("random"); got.Title != "Random performance" {
-		t.Errorf("LookupCategory(random).Title = %q", got.Title)
-	}
-	if got := LookupCategory("custom"); got.Title != "custom" {
-		t.Errorf("LookupCategory(custom).Title = %q", got.Title)
-	}
-	if CategoryRank("peak") >= CategoryRank("custom") {
-		t.Error("known categories must sort before unknown ones")
-	}
+	// Act
+	known := LookupCategory("random")
+	unknown := LookupCategory("custom")
+
+	// Assert
+	assert.Equal(t, "Random performance", known.Title)
+	assert.Equal(t, "custom", unknown.Title)
+	assert.Less(t, CategoryRank("peak"), CategoryRank("custom"), "known categories sort first")
 }

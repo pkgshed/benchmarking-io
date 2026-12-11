@@ -1,0 +1,5 @@
+# diskbench:title = T
+# diskbench:category = c
+
+[job]
+rw=read

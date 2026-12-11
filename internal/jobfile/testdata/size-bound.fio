@@ -1,0 +1,6 @@
+# diskbench:title    = Fill
+# diskbench:category = prepare
+# diskbench:metric   = write.bandwidth
+
+[fill]
+rw=write

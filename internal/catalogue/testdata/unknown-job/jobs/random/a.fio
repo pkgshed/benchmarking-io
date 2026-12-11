@@ -1,0 +1,6 @@
+# diskbench:title = A
+# diskbench:category = random
+# diskbench:metric = read.iops
+
+[a]
+rw=randread

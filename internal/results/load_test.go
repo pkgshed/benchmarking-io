@@ -3,6 +3,9 @@ package results
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/pkgshed/benchmarking-io/internal/jobfile"
 	"github.com/pkgshed/benchmarking-io/internal/manifest"
 )
@@ -16,9 +19,7 @@ const fixtureRun = "testdata/run"
 func loadFixture(t *testing.T) Run {
 	t.Helper()
 	run, err := Load(fixtureRun)
-	if err != nil {
-		t.Fatalf("Load returned error: %v", err)
-	}
+	require.NoError(t, err)
 	return run
 }
 
@@ -29,118 +30,106 @@ func findTest(t *testing.T, run Run, id string) Test {
 			return test
 		}
 	}
-	t.Fatalf("test %s missing", id)
+	require.FailNow(t, "test missing", id)
 	return Test{}
 }
 
 func TestLoadFixture(t *testing.T) {
+	// Act
 	run := loadFixture(t)
 
-	if run.Manifest.Label != "Fixture disk" || len(run.Tests) != 6 {
-		t.Fatalf("label %q with %d tests", run.Manifest.Label, len(run.Tests))
-	}
+	// Assert
+	assert.Equal(t, "Fixture disk", run.Manifest.Label)
+	assert.Len(t, run.Tests, 6)
 
 	skipped := findTest(t, run, "trim/randtrim-1m")
-	if skipped.Status != manifest.JobSkipped || skipped.Reason != "needs a block device target" {
-		t.Errorf("trim test = %s, %q", skipped.Status, skipped.Reason)
-	}
+	assert.Equal(t, manifest.JobSkipped, skipped.Status)
+	assert.Equal(t, "needs a block device target", skipped.Reason)
 
 	for _, test := range run.Tests {
-		if test.Status == manifest.JobCompleted && len(test.Groups) == 0 {
-			t.Errorf("completed test %s has no groups (%s)", test.Job.ID, test.Reason)
+		if test.Status == manifest.JobCompleted {
+			assert.NotEmpty(t, test.Groups, "completed test %s has groups", test.Job.ID)
 		}
 	}
 }
 
 func TestLoadSingleGroup(t *testing.T) {
+	// Act
 	test := findTest(t, loadFixture(t), "random/randread-4k-qd32")
-	if len(test.Groups) != 1 {
-		t.Fatalf("groups = %d, want 1", len(test.Groups))
-	}
 
+	// Assert
+	require.Len(t, test.Groups, 1)
 	group := test.Groups[0]
-	want := Params{RW: "randread", BlockSize: "4k", IODepth: "32", NumJobs: "1", IOEngine: "libaio", Direct: "1"}
-	if group.Params != want {
-		t.Errorf("params = %+v, want %+v", group.Params, want)
-	}
+	assert.Equal(t, Params{RW: "randread", BlockSize: "4k", IODepth: "32", NumJobs: "1", IOEngine: "libaio", Direct: "1"}, group.Params)
 
 	read, found := group.FindDirection(jobfile.Read)
-	if !found || read.IOPS <= 0 || read.Latency.Samples == 0 {
-		t.Fatalf("read direction = %+v", read)
-	}
-	if p50, p99 := read.Latency.Percentile(50), read.Latency.Percentile(99); !(p50 > 0 && p99 >= p50) {
-		t.Errorf("percentiles p50 %v, p99 %v", p50, p99)
-	}
-	if read.Timeline == nil || len(read.Timeline.TimeS) == 0 {
-		t.Fatal("read direction has no timeline")
-	}
-	if len(read.Timeline.Latency) != len(TimelinePercentiles) {
-		t.Errorf("latency series = %d, want %d", len(read.Timeline.Latency), len(TimelinePercentiles))
-	}
-	if _, found := group.FindDirection(jobfile.Write); found {
-		t.Error("a read-only test must not report a write direction")
-	}
+	require.True(t, found)
+	assert.Positive(t, read.IOPS)
+	assert.Positive(t, read.Latency.Samples)
+	assert.Positive(t, read.Latency.Percentile(50))
+	assert.GreaterOrEqual(t, read.Latency.Percentile(99), read.Latency.Percentile(50))
+
+	require.NotNil(t, read.Timeline)
+	assert.NotEmpty(t, read.Timeline.TimeS)
+	assert.Len(t, read.Timeline.Latency, len(TimelinePercentiles))
+
+	_, hasWrites := group.FindDirection(jobfile.Write)
+	assert.False(t, hasWrites, "a read-only test reports no write direction")
 }
 
 func TestLoadSweep(t *testing.T) {
+	// Act
 	test := findTest(t, loadFixture(t), "scaling/qd-randread-4k")
-	want := []string{"1", "2", "4", "8", "16", "32", "64"}
-	if len(test.Groups) != len(want) {
-		t.Fatalf("groups = %d, want %d", len(test.Groups), len(want))
-	}
 
-	previousOffset := -1.0
-	for index, group := range test.Groups {
-		if group.SweepValue != want[index] {
-			t.Errorf("group %d sweep value = %q, want %q", index, group.SweepValue, want[index])
-		}
-		if group.OffsetS <= previousOffset {
-			t.Errorf("group %d starts at %v s, not after the previous group", index, group.OffsetS)
-		}
-		previousOffset = group.OffsetS
+	// Assert
+	var sweepValues []string
+	var offsets []float64
+	for _, group := range test.Groups {
+		sweepValues = append(sweepValues, group.SweepValue)
+		offsets = append(offsets, group.OffsetS)
 	}
-	if test.Groups[0].OffsetS != 0 {
-		t.Errorf("first group offset = %v, want 0", test.Groups[0].OffsetS)
-	}
+	assert.Equal(t, []string{"1", "2", "4", "8", "16", "32", "64"}, sweepValues)
+	assert.Zero(t, offsets[0], "the first group starts the timeline")
+	assert.IsIncreasing(t, offsets, "stonewalled groups start one after another")
 }
 
-func TestLoadConcurrentGroupsAndClones(t *testing.T) {
+func TestLoadConcurrentGroups(t *testing.T) {
+	// Act
 	test := findTest(t, loadFixture(t), "mixed/read-under-seq-write")
-	if len(test.Groups) != 2 || test.Groups[0].Name != "reader" || test.Groups[1].Name != "writer" {
-		t.Fatalf("groups = %+v", test.Groups)
-	}
 
-	// The writer starts with the reader, so both offsets are close to 0.
-	if offset := test.Groups[1].OffsetS; offset < 0 || offset > 0.5 {
-		t.Errorf("writer offset = %v s, want about 0", offset)
-	}
+	// Assert
+	require.Len(t, test.Groups, 2)
+	assert.Equal(t, "reader", test.Groups[0].Name)
+	assert.Equal(t, "writer", test.Groups[1].Name)
+	assert.InDelta(t, 0, test.Groups[1].OffsetS, 0.5, "the writer starts with the reader")
 
 	writer, found := test.Groups[1].FindDirection(jobfile.Write)
-	if !found || writer.Timeline == nil {
-		t.Fatalf("writer direction = %+v", writer)
-	}
+	require.True(t, found)
+	require.NotNil(t, writer.Timeline)
 	var logged float64
 	for _, value := range writer.Timeline.BandwidthBytes {
 		logged += value
 	}
-	if logged <= 0 {
-		t.Error("writer timeline holds no bandwidth")
-	}
+	assert.Positive(t, logged, "the logs of both writer clones are summed")
 }
 
 func TestLoadSyncLatency(t *testing.T) {
+	// Act
 	test := findTest(t, loadFixture(t), "durability/write-4k-fdatasync")
+
+	// Assert
+	require.NotEmpty(t, test.Groups)
 	sync, found := test.Groups[0].FindDirection(jobfile.Sync)
-	if !found || sync.Latency.Samples == 0 || sync.Timeline != nil {
-		t.Errorf("sync direction = %+v", sync)
-	}
-	if test.Groups[0].Params.Sync != "fdatasync every 1" {
-		t.Errorf("sync description = %q", test.Groups[0].Params.Sync)
-	}
+	require.True(t, found)
+	assert.Positive(t, sync.Latency.Samples)
+	assert.Nil(t, sync.Timeline, "fio logs no sync timeline")
+	assert.Equal(t, "fdatasync every 1", test.Groups[0].Params.Sync)
 }
 
 func TestLoadRejectsMissingRun(t *testing.T) {
-	if _, err := Load("testdata/missing"); err == nil {
-		t.Error("Load of a missing directory succeeded")
-	}
+	// Act
+	_, err := Load("testdata/missing")
+
+	// Assert
+	assert.Error(t, err)
 }

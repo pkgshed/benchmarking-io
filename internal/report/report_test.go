@@ -1,7 +1,6 @@
 package report
 
 import (
-	"encoding/csv"
 	"encoding/json"
 	"math"
 	"os"
@@ -10,148 +9,161 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gotest.tools/v3/golden"
+
 	"github.com/pkgshed/benchmarking-io/internal/results"
 )
 
+// The tests build reports from the recorded run in the results package.
+const fixtureRun = "../results/testdata/run"
+
+var generatedAt = time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
+
+// loadRuns loads the fixture count times. Copies after the first get
+// their own label, as a comparison of different runs would.
 func loadRuns(t *testing.T, count int) []results.Run {
 	t.Helper()
-	run, err := results.Load("../results/testdata/run")
-	if err != nil {
-		t.Fatalf("load fixture run: %v", err)
-	}
 	runs := make([]results.Run, count)
 	for index := range runs {
+		run, err := results.Load(fixtureRun)
+		require.NoError(t, err)
+		if index > 0 {
+			run.Manifest.Label += " copy"
+		}
 		runs[index] = run
 	}
 	return runs
 }
 
-var generatedAt = time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
-
 func TestNewModelForOneRun(t *testing.T) {
-	model := NewModel(loadRuns(t, 1), 0, "diskbench test", generatedAt)
+	// Arrange
+	runs := loadRuns(t, 1)
 
-	if model.Title != "Disk benchmark: Fixture disk" {
-		t.Errorf("title = %q", model.Title)
-	}
-	if len(model.Tests) != 5 {
-		t.Errorf("tests = %d, want 5 without the skipped job", len(model.Tests))
-	}
-	if got := model.Runs[0].Skipped; len(got) != 1 || got[0].ID != "trim/randtrim-1m" {
-		t.Errorf("skipped = %+v", got)
-	}
+	// Act
+	model := NewModel(runs, 0, "diskbench test", generatedAt)
+
+	// Assert
+	assert.Equal(t, "Disk benchmark: Fixture disk", model.Title)
+	assert.Equal(t, "2026-12-11T12:00:00Z", model.GeneratedAt)
+	assert.Len(t, model.Tests, 5, "the skipped job has no test")
+	assert.Equal(t, []SkippedModel{{ID: "trim/randtrim-1m", Reason: "needs a block device target"}}, model.Runs[0].Skipped)
 
 	var order []string
 	for _, category := range model.Categories {
 		order = append(order, category.ID)
 	}
-	if got := strings.Join(order, ","); got != "random,mixed,scaling,cache,durability" {
-		t.Errorf("category order = %s, want report order", got)
-	}
+	assert.Equal(t, []string{"random", "mixed", "scaling", "cache", "durability"}, order, "report order")
 
 	for _, test := range model.Tests {
-		if test.Title == "" || test.Results[0] == nil {
-			t.Errorf("test %s lacks its title or result", test.ID)
-		}
+		assert.NotEmpty(t, test.Title, test.ID)
+		assert.NotNil(t, test.Results[0], test.ID)
 	}
 }
 
 func TestNewModelComparesRuns(t *testing.T) {
-	model := NewModel(loadRuns(t, 2), 1, "diskbench test", generatedAt)
-	if model.Comparison.Baseline != 1 || len(model.Comparison.Scores) != 2 {
-		t.Fatalf("comparison = %+v", model.Comparison)
-	}
+	// Arrange
+	runs := loadRuns(t, 2)
+
+	// Act
+	model := NewModel(runs, 1, "diskbench test", generatedAt)
+
+	// Assert
+	assert.Equal(t, "Disk benchmark comparison", model.Title)
+	assert.Equal(t, 1, model.Comparison.Baseline)
+	assert.Len(t, model.Comparison.Scores, 2)
 	for _, entry := range model.Comparison.Entries {
 		for _, ratio := range entry.Ratios {
-			if ratio == nil || *ratio != 1 {
-				t.Errorf("identical runs must compare as 1, entry %s has %v", entry.TestID, ratio)
-			}
+			require.NotNil(t, ratio, entry.TestID)
+			assert.InDelta(t, 1, float64(*ratio), 0, "identical runs compare as 1 in %s", entry.TestID)
 		}
 	}
 }
 
-func TestWrite(t *testing.T) {
+func TestWriteCSVFiles(t *testing.T) {
+	// Arrange
 	directory := t.TempDir()
 	model := NewModel(loadRuns(t, 2), 0, "diskbench test", generatedAt)
-	if err := Write(directory, model); err != nil {
-		t.Fatalf("Write returned error: %v", err)
-	}
 
+	// Act
+	err := Write(directory, model)
+
+	// Assert
+	require.NoError(t, err)
+	for _, name := range []string{summaryFile, percentilesFile, timeseriesFile, deviceFile, comparisonFile, scoresFile} {
+		t.Run(name, func(t *testing.T) {
+			content, err := os.ReadFile(filepath.Join(directory, name))
+			require.NoError(t, err)
+			golden.AssertBytes(t, content, name+".golden")
+		})
+	}
+}
+
+func TestWritePage(t *testing.T) {
+	// Arrange
+	directory := t.TempDir()
+	model := NewModel(loadRuns(t, 2), 0, "diskbench test", generatedAt)
+
+	// Act
+	err := Write(directory, model)
+
+	// Assert
+	require.NoError(t, err)
 	page, err := os.ReadFile(filepath.Join(directory, htmlFile))
-	if err != nil {
-		t.Fatal(err)
-	}
-	html := string(page)
-	for _, fragment := range []string{"<title>Disk benchmark comparison</title>", `id="report-data"`, "echarts", `"Fixture disk"`} {
-		if !strings.Contains(html, fragment) {
-			t.Errorf("index.html lacks %q", fragment)
-		}
-	}
+	require.NoError(t, err)
+	assert.Contains(t, string(page), "<title>Disk benchmark comparison</title>")
+	assert.Contains(t, string(page), `<script type="application/json" id="report-data">`)
+	assert.Contains(t, string(page), `"label":"Fixture disk copy"`)
 
 	data, err := os.ReadFile(filepath.Join(directory, jsonFile))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var decoded map[string]any
-	if err := json.Unmarshal(data, &decoded); err != nil {
-		t.Errorf("report.json is not valid JSON: %v", err)
-	}
-
-	for _, name := range []string{summaryFile, percentilesFile, timeseriesFile, deviceFile, comparisonFile, scoresFile} {
-		file, err := os.Open(filepath.Join(directory, name))
-		if err != nil {
-			t.Errorf("open %s: %v", name, err)
-			continue
-		}
-		rows, err := csv.NewReader(file).ReadAll()
-		file.Close()
-		if err != nil {
-			t.Errorf("%s is not valid CSV: %v", name, err)
-			continue
-		}
-		if len(rows) == 0 {
-			t.Errorf("%s has no header", name)
-		}
-	}
+	require.NoError(t, err)
+	var decoded Model
+	require.NoError(t, json.Unmarshal(data, &decoded))
+	assert.Equal(t, model.Title, decoded.Title)
 }
 
-func TestSummaryColumns(t *testing.T) {
-	model := NewModel(loadRuns(t, 1), 0, "diskbench test", generatedAt)
-	rows := summaryRows(model)
+func TestWritePageEscapesTitle(t *testing.T) {
+	// Arrange
+	directory := t.TempDir()
+	runs := loadRuns(t, 1)
+	runs[0].Manifest.Label = "</title><script>alert(1)</script>"
+	model := NewModel(runs, 0, "diskbench test", generatedAt)
 
-	header := strings.Join(rows[0], ",")
-	for _, column := range []string{"iops", "bandwidth_mb_s", "latency_p99_us", "latency_p99_9_us"} {
-		if !strings.Contains(header, column) {
-			t.Errorf("summary header lacks %s: %s", column, header)
-		}
-	}
-	// One row per group and direction: 1 random read, reader and writer,
-	// 7 sweep points, 2 cache groups, and a write plus sync row.
-	if got := len(rows) - 1; got != 1+2+7+2+2 {
-		t.Errorf("summary rows = %d, want 14", got)
-	}
+	// Act
+	err := Write(directory, model)
+
+	// Assert
+	require.NoError(t, err)
+	page, err := os.ReadFile(filepath.Join(directory, htmlFile))
+	require.NoError(t, err)
+	assert.NotContains(t, string(page), "<script>alert(1)</script>")
+	assert.Contains(t, string(page), "&lt;/title&gt;&lt;script&gt;")
 }
 
-// The assets are inlined into <script> and <style> elements, so none of
+// The assets are inlined into script and style elements, so none of
 // them may contain a closing script tag.
 func TestAssetsCannotCloseTheirElement(t *testing.T) {
 	for _, name := range []string{"assets/report.js", "assets/report.css", "assets/echarts/echarts.min.js"} {
-		data, err := assets.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if strings.Contains(strings.ToLower(string(data)), "</script") {
-			t.Errorf("%s contains </script", name)
-		}
+		t.Run(name, func(t *testing.T) {
+			// Act
+			data, err := assets.ReadFile(name)
+
+			// Assert
+			require.NoError(t, err)
+			assert.NotContains(t, strings.ToLower(string(data)), "</script")
+		})
 	}
 }
 
 func TestNumberEncodesNaNAsNull(t *testing.T) {
-	data, err := json.Marshal([]Number{1.5, Number(math.NaN()), 2})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(data) != "[1.5,null,2]" {
-		t.Errorf("encoded %s", data)
-	}
+	// Arrange
+	numbers := []Number{1.5, Number(math.NaN()), Number(math.Inf(1)), 2}
+
+	// Act
+	data, err := json.Marshal(numbers)
+
+	// Assert
+	require.NoError(t, err)
+	assert.JSONEq(t, "[1.5,null,null,2]", string(data))
 }

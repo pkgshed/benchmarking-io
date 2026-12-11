@@ -3,6 +3,9 @@ package units
 import (
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestParseBytes(t *testing.T) {
@@ -20,23 +23,39 @@ func TestParseBytes(t *testing.T) {
 		{"1kB", 1000},
 	}
 	for _, test := range tests {
-		got, err := ParseBytes(test.input)
-		if err != nil {
-			t.Errorf("ParseBytes(%q) returned error: %v", test.input, err)
-			continue
-		}
-		if got != test.want {
-			t.Errorf("ParseBytes(%q) = %d, want %d", test.input, got, test.want)
-		}
+		t.Run(test.input, func(t *testing.T) {
+			// Act
+			got, err := ParseBytes(test.input)
+
+			// Assert
+			require.NoError(t, err)
+			assert.Equal(t, test.want, got)
+		})
 	}
 }
 
 func TestParseBytesRejectsInvalidInput(t *testing.T) {
 	for _, input := range []string{"", "GiB", "16XB", "-1G", "0", "1.2.3G"} {
-		if got, err := ParseBytes(input); err == nil {
-			t.Errorf("ParseBytes(%q) = %d, want an error", input, got)
-		}
+		t.Run(input, func(t *testing.T) {
+			// Act
+			_, err := ParseBytes(input)
+
+			// Assert
+			assert.Error(t, err)
+		})
 	}
+}
+
+func TestBytesUnmarshalText(t *testing.T) {
+	// Arrange
+	var size Bytes
+
+	// Act
+	err := size.UnmarshalText([]byte("32GiB"))
+
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, Bytes(32<<30), size)
 }
 
 func TestBytesString(t *testing.T) {
@@ -48,33 +67,41 @@ func TestBytesString(t *testing.T) {
 		1e12:      "931.32 GiB",
 	}
 	for input, want := range tests {
-		if got := input.String(); got != want {
-			t.Errorf("Bytes(%d).String() = %q, want %q", int64(input), got, want)
-		}
+		t.Run(want, func(t *testing.T) {
+			// Act
+			got := input.String()
+
+			// Assert
+			assert.Equal(t, want, got)
+		})
 	}
 }
 
 func TestFormatters(t *testing.T) {
 	tests := []struct {
-		name string
-		got  string
-		want string
+		name   string
+		format func() string
+		want   string
 	}{
-		{"bandwidth MB/s", FormatBandwidth(512.4e6), "512 MB/s"},
-		{"bandwidth GB/s", FormatBandwidth(3_512e6), "3.51 GB/s"},
-		{"iops plain", FormatIOPS(812), "812 IOPS"},
-		{"iops kilo", FormatIOPS(245_320), "245.3k IOPS"},
-		{"iops mega", FormatIOPS(1_250_000), "1.25M IOPS"},
-		{"latency ns", FormatLatency(850), "850 ns"},
-		{"latency us", FormatLatency(85_230), "85.2 µs"},
-		{"latency ms", FormatLatency(1_234_000), "1.23 ms"},
-		{"duration seconds", FormatDuration(45 * time.Second), "45s"},
-		{"duration minutes", FormatDuration(5*time.Minute + 3*time.Second), "5m03s"},
-		{"duration hours", FormatDuration(65 * time.Minute), "1h05m"},
+		{"bandwidth MB/s", func() string { return FormatBandwidth(512.4e6) }, "512 MB/s"},
+		{"bandwidth GB/s", func() string { return FormatBandwidth(3_512e6) }, "3.51 GB/s"},
+		{"iops plain", func() string { return FormatIOPS(812) }, "812 IOPS"},
+		{"iops kilo", func() string { return FormatIOPS(245_320) }, "245.3k IOPS"},
+		{"iops mega", func() string { return FormatIOPS(1_250_000) }, "1.25M IOPS"},
+		{"latency ns", func() string { return FormatLatency(850) }, "850 ns"},
+		{"latency us", func() string { return FormatLatency(85_230) }, "85.2 µs"},
+		{"latency ms", func() string { return FormatLatency(1_234_000) }, "1.23 ms"},
+		{"duration seconds", func() string { return FormatDuration(45 * time.Second) }, "45s"},
+		{"duration minutes", func() string { return FormatDuration(5*time.Minute + 3*time.Second) }, "5m03s"},
+		{"duration hours", func() string { return FormatDuration(65 * time.Minute) }, "1h05m"},
 	}
 	for _, test := range tests {
-		if test.got != test.want {
-			t.Errorf("%s: got %q, want %q", test.name, test.got, test.want)
-		}
+		t.Run(test.name, func(t *testing.T) {
+			// Act
+			got := test.format()
+
+			// Assert
+			assert.Equal(t, test.want, got)
+		})
 	}
 }

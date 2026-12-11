@@ -1,0 +1,8 @@
+{
+  "description": "Names a job that does not exist.",
+  "size": "1GiB",
+  "ramp_time": "0s",
+  "settle_time": "0s",
+  "runtime": {"burst": "1s", "point": "1s", "standard": "1s", "medium": "1s", "sustained": "1s"},
+  "jobs": ["random/a", "random/b"]
+}

@@ -4,6 +4,9 @@ import (
 	"math"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/pkgshed/benchmarking-io/internal/jobfile"
 )
 
@@ -24,66 +27,77 @@ func stepTimeline(seconds, fastSeconds int, fast, slow float64) *Timeline {
 }
 
 func TestAnalyseFindsCacheCliff(t *testing.T) {
+	// Arrange
 	timeline := stepTimeline(120, 40, 3e9, 1e9)
 
+	// Act
 	analysis := analyse(timeline, jobfile.Bandwidth)
-	if analysis == nil {
-		t.Fatal("analyse returned nil for 120 samples")
-	}
-	if analysis.InitialMedian != 3e9 || analysis.SteadyMedian != 1e9 {
-		t.Errorf("initial and steady = %v, %v; want 3e9, 1e9", analysis.InitialMedian, analysis.SteadyMedian)
-	}
-	if analysis.Cliff == nil {
-		t.Fatal("no cliff found")
-	}
-	if analysis.Cliff.TimeS != 41 {
-		t.Errorf("cliff at %v s, want 41 s", analysis.Cliff.TimeS)
-	}
-	if want := 40 * 3e9; analysis.Cliff.BytesBefore != want {
-		t.Errorf("bytes before cliff = %v, want %v", analysis.Cliff.BytesBefore, want)
-	}
-	if analysis.Consistency != 1 {
-		t.Errorf("consistency of a flat steady state = %v, want 1", analysis.Consistency)
-	}
+
+	// Assert
+	require.NotNil(t, analysis)
+	assert.InDelta(t, 3e9, analysis.InitialMedian, 0)
+	assert.InDelta(t, 1e9, analysis.SteadyMedian, 0)
+	assert.InDelta(t, 1, analysis.Consistency, 0, "a flat steady state is fully consistent")
+	require.NotNil(t, analysis.Cliff)
+	assert.InDelta(t, 41, analysis.Cliff.TimeS, 0)
+	assert.InDelta(t, 40*3e9, analysis.Cliff.BytesBefore, 0)
 }
 
-func TestAnalyseIgnoresSingleDips(t *testing.T) {
+func TestAnalyseIgnoresShortDips(t *testing.T) {
+	// Arrange
 	timeline := stepTimeline(60, 0, 0, 2e9)
-	// A one-second stall early on and a short dip later must not count
-	// as a cliff: the steady state matches the start.
 	timeline.BandwidthBytes[3] = 1e8
 	timeline.BandwidthBytes[30] = 5e8
 	timeline.BandwidthBytes[31] = 5e8
 
+	// Act
 	analysis := analyse(timeline, jobfile.Bandwidth)
-	if analysis == nil || analysis.Cliff != nil {
-		t.Errorf("analysis = %+v, want no cliff", analysis)
-	}
+
+	// Assert
+	require.NotNil(t, analysis)
+	assert.Nil(t, analysis.Cliff, "a one-second stall and a short dip are no lasting drop")
 }
 
-func TestAnalyseUsesIOPSForIOPSMetrics(t *testing.T) {
+func TestAnalyseUsesIOPSForOtherMetrics(t *testing.T) {
+	// Arrange
 	timeline := stepTimeline(40, 40, 2e9, 2e9)
+
+	// Act
 	analysis := analyse(timeline, jobfile.Latency)
-	if analysis == nil || analysis.Measure != jobfile.IOPS || analysis.SteadyMedian != 2000 {
-		t.Errorf("analysis = %+v, want the IOPS series", analysis)
-	}
+
+	// Assert
+	require.NotNil(t, analysis)
+	assert.Equal(t, jobfile.IOPS, analysis.Measure)
+	assert.InDelta(t, 2000, analysis.SteadyMedian, 0)
 }
 
 func TestAnalyseSkipsShortTimelines(t *testing.T) {
-	if analysis := analyse(stepTimeline(29, 5, 2, 1), jobfile.Bandwidth); analysis != nil {
-		t.Errorf("analysis of 29 samples = %+v, want nil", analysis)
-	}
+	// Arrange
+	timeline := stepTimeline(minimumAnalysisSamples-1, 5, 2, 1)
+
+	// Act
+	analysis := analyse(timeline, jobfile.Bandwidth)
+
+	// Assert
+	assert.Nil(t, analysis)
 }
 
 func TestPercentile(t *testing.T) {
 	values := []float64{5, 1, 4, 2, 3}
 	tests := map[float64]float64{1: 1, 50: 3, 99: 5, 100: 5}
 	for percent, want := range tests {
-		if got := percentile(values, percent); got != want {
-			t.Errorf("percentile(%v) = %v, want %v", percent, got, want)
-		}
+		// Act
+		got := percentile(values, percent)
+
+		// Assert
+		assert.InDelta(t, want, got, 0, "p%v", percent)
 	}
-	if !math.IsNaN(percentile(nil, 50)) {
-		t.Error("percentile of no values must be NaN")
-	}
+}
+
+func TestPercentileOfNothingIsNaN(t *testing.T) {
+	// Act
+	got := percentile(nil, 50)
+
+	// Assert
+	assert.True(t, math.IsNaN(got))
 }

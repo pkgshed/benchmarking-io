@@ -45,14 +45,19 @@ type environment struct {
 const description = "diskbench evaluates storage with fio: throughput, IOPS, latency " +
 	"percentiles, scaling, sustained behaviour and mixed workloads."
 
-func main() {
-	var cli CLI
-	parser := kong.Parse(&cli,
+// parserOptions configure kong for main and the tests alike.
+func parserOptions() []kong.Option {
+	return []kong.Option{
 		kong.Name("diskbench"),
 		kong.Description(description),
 		kong.UsageOnError(),
 		kong.Vars{"version": toolVersion()},
-	)
+	}
+}
+
+func main() {
+	var cli CLI
+	command := kong.Parse(&cli, parserOptions()...)
 
 	// The first Ctrl-C stops the current fio job cleanly. Once it has
 	// arrived, the default handling returns, so a second one ends
@@ -64,9 +69,8 @@ func main() {
 		stop()
 	}()
 
-	env := newEnvironment(cli.LogLevel)
-	parser.BindTo(ctx, (*context.Context)(nil))
-	parser.FatalIfErrorf(parser.Run(env))
+	command.BindTo(ctx, (*context.Context)(nil))
+	command.FatalIfErrorf(command.Run(newEnvironment(cli.LogLevel)))
 }
 
 func newEnvironment(level slog.Level) *environment {
