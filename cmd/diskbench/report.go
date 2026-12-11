@@ -2,54 +2,53 @@ package main
 
 import (
 	"errors"
-	"flag"
 	"fmt"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/pkgshed/benchmarking-io/internal/manifest"
 	"github.com/pkgshed/benchmarking-io/internal/report"
+	"github.com/pkgshed/benchmarking-io/internal/results"
 )
 
-func runReport(arguments []string) error {
-	flags := flag.NewFlagSet("report", flag.ContinueOnError)
-	output := flags.String("output", "", "report directory (default: RUN_DIR/report for a single run; required for several)")
-	baseline := flags.String("baseline", "1", "run the others are compared with: its position in the argument list, counted from 1, or its label")
-	flags.Usage = func() {
-		fmt.Fprintf(flags.Output(), "Usage: diskbench report [--output DIR] [--baseline N|LABEL] RUN_DIR...\n\n")
-		fmt.Fprintf(flags.Output(), "Builds index.html, report.json and CSV files from one run, or a\n")
-		fmt.Fprintf(flags.Output(), "comparison of up to %d runs.\n\n", report.MaxRuns)
-		flags.PrintDefaults()
-	}
-	if err := flags.Parse(arguments); err != nil {
-		return err
-	}
+// reportPage is the HTML file inside a report directory.
+const reportPage = "index.html"
 
-	runDirs := flags.Args()
+// ReportCmd builds a report from finished runs.
+type ReportCmd struct {
+	Output   string   `type:"path" placeholder:"DIR" help:"Report directory; RUN-DIR/report for a single run. Required for several runs."`
+	Baseline string   `default:"1" placeholder:"N|LABEL" help:"Run the others are compared with: its position among the run directories, counted from 1, or its label."`
+	RunDirs  []string `arg:"" name:"run-dir" type:"existingdir" help:"Run directories to report on, at most eight."`
+}
+
+// Validate checks the run count. kong calls it after parsing.
+func (c *ReportCmd) Validate() error {
 	switch {
-	case len(runDirs) == 0:
-		flags.Usage()
-		return errors.New("want at least one run directory")
-	case len(runDirs) > report.MaxRuns:
+	case len(c.RunDirs) > report.MaxRuns:
 		return fmt.Errorf("compare at most %d runs, so every run keeps a distinguishable colour", report.MaxRuns)
-	case len(runDirs) > 1 && *output == "":
+	case len(c.RunDirs) > 1 && c.Output == "":
 		return errors.New("--output is required when comparing several runs")
 	}
+	return nil
+}
 
-	baselineIndex, err := resolveBaseline(*baseline, runDirs)
+// Run writes the report and prints the path of its page.
+func (c *ReportCmd) Run(env *environment) error {
+	baseline, err := resolveBaseline(c.Baseline, c.RunDirs)
 	if err != nil {
 		return err
 	}
 
-	outputDir := *output
+	outputDir := c.Output
 	if outputDir == "" {
-		outputDir = filepath.Join(runDirs[0], manifest.ReportDir)
+		outputDir = filepath.Join(c.RunDirs[0], manifest.ReportDir)
 	}
-	if err := writeReport(runDirs, baselineIndex, outputDir); err != nil {
+	if err := writeReport(c.RunDirs, baseline, outputDir, env.tool); err != nil {
 		return err
 	}
-	fmt.Println(filepath.Join(outputDir, "index.html"))
-	return nil
+	_, err = fmt.Fprintln(env.stdout, filepath.Join(outputDir, reportPage))
+	return err
 }
 
 // resolveBaseline accepts a position counted from 1 or a run label.
@@ -71,4 +70,17 @@ func resolveBaseline(text string, runDirs []string) (int, error) {
 		}
 	}
 	return 0, fmt.Errorf("--baseline %q: no run has this label", text)
+}
+
+func writeReport(runDirs []string, baseline int, outputDir, tool string) error {
+	var runs []results.Run
+	for _, runDir := range runDirs {
+		run, err := results.Load(runDir)
+		if err != nil {
+			return err
+		}
+		runs = append(runs, run)
+	}
+	model := report.NewModel(runs, baseline, tool, time.Now())
+	return report.Write(outputDir, model)
 }

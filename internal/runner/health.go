@@ -3,6 +3,7 @@ package runner
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"time"
@@ -20,16 +21,17 @@ const smartctlTimeout = 60 * time.Second
 type healthRecorder struct {
 	smartctlPath string
 	runDir       string
+	logger       *slog.Logger
 }
 
-// before snapshots every disk and returns the health records, plus a
+// before snapshots every disk and returns the health records, or a
 // note when snapshots are not possible at all.
-func (h healthRecorder) before(ctx context.Context, inspected target.Target, notes []string) ([]manifest.Health, []string) {
+func (h healthRecorder) before(ctx context.Context, inspected target.Target) ([]manifest.Health, []string) {
 	switch {
 	case h.smartctlPath == "":
-		return nil, append(notes, "smartctl was not found, so drive health was not recorded.")
+		return nil, []string{"smartctl was not found or is disabled, so drive health was not recorded."}
 	case inspected.Device == nil:
-		return nil, append(notes, "No local block device backs the target, so drive health was not recorded.")
+		return nil, []string{"No local block device backs the target, so drive health was not recorded."}
 	}
 
 	var records []manifest.Health
@@ -38,7 +40,7 @@ func (h healthRecorder) before(ctx context.Context, inspected target.Target, not
 		record.Before, record.Error = h.capture(ctx, disk.Name, "before")
 		records = append(records, record)
 	}
-	return records, notes
+	return records, nil
 }
 
 // after snapshots the disks whose before snapshot succeeded.
@@ -61,6 +63,7 @@ func (h healthRecorder) capture(ctx context.Context, disk, moment string) (strin
 
 	output, err := smart.Capture(ctx, h.smartctlPath, disk)
 	if err != nil {
+		h.logger.Warn("drive health snapshot failed", "disk", disk, "moment", moment, "error", err)
 		return "", err.Error()
 	}
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -66,22 +67,26 @@ func prepareJobDir(jobDir string, planned PlannedJob, options Options) error {
 	}
 
 	command := strings.Join(sortedVariables(options.Plan.Variables), " \\\n") + " \\\n" +
-		options.FioPath + " " + strings.Join(fioArguments(jobDir, options.Interactive), " \\\n    ") + "\n"
+		options.FioPath + " " + strings.Join(fioArguments(jobDir, etaMode(options)), " \\\n    ") + "\n"
 	if err := os.WriteFile(filepath.Join(jobDir, manifest.CommandFile), []byte(command), 0o644); err != nil {
 		return fmt.Errorf("write command file: %w", err)
 	}
 	return nil
 }
 
+// etaMode makes fio draw its live status line only when there is a
+// terminal to draw it on.
+func etaMode(options Options) string {
+	if options.Status == nil {
+		return "never"
+	}
+	return "always"
+}
+
 // fioArguments are the reporting options diskbench owns. fio applies
 // options given before a job file as defaults for every job in it.
-func fioArguments(jobDir string, interactive bool) []string {
+func fioArguments(jobDir, eta string) []string {
 	logPrefix := filepath.Join(jobDir, manifest.LogsDir, manifest.LogPrefix)
-	eta := "never"
-	if interactive {
-		eta = "always"
-	}
-
 	return []string{
 		"--output-format=json+",
 		"--output=" + filepath.Join(jobDir, manifest.OutputFile),
@@ -107,12 +112,12 @@ func runFio(ctx context.Context, options Options, jobDir string) error {
 	defer stderrFile.Close()
 
 	var stderrTail tailBuffer
-	command := exec.CommandContext(ctx, options.FioPath, fioArguments(jobDir, options.Interactive)...)
+	command := exec.CommandContext(ctx, options.FioPath, fioArguments(jobDir, etaMode(options))...)
 	command.Env = append(os.Environ(), sortedVariables(options.Plan.Variables)...)
 	command.Stderr = io.MultiWriter(stderrFile, &stderrTail)
 	command.Stdout = io.Discard
-	if options.Interactive {
-		command.Stdout = options.Progress
+	if options.Status != nil {
+		command.Stdout = options.Status
 	}
 	// A separate process group keeps the terminal's Ctrl-C away from fio,
 	// so diskbench decides how fio stops. Pdeathsig stops fio as well if
@@ -128,9 +133,10 @@ func runFio(ctx context.Context, options Options, jobDir string) error {
 	runErr := command.Run()
 	monitorErr := stopMonitor()
 
-	if options.Interactive {
-		// Clear fio's status line.
-		fmt.Fprint(options.Progress, "\r\033[K")
+	if options.Status != nil {
+		// Clear fio's status line before the next log line. A terminal
+		// that cannot take the escape sequence loses nothing.
+		_, _ = io.WriteString(options.Status, "\r\033[K")
 	}
 	if runErr != nil && ctx.Err() == nil {
 		return fmt.Errorf("fio: %w: %s", runErr, stderrTail.lastLine())
@@ -186,11 +192,7 @@ func monitorConfig(options Options) monitor.Config {
 // checkFioOutput fails when fio reported an error for any group, which
 // it can do while still exiting with status zero.
 func checkFioOutput(jobDir string) error {
-	data, err := os.ReadFile(filepath.Join(jobDir, manifest.OutputFile))
-	if err != nil {
-		return fmt.Errorf("read fio output: %w", err)
-	}
-	output, err := fio.ParseOutput(data)
+	output, err := readFioOutput(jobDir)
 	if err != nil {
 		return err
 	}
@@ -203,30 +205,40 @@ func checkFioOutput(jobDir string) error {
 	return nil
 }
 
-// describeOutcome summarizes a finished job in one line: throughput and
-// p99 latency per group and direction, or why it did not complete.
-func describeOutcome(record manifest.Job, runDir string) string {
-	if record.Status != manifest.JobCompleted {
-		return fmt.Sprintf("%s: %s", record.Status, record.Reason)
-	}
-
-	data, err := os.ReadFile(filepath.Join(runDir, filepath.FromSlash(record.Dir), manifest.OutputFile))
+func readFioOutput(jobDir string) (fio.Output, error) {
+	data, err := os.ReadFile(filepath.Join(jobDir, manifest.OutputFile))
 	if err != nil {
-		return "completed"
+		return fio.Output{}, fmt.Errorf("read fio output: %w", err)
 	}
-	output, err := fio.ParseOutput(data)
-	if err != nil {
-		return "completed"
-	}
-
-	var parts []string
-	for _, job := range output.Jobs {
-		parts = append(parts, describeGroup(job))
-	}
-	return strings.Join(parts, " | ")
+	return fio.ParseOutput(data)
 }
 
-func describeGroup(job fio.JobResult) string {
+// logOutcome logs how a job ended: throughput and p99 latency per group
+// and direction, or why it did not complete.
+func logOutcome(logger *slog.Logger, record manifest.Job, runDir string) {
+	switch record.Status {
+	case manifest.JobFailed:
+		logger.Error("job failed", "job", record.ID, "reason", record.Reason)
+		return
+	case manifest.JobInterrupted:
+		logger.Warn("job interrupted", "job", record.ID)
+		return
+	}
+
+	output, err := readFioOutput(filepath.Join(runDir, filepath.FromSlash(record.Dir)))
+	if err != nil {
+		logger.Warn("job finished without readable results", "job", record.ID, "error", err)
+		return
+	}
+	for _, job := range output.Jobs {
+		logger.Info("group finished", groupSummary(record.ID, job)...)
+	}
+}
+
+// groupSummary lists a group's directions as log key-value pairs, for
+// example read="286k IOPS, 1.17 GB/s, p99 1.24 µs".
+func groupSummary(jobID string, job fio.JobResult) []any {
+	summary := []any{"job", jobID, "group", job.Name}
 	directions := []struct {
 		name   string
 		result fio.DirectionResult
@@ -235,25 +247,20 @@ func describeGroup(job fio.JobResult) string {
 		{"write", job.Write},
 		{"trim", job.Trim},
 	}
-
-	var parts []string
 	for _, direction := range directions {
 		if direction.result.TotalIOs == 0 {
 			continue
 		}
-		part := fmt.Sprintf("%s %s %s", direction.name,
-			units.FormatIOPS(direction.result.IOPS), units.FormatBandwidth(direction.result.Bandwidth))
+		text := units.FormatIOPS(direction.result.IOPS) + ", " + units.FormatBandwidth(direction.result.Bandwidth)
 		if histogram, err := direction.result.CompletionLatency.Histogram(); err == nil {
-			part += " p99 " + units.FormatLatency(histogram.Percentile(99))
+			text += ", p99 " + units.FormatLatency(histogram.Percentile(99))
 		}
-		parts = append(parts, part)
+		summary = append(summary, direction.name, text)
 	}
-	if job.Sync.Latency.Samples > 0 {
-		if histogram, err := job.Sync.Latency.Histogram(); err == nil {
-			parts = append(parts, "sync p99 "+units.FormatLatency(histogram.Percentile(99)))
-		}
+	if histogram, err := job.Sync.Latency.Histogram(); err == nil && job.Sync.Latency.Samples > 0 {
+		summary = append(summary, "sync", "p99 "+units.FormatLatency(histogram.Percentile(99)))
 	}
-	return job.Name + ": " + strings.Join(parts, ", ")
+	return summary
 }
 
 // tailBuffer keeps the end of fio's error output for error messages.

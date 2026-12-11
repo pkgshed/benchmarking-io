@@ -67,6 +67,17 @@ func ParseBytes(text string) (Bytes, error) {
 	return Bytes(math.Round(size)), nil
 }
 
+// UnmarshalText implements encoding.TextUnmarshaler with ParseBytes, so
+// sizes parse from command-line flags.
+func (b *Bytes) UnmarshalText(text []byte) error {
+	parsed, err := ParseBytes(string(text))
+	if err != nil {
+		return err
+	}
+	*b = parsed
+	return nil
+}
+
 // String formats the size with the largest binary unit that keeps the
 // value at or above one, for example "16 GiB" or "1.5 MiB".
 func (b Bytes) String() string {

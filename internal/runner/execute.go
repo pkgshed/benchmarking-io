@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"maps"
 	"os"
 	"path/filepath"
@@ -16,7 +17,6 @@ import (
 	"github.com/pkgshed/benchmarking-io/internal/manifest"
 	"github.com/pkgshed/benchmarking-io/internal/sysinfo"
 	"github.com/pkgshed/benchmarking-io/internal/target"
-	"github.com/pkgshed/benchmarking-io/internal/units"
 )
 
 // Options configure a run.
@@ -30,10 +30,12 @@ type Options struct {
 	// KeepData leaves the data file of a filesystem target in place.
 	KeepData bool
 	// Tool names the program and version for the manifest.
-	Tool     string
-	Progress io.Writer
-	// Interactive lets fio draw its live status line on Progress.
-	Interactive bool
+	Tool string
+	// Logger receives progress and outcome of every job.
+	Logger *slog.Logger
+	// Status receives fio's live status line. Pass a terminal, or nil
+	// to keep fio quiet.
+	Status io.Writer
 }
 
 // Execute runs the plan and returns the run directory. Failed jobs are
@@ -47,18 +49,22 @@ func Execute(ctx context.Context, options Options) (string, error) {
 		return "", err
 	}
 
+	logger := options.Logger
 	run := newManifest(ctx, options, startedAt)
 	if err := manifest.Write(runDir, run); err != nil {
 		return runDir, err
 	}
-	fmt.Fprintf(options.Progress, "Results    %s\n\n", runDir)
+	logger.Info("run started", "dir", runDir, "jobs", countRunnable(options.Plan.Jobs))
 
 	if err := prepareTarget(options.Plan.Target); err != nil {
 		return runDir, err
 	}
 
-	recorder := healthRecorder{smartctlPath: options.SmartctlPath, runDir: runDir}
-	run.Health, run.Notes = recorder.before(ctx, options.Plan.Target, run.Notes)
+	recorder := healthRecorder{smartctlPath: options.SmartctlPath, runDir: runDir, logger: logger}
+	health, healthNotes := recorder.before(ctx, options.Plan.Target)
+	run.Health = health
+	run.Notes = append(run.Notes, healthNotes...)
+	logNotes(logger, run.Notes)
 
 	if err := runJobs(ctx, options, runDir, &run); err != nil {
 		return runDir, err
@@ -67,14 +73,24 @@ func Execute(ctx context.Context, options Options) (string, error) {
 	// Cancellation must not stop the after-snapshot and the cleanup.
 	finishing := context.WithoutCancel(ctx)
 	run.Health = recorder.after(finishing, run.Health)
-	run.Notes = append(run.Notes, cleanUp(options)...)
+	cleanupNotes := cleanUp(options)
+	logNotes(logger, cleanupNotes)
+	run.Notes = append(run.Notes, cleanupNotes...)
 
 	run.FinishedAt = time.Now()
 	run.Status = manifest.RunCompleted
 	if ctx.Err() != nil {
 		run.Status = manifest.RunInterrupted
 	}
+	logger.Info("run finished", "status", run.Status, "duration", run.FinishedAt.Sub(startedAt).Round(time.Second))
 	return runDir, manifest.Write(runDir, run)
+}
+
+// logNotes repeats the remarks recorded in the manifest as warnings.
+func logNotes(logger *slog.Logger, notes []string) {
+	for _, note := range notes {
+		logger.Warn("run note", "note", note)
+	}
 }
 
 func runJobs(ctx context.Context, options Options, runDir string, run *manifest.Run) error {
@@ -93,11 +109,14 @@ func runJobs(ctx context.Context, options Options, runDir string, run *manifest.
 		}
 
 		position++
-		header := fmt.Sprintf("[%*d/%d]", len(fmt.Sprint(runnable)), position, runnable)
-		fmt.Fprintf(options.Progress, "%s %s · %s · %s\n", header, planned.Job.ID, planned.Job.Title, planned.describeDuration())
+		options.Logger.Info("job started",
+			"job", planned.Job.ID,
+			"position", fmt.Sprintf("%d/%d", position, runnable),
+			"title", planned.Job.Title,
+			"expected", planned.describeDuration())
 
 		*record = executeJob(ctx, options, runDir, planned)
-		fmt.Fprintf(options.Progress, "%s %s\n", strings.Repeat(" ", len(header)), describeOutcome(*record, runDir))
+		logOutcome(options.Logger, *record, runDir)
 
 		if err := manifest.Write(runDir, *run); err != nil {
 			return err
@@ -124,7 +143,7 @@ func settle(ctx context.Context, options Options) {
 	if pause <= 0 {
 		return
 	}
-	fmt.Fprintf(options.Progress, "       settling for %s\n", units.FormatDuration(pause))
+	options.Logger.Info("settling", "duration", pause)
 
 	timer := time.NewTimer(pause)
 	defer timer.Stop()

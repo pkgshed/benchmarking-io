@@ -1,9 +1,8 @@
 package main
 
 import (
-	"errors"
-	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -22,25 +21,30 @@ func loadSuite(directory string) (catalogue.Suite, error) {
 	return catalogue.Load(os.DirFS(directory))
 }
 
-func runList(arguments []string) error {
-	flags := flag.NewFlagSet("list", flag.ContinueOnError)
-	suiteDir := flags.String("suite", "", "suite directory with jobs/ and profiles/ (default: built-in suite)")
-	if err := flags.Parse(arguments); err != nil {
-		return err
-	}
+// ListCmd shows the profiles and jobs of a suite.
+type ListCmd struct {
+	Suite string `type:"existingdir" placeholder:"DIR" help:"Suite directory with jobs/ and profiles/; the built-in suite when unset."`
+}
 
-	loaded, err := loadSuite(*suiteDir)
+// Run prints the listing.
+func (c *ListCmd) Run(env *environment) error {
+	loaded, err := loadSuite(c.Suite)
 	if err != nil {
 		return err
 	}
+	_, err = io.WriteString(env.stdout, describeSuite(loaded))
+	return err
+}
 
-	fmt.Println("Profiles")
+func describeSuite(loaded catalogue.Suite) string {
+	var builder strings.Builder
+	builder.WriteString("Profiles\n")
 	for _, name := range loaded.SortedProfileNames() {
 		chosen := loaded.Profiles[name]
-		fmt.Printf("  %-10s %d jobs, working set %s. %s\n", name, len(chosen.Jobs), chosen.Size, chosen.Description)
+		fmt.Fprintf(&builder, "  %-10s %d jobs, working set %s. %s\n", name, len(chosen.Jobs), chosen.Size, chosen.Description)
 	}
 
-	fmt.Println("\nJobs")
+	builder.WriteString("\nJobs\n")
 	for _, id := range loaded.SortedJobIDs() {
 		job := loaded.Jobs[id]
 		notes := []string{job.Metric.String()}
@@ -50,28 +54,27 @@ func runList(arguments []string) error {
 		if job.Requires != "" {
 			notes = append(notes, "needs "+string(job.Requires))
 		}
-		fmt.Printf("  %-42s %s (%s)\n", id, job.Title, strings.Join(notes, ", "))
+		fmt.Fprintf(&builder, "  %-42s %s (%s)\n", id, job.Title, strings.Join(notes, ", "))
 	}
+	return builder.String()
+}
+
+// ExportSuiteCmd copies the built-in suite for customization.
+type ExportSuiteCmd struct {
+	Directory string `arg:"" type:"path" help:"Directory that receives jobs/ and profiles/. Existing files are never overwritten."`
+}
+
+// Run writes the files.
+func (c *ExportSuiteCmd) Run(env *environment) error {
+	if err := exportSuite(suite.Files, c.Directory); err != nil {
+		return err
+	}
+	env.logger.Info("suite exported", "dir", c.Directory)
 	return nil
 }
 
-func runExportSuite(arguments []string) error {
-	flags := flag.NewFlagSet("export-suite", flag.ContinueOnError)
-	flags.Usage = func() {
-		fmt.Fprintf(flags.Output(), "Usage: diskbench export-suite DIR\n\n")
-		fmt.Fprintf(flags.Output(), "Copies the built-in jobs/ and profiles/ to DIR. Edit them and pass\n")
-		fmt.Fprintf(flags.Output(), "--suite DIR to run, plan or list to use your copy.\n")
-	}
-	if err := flags.Parse(arguments); err != nil {
-		return err
-	}
-	if flags.NArg() != 1 {
-		flags.Usage()
-		return errors.New("want exactly one directory")
-	}
-	destination := flags.Arg(0)
-
-	return fs.WalkDir(suite.Files, ".", func(path string, entry fs.DirEntry, err error) error {
+func exportSuite(files fs.FS, destination string) error {
+	return fs.WalkDir(files, ".", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -80,19 +83,23 @@ func runExportSuite(arguments []string) error {
 			return os.MkdirAll(target, 0o755)
 		}
 
-		data, err := fs.ReadFile(suite.Files, path)
+		data, err := fs.ReadFile(files, path)
 		if err != nil {
 			return err
 		}
-		// O_EXCL refuses to overwrite a file the user may have edited.
-		file, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-		if err != nil {
-			return fmt.Errorf("export %s: %w", path, err)
-		}
-		if _, err := file.Write(data); err != nil {
-			file.Close()
-			return fmt.Errorf("export %s: %w", path, err)
-		}
-		return file.Close()
+		return writeNewFile(target, data)
 	})
+}
+
+// writeNewFile refuses to overwrite a file the user may have edited.
+func writeNewFile(path string, data []byte) error {
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return fmt.Errorf("export %s: %w", path, err)
+	}
+	if _, err := file.Write(data); err != nil {
+		_ = file.Close()
+		return fmt.Errorf("export %s: %w", path, err)
+	}
+	return file.Close()
 }

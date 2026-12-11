@@ -39,7 +39,7 @@ This README is for people who benchmark storage on Linux, for example to choose 
 
    Replace `LABEL` with a name for this run, for example `990 Pro 2TB, ext4`. Without `--label`, the run is named after the disk model.
 
-4. Open the report. The last line of the output names it, for example `results/20261211T150301Z-990-pro-2tb-ext4/report/index.html`. The file works offline and contains everything it needs.
+4. Open the report. When the run ends, `diskbench` prints its path, for example `results/20261211T150301Z-990-pro-2tb-ext4/report/index.html`. The file works offline and contains everything it needs.
 
 To compare runs, see [Compare runs](#compare-runs).
 
@@ -94,6 +94,9 @@ The following flags of `run` and `plan` adjust a profile:
 | `--keep-data` | Keeps the data file after the run. By default `diskbench` deletes it. |
 | `--no-health` | Skips the `smartctl` snapshots. |
 | `--suite DIR` | Uses your own job files and profiles instead of the built-in suite. |
+| `--log-level LEVEL` | Sets the log detail: `debug`, `info` (default), `warn` or `error`. |
+
+`diskbench` writes the plan and the report path to standard output, and logs the progress of every job to standard error: one line when a job starts and one per reporting group when it ends, with its IOPS, throughput and p99 latency. Log lines are coloured on a terminal unless the `NO_COLOR` environment variable is set. Run `./diskbench --help` or `./diskbench COMMAND --help` for every flag.
 
 Press Ctrl+C once to stop a run cleanly: fio stops the current job and still writes its results, and `diskbench` writes the report for the finished jobs. Press it again to quit immediately.
 

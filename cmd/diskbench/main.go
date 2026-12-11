@@ -1,80 +1,100 @@
 // Command diskbench runs a fio-based storage benchmark suite and turns
 // the results into an offline HTML report with CSV and JSON exports.
 //
-// Usage:
-//
-//	diskbench list                          show profiles and jobs
-//	diskbench plan --target DIR|DEVICE ...  show what a run would do
-//	diskbench run  --target DIR|DEVICE ...  run a profile
-//	diskbench report RUN_DIR...             build a report from runs
-//	diskbench export-suite DIR              copy the built-in suite
-//	diskbench version                       print the version
+// Run diskbench --help for the commands and their flags.
 package main
 
 import (
-	"errors"
-	"flag"
-	"fmt"
+	"context"
+	"io"
+	"log/slog"
 	"os"
+	"os/signal"
 	"runtime/debug"
+	"syscall"
+	"time"
+
+	"github.com/alecthomas/kong"
+	"github.com/lmittmann/tint"
 )
 
-type command struct {
-	name    string
-	summary string
-	run     func(arguments []string) error
+// CLI is the command-line interface. kong derives the commands, flags
+// and help text from it.
+type CLI struct {
+	LogLevel slog.Level       `default:"info" placeholder:"LEVEL" help:"Log level: debug, info, warn or error."`
+	Version  kong.VersionFlag `help:"Print the version and exit."`
+
+	List        ListCmd        `cmd:"" help:"Show the profiles and jobs of the suite."`
+	Plan        PlanCmd        `cmd:"" help:"Show what a run would do, without running fio."`
+	Run         RunCmd         `cmd:"" help:"Run a profile against a directory or a block device."`
+	Report      ReportCmd      `cmd:"" help:"Build an HTML report from one or more run directories."`
+	ExportSuite ExportSuiteCmd `cmd:"" name:"export-suite" help:"Copy the built-in job files and profiles to a directory."`
 }
 
-func commands() []command {
-	return []command{
-		{"list", "Show the profiles and jobs of the suite", runList},
-		{"plan", "Show what a run would do, without running fio", runPlan},
-		{"run", "Run a profile against a directory or a block device", runRun},
-		{"report", "Build an HTML report from one or more run directories", runReport},
-		{"export-suite", "Copy the built-in job files and profiles to a directory", runExportSuite},
-		{"version", "Print the version", runVersion},
-	}
+// environment is what every command's Run method receives: where to
+// write its output and how to log.
+type environment struct {
+	stdout io.Writer
+	logger *slog.Logger
+	// terminal is set when standard error is a terminal, which may show
+	// fio's live status line.
+	terminal io.Writer
+	tool     string
 }
 
-func usage() {
-	fmt.Fprintf(os.Stderr, "diskbench evaluates storage with fio: throughput, IOPS, latency\n")
-	fmt.Fprintf(os.Stderr, "percentiles, scaling, sustained behaviour and mixed workloads.\n\n")
-	fmt.Fprintf(os.Stderr, "Usage: diskbench <command> [flags]\n\nCommands:\n")
-	for _, entry := range commands() {
-		fmt.Fprintf(os.Stderr, "  %-13s %s\n", entry.name, entry.summary)
-	}
-	fmt.Fprintf(os.Stderr, "\nRun diskbench <command> -h for the flags of a command.\n")
-}
+const description = "diskbench evaluates storage with fio: throughput, IOPS, latency " +
+	"percentiles, scaling, sustained behaviour and mixed workloads."
 
 func main() {
-	if len(os.Args) < 2 {
-		usage()
-		os.Exit(2)
-	}
+	var cli CLI
+	parser := kong.Parse(&cli,
+		kong.Name("diskbench"),
+		kong.Description(description),
+		kong.UsageOnError(),
+		kong.Vars{"version": toolVersion()},
+	)
 
-	name := os.Args[1]
-	for _, entry := range commands() {
-		if entry.name != name {
-			continue
-		}
-		err := entry.run(os.Args[2:])
-		if errors.Is(err, flag.ErrHelp) {
-			os.Exit(0)
-		}
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "diskbench %s: %v\n", name, err)
-			os.Exit(1)
-		}
-		return
-	}
+	// The first Ctrl-C stops the current fio job cleanly. Once it has
+	// arrived, the default handling returns, so a second one ends
+	// diskbench at once.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		stop()
+	}()
 
-	if name == "-h" || name == "--help" || name == "help" {
-		usage()
-		return
+	env := newEnvironment(cli.LogLevel)
+	parser.BindTo(ctx, (*context.Context)(nil))
+	parser.FatalIfErrorf(parser.Run(env))
+}
+
+func newEnvironment(level slog.Level) *environment {
+	terminal := isTerminal(os.Stderr)
+	env := &environment{
+		stdout: os.Stdout,
+		logger: newLogger(os.Stderr, level, terminal),
+		tool:   toolVersion(),
 	}
-	fmt.Fprintf(os.Stderr, "diskbench: unknown command %q\n\n", name)
-	usage()
-	os.Exit(2)
+	if terminal {
+		env.terminal = os.Stderr
+	}
+	return env
+}
+
+// newLogger logs to output with tint, in colour when output is a
+// terminal and NO_COLOR is unset (https://no-color.org).
+func newLogger(output io.Writer, level slog.Level, terminal bool) *slog.Logger {
+	return slog.New(tint.NewTextHandler(output, &tint.Options{
+		Level:      level,
+		TimeFormat: time.TimeOnly,
+		NoColor:    !terminal || os.Getenv("NO_COLOR") != "",
+	}))
+}
+
+func isTerminal(file *os.File) bool {
+	info, err := file.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
 // toolVersion names the program and its version for manifests and
@@ -92,17 +112,8 @@ func toolVersion() string {
 	}
 	for _, setting := range info.Settings {
 		if setting.Key == "vcs.revision" && len(setting.Value) >= 12 {
-			version += " " + setting.Value[:12]
+			return version + " " + setting.Value[:12]
 		}
 	}
 	return version
-}
-
-func runVersion(arguments []string) error {
-	flags := flag.NewFlagSet("version", flag.ContinueOnError)
-	if err := flags.Parse(arguments); err != nil {
-		return err
-	}
-	fmt.Println(toolVersion())
-	return nil
 }
