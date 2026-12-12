@@ -6,6 +6,11 @@ wlz := "go tool -modfile=tools/wandelzeug/go.mod wlz"
 frz := "go tool -modfile=tools/freigabezeug/go.mod frz"
 frontend := "web/report"
 
+# frz runs the wlz on PATH as its changelog engine. The recipes that run
+# frz build the pinned wlz into this directory and put it first on PATH,
+# so a release never depends on a wlz that happens to be installed.
+tool_bin := justfile_directory() / "bin"
+
 # List the recipes.
 default:
     @just --list
@@ -60,13 +65,18 @@ changes:
 #   just release --dry-run
 [doc("Release the pending changes with the pinned frz.")]
 [positional-arguments]
-release *ARGS:
-    {{frz}} release "$@"
+release *ARGS: build-wlz
+    PATH={{quote(tool_bin)}}:"$PATH" {{frz}} release "$@"
 
 # The GitHub release of a version shows the same notes.
 [doc("Print the notes of a released VERSION, such as 1.2.0.")]
-release-notes VERSION:
-    {{frz}} notes {{quote(VERSION)}}
+release-notes VERSION: build-wlz
+    PATH={{quote(tool_bin)}}:"$PATH" {{frz}} notes {{quote(VERSION)}}
+
+# Build the pinned wlz into the directory that the frz recipes put on PATH.
+[private]
+build-wlz:
+    go build -modfile=tools/wandelzeug/go.mod -o {{quote(tool_bin / "wlz")}} github.com/pkgshed/wandelzeug/cmd/wlz
 
 # Generate the TypeScript types of the report data from the Go model.
 generate-types:

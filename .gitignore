@@ -9,3 +9,6 @@
 
 # GoReleaser output
 /dist/
+
+# The pinned wlz that the release recipes build for frz
+/bin/

@@ -73,8 +73,17 @@ jobs:
         with:
           cosign-release: ${{ env.COSIGN_VERSION }}
 
+      # frz runs the wlz on PATH as its changelog engine, for the rehearsed
+      # release and for the release notes. The step builds the wlz that
+      # the tools/wandelzeug module pins.
+      - name: Install wlz
+        shell: bash
+        run: |
+          go build -modfile=tools/wandelzeug/go.mod -o "$RUNNER_TEMP/bin/wlz" github.com/pkgshed/wandelzeug/cmd/wlz
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+
       # The rehearsal releases in the runner's checkout, which nothing
-      # pushes. frz and wlz run as the modules in tools/ pin them. frz
+      # pushes. frz runs as the tools/freigabezeug module pins it. frz
       # releases only pending changes, so without one the step records a
       # stand-in first. The commit and the tag need an identity, but no
       # signature.
@@ -90,7 +99,7 @@ jobs:
         run: |
           pending=$(go tool -modfile=tools/freigabezeug/go.mod frz --json plan | jq --raw-output '.plan.version // empty')
           if [ -z "$pending" ]; then
-            go tool -modfile=tools/wandelzeug/go.mod wlz new --kind Fixed --no-breaking --body "* Rehearse the release."
+            wlz new --kind Fixed --no-breaking --body "* Rehearse the release."
             git add .changes
             git commit --quiet --message "Record a change for the rehearsal"
           fi
