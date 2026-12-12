@@ -12,24 +12,6 @@ import (
 	"github.com/pkgshed/diskbench/internal/report"
 )
 
-// ViewerCmd writes the viewer page to a file.
-type ViewerCmd struct {
-	Output string `arg:"" name:"file" type:"path" help:"HTML file to write, never replaced."`
-}
-
-// Run writes the page and prints its path.
-func (c *ViewerCmd) Run(env *environment) error {
-	page, err := report.ViewerPage()
-	if err != nil {
-		return err
-	}
-	if err := writeNewFile(c.Output, []byte(page)); err != nil {
-		return err
-	}
-	_, err = fmt.Fprintln(env.stdout, c.Output)
-	return err
-}
-
 // ServeCmd serves the viewer page over HTTP until interrupted.
 type ServeCmd struct {
 	Listen string `default:"127.0.0.1:8080" placeholder:"HOST:PORT" help:"Address to listen on. Port 0 picks a free port."`
@@ -37,10 +19,6 @@ type ServeCmd struct {
 
 // Run serves the page and prints its address.
 func (c *ServeCmd) Run(ctx context.Context, env *environment) error {
-	page, err := report.ViewerPage()
-	if err != nil {
-		return err
-	}
 	var config net.ListenConfig
 	listener, err := config.Listen(ctx, "tcp", c.Listen)
 	if err != nil {
@@ -51,7 +29,7 @@ func (c *ServeCmd) Run(ctx context.Context, env *environment) error {
 		return err
 	}
 	env.logger.Info("serving the viewer; press Ctrl-C to stop")
-	return serve(ctx, listener, viewerHandler(page))
+	return serve(ctx, listener, viewerHandler(report.ViewerPage()))
 }
 
 // viewerSecurityPolicy lets the page run its inlined code and styles, and

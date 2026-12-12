@@ -6,8 +6,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -16,36 +14,6 @@ import (
 )
 
 const viewerTitle = "<title>Disk benchmark viewer</title>"
-
-func TestViewerWritesThePage(t *testing.T) {
-	// Arrange
-	output := filepath.Join(t.TempDir(), "viewer.html")
-
-	// Act
-	printed, err := run(t, "viewer", output)
-
-	// Assert
-	require.NoError(t, err)
-	assert.Equal(t, output+"\n", printed)
-	page, readErr := os.ReadFile(output)
-	require.NoError(t, readErr)
-	assert.Contains(t, string(page), viewerTitle)
-}
-
-func TestViewerNeverReplacesAFile(t *testing.T) {
-	// Arrange
-	output := filepath.Join(t.TempDir(), "viewer.html")
-	require.NoError(t, os.WriteFile(output, []byte("keep me"), 0o644))
-
-	// Act
-	_, err := run(t, "viewer", output)
-
-	// Assert
-	require.ErrorIs(t, err, os.ErrExist)
-	page, readErr := os.ReadFile(output)
-	require.NoError(t, readErr)
-	assert.Equal(t, "keep me", string(page))
-}
 
 func TestViewerHandlerServesThePage(t *testing.T) {
 	// Arrange

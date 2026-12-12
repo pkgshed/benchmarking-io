@@ -16,7 +16,7 @@ archives opened in the browser go through the same code.
 */
 
 /**
- * SchemaVersion changes when RunReport or PageData change incompatibly.
+ * SchemaVersion changes when RunReport changes incompatibly.
  * The page refuses documents of another version.
  */
 export const SchemaVersion = 1;
@@ -26,17 +26,6 @@ export const SchemaVersion = 1;
  * not tell from the others.
  */
 export const MaxRuns = 8;
-/**
- * PageData is the JSON the report page embeds: the runs to show, and the
- * run the others are compared with. Without runs, the page is a viewer
- * that opens run archives.
- */
-export interface PageData {
-  schemaVersion: number /* int */;
-  generatedAt: string;
-  baseline: number /* int */;
-  runs: RunReport[];
-}
 /**
  * RunReport is everything the report page shows about one run. Run
  * archives carry it as run-report.json.

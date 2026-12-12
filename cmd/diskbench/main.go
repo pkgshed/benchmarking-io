@@ -27,9 +27,7 @@ type CLI struct {
 	List        ListCmd        `cmd:"" help:"Show the profiles and jobs of the suite."`
 	Plan        PlanCmd        `cmd:"" help:"Show what a run would do, without running fio."`
 	Run         RunCmd         `cmd:"" help:"Run a profile against a directory or a block device."`
-	Report      ReportCmd      `cmd:"" help:"Build an HTML report from one or more run directories."`
-	Archive     ArchiveCmd     `cmd:"" help:"Pack a run into one file that the report page opens."`
-	Viewer      ViewerCmd      `cmd:"" help:"Write the viewer page, which opens run archives, to a file."`
+	Archive     ArchiveCmd     `cmd:"" help:"Pack a run into one file that the viewer page opens."`
 	Serve       ServeCmd       `cmd:"" help:"Serve the viewer page, which opens run archives, over HTTP."`
 	ExportSuite ExportSuiteCmd `cmd:"" name:"export-suite" help:"Copy the built-in job files and profiles to a directory."`
 }

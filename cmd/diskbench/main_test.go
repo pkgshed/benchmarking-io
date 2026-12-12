@@ -104,60 +104,6 @@ func TestRunFlagsRejectInvalidValues(t *testing.T) {
 	}
 }
 
-func TestReportWritesThePage(t *testing.T) {
-	// Arrange
-	output := t.TempDir()
-
-	// Act
-	printed, err := run(t, "report", "--output", output, fixtureRun)
-
-	// Assert
-	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(output, reportPage)+"\n", printed)
-	assert.FileExists(t, filepath.Join(output, reportPage))
-	assert.FileExists(t, filepath.Join(output, "summary.csv"))
-}
-
-func TestReportNeedsOutputForSeveralRuns(t *testing.T) {
-	// Act
-	_, _, err := parse(t, "report", fixtureRun, fixtureRun)
-
-	// Assert
-	assert.ErrorContains(t, err, "--output is required")
-}
-
-func TestResolveBaseline(t *testing.T) {
-	tests := map[string]struct {
-		text string
-		want int
-	}{
-		"position": {"2", 1},
-		"label":    {"Fixture disk", 0},
-	}
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Act
-			got, err := resolveBaseline(test.text, []string{fixtureRun, fixtureRun})
-
-			// Assert
-			require.NoError(t, err)
-			assert.Equal(t, test.want, got)
-		})
-	}
-}
-
-func TestResolveBaselineRejectsUnknownRuns(t *testing.T) {
-	for _, text := range []string{"0", "3", "Other disk"} {
-		t.Run(text, func(t *testing.T) {
-			// Act
-			_, err := resolveBaseline(text, []string{fixtureRun, fixtureRun})
-
-			// Assert
-			assert.Error(t, err)
-		})
-	}
-}
-
 func TestArchiveWritesTheRunArchive(t *testing.T) {
 	// Arrange
 	output := filepath.Join(t.TempDir(), "fixture"+archive.Extension)

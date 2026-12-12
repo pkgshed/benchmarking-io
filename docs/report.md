@@ -1,6 +1,25 @@
 # The report
 
-This guide covers how to read the report of a run, how to open run archives in a report page, the files of a report, and how to compare runs.
+This guide covers how to open a run in the viewer page, how to read its report, the CSV files of a run, and how to compare runs.
+
+## Open run archives
+
+`diskbench run` packs each run into a run archive, a `.diskbench.zip` file next to the run directory. To look at a run, open its archive in the viewer page that `diskbench` serves. The page reads archives in the browser, so the files stay on your computer.
+
+1. Serve the viewer, and open the address it prints:
+
+   ```sh
+   diskbench serve
+   ```
+
+   The viewer is at `http://127.0.0.1:8080/` until you press Ctrl-C. To use another address, pass `--listen HOST:PORT`, where port 0 picks a free port. The server sends only the page. Its content security policy forbids the page to fetch or load anything from the network, so archives never leave your browser, even when others reach the viewer through `--listen`.
+
+2. Add runs to the page in one of the following ways:
+
+   - Click **Choose archives…**, or **Open archives…** next to the run chips once a run is open, and select one or more archives.
+   - Drag archives from your file manager and drop them anywhere on the page.
+
+The page holds up to eight runs. It skips a file that isn't a run archive, that was written by a newer `diskbench`, or that holds a run the page already shows, and it names each skipped file with the reason.
 
 ## Read the report
 
@@ -22,43 +41,12 @@ Each test card holds a summary table and, depending on the test, these charts:
 
 Every chart has a data table in the card, and the CSV files hold all values.
 
-## Open run archives
+## CSV files
 
-Any report page opens run archives, the `.diskbench.zip` files that `diskbench run` writes. The page reads them in the browser, so the files stay on your computer.
-
-To get a page without runs, the viewer, do one of the following:
-
-- Write the viewer to a file, and open that file in your browser:
-
-  ```sh
-  diskbench viewer FILE
-  ```
-
-  Replace `FILE` with the path of the page, for example `diskbench-viewer.html`. `diskbench` never replaces an existing file.
-
-- Serve the viewer from `diskbench`, and open the address it prints:
-
-  ```sh
-  diskbench serve
-  ```
-
-  The viewer is at `http://127.0.0.1:8080/` until you press Ctrl-C. To use another address, pass `--listen HOST:PORT`, where port 0 picks a free port. The server sends only the page. Its content security policy forbids the page to fetch or load anything from the network, so archives never leave your browser, even when others reach the viewer through `--listen`.
-
-To add runs to a page, do one of the following:
-
-- Click **Open archives…** next to the run chips, and select one or more archives.
-- Drag archives from your file manager and drop them anywhere on the page.
-
-The page holds up to eight runs. It skips a file that isn't a run archive, that was written by a newer `diskbench`, or that holds a run the page already shows, and it names each skipped file with the reason. A page without runs shows only the button to open archives.
-
-## Report files
-
-The report directory contains the following files:
+Every run archive holds the values of its run as CSV files, in its `csv` directory. A run archive is a zip file, so any unzip tool gets them out, for example `unzip ARCHIVE 'csv/*'`. The directory contains the following files:
 
 | File | Content |
 | --- | --- |
-| `index.html` | The interactive report, with its code, styles and data inlined |
-| `report.json` | The data embedded in the page: one document per run, and the baseline |
 | `summary.csv` | One row per run, test, group and direction: workload parameters, IOPS, MB/s, mean, min, max and percentile latencies, CPU usage |
 | `latency-percentiles.csv` | Latency distributions, one row per percentile |
 | `timeseries.csv` | Per-second IOPS, MB/s and latency percentiles |
@@ -68,15 +56,7 @@ Throughput uses decimal units, as drive specifications do: 1 MB/s is 10^6 bytes 
 
 ## Compare runs
 
-To compare runs, open their archives in one report page or in the viewer, as described in [Open run archives](#open-run-archives). The first run you open is the baseline. To choose another, use the **Baseline** menu next to the run chips.
-
-To write a comparison page that opens with its runs already loaded, pass up to eight run directories to `report`:
-
-```sh
-diskbench report --output compare results/RUN_A results/RUN_B results/RUN_C
-```
-
-Replace `RUN_A`, `RUN_B` and `RUN_C` with run directory names. The first run is the baseline; choose another with `--baseline 2` or `--baseline LABEL`.
+To compare runs, open their archives in one viewer page, as described in [Open run archives](#open-run-archives). The first run you open is the baseline. To choose another, use the **Baseline** menu next to the run chips.
 
 The page computes the comparison itself, from each run's headline numbers. For each test, the comparison takes its headline metric: the best point of a sweep, one value per group for tests with several groups, and one value otherwise. Each value becomes a ratio to the baseline, oriented so that above 1 is better: throughput ratios divide the run by the baseline, latency ratios the baseline by the run. A run's score is the geometric mean of its ratios, overall and per category, so one extreme test can't dominate. Preparation jobs don't count.
 

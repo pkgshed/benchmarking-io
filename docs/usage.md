@@ -46,9 +46,9 @@ The following flags of `run` and `plan` adjust a profile:
 | `--suite DIR` | Uses your own job files and profiles instead of the built-in suite. |
 | `--log-level LEVEL` | Sets the log detail: `debug`, `info` (default), `warn` or `error`. |
 
-`diskbench` writes the plan and the report path to standard output, and logs the progress of every job to standard error: one line when a job starts and one per reporting group when it ends, with its IOPS, throughput and p99 latency. Log lines are coloured on a terminal unless the `NO_COLOR` environment variable is set. Run `diskbench --help` or `diskbench COMMAND --help` for every flag.
+`diskbench` writes the plan and the path of the run archive to standard output, and logs the progress of every job to standard error: one line when a job starts and one per reporting group when it ends, with its IOPS, throughput and p99 latency. Log lines are coloured on a terminal unless the `NO_COLOR` environment variable is set. Run `diskbench --help` or `diskbench COMMAND --help` for every flag.
 
-Press Ctrl+C once to stop a run cleanly: fio stops the current job and still writes its results, and `diskbench` writes the report for the finished jobs. Press it again to quit immediately.
+Press Ctrl+C once to stop a run cleanly: fio stops the current job and still writes its results, and `diskbench` writes the archive of the finished jobs. Press it again to quit immediately.
 
 ## Benchmark a raw block device
 
