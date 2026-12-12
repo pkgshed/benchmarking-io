@@ -31,6 +31,8 @@ export interface Workspace {
   readonly percentileIndex: Accessor<number>;
   readonly themeChoice: Accessor<ThemeChoice>;
   readonly chrome: Accessor<Chrome>;
+  /** Whether the sidebar of the viewer is collapsed to a strip of run colours. */
+  readonly sidebarCollapsed: Accessor<boolean>;
   /** Adds runs up to the palette's eight colours; the rest become errors. */
   readonly addRuns: (sources: readonly RunSource[], errors: readonly LoadError[]) => void;
   readonly dismissErrors: () => void;
@@ -44,6 +46,7 @@ export interface Workspace {
   readonly focus: (key: string | null) => void;
   readonly selectPercentile: (index: number) => void;
   readonly chooseTheme: (choice: ThemeChoice) => void;
+  readonly collapseSidebar: (collapsed: boolean) => void;
 }
 
 const darkSchemeQuery = '(prefers-color-scheme: dark)';
@@ -86,6 +89,7 @@ export function createWorkspace(initial: readonly RunSource[]): Workspace {
   const [hiddenKeys, setHiddenKeys] = createSignal<ReadonlySet<string>>(new Set());
   const [focusedKey, setFocusedKey] = createSignal<string | null>(null);
   const [themeChoice, setThemeChoice] = createSignal<ThemeChoice>('auto');
+  const [sidebarCollapsed, setSidebarCollapsed] = createSignal(false);
   const [systemDark, setSystemDark] = createSignal(window.matchMedia(darkSchemeQuery).matches);
 
   onSettled(() => {
@@ -119,6 +123,7 @@ export function createWorkspace(initial: readonly RunSource[]): Workspace {
     percentileIndex,
     themeChoice,
     chrome,
+    sidebarCollapsed,
     addRuns: (sources, errors) => {
       const result = admit(loaded(), sources, nextKey);
       setLoaded(result.admitted);
@@ -156,6 +161,7 @@ export function createWorkspace(initial: readonly RunSource[]): Workspace {
       applyTheme(choice);
       setThemeChoice(choice);
     },
+    collapseSidebar: setSidebarCollapsed,
   };
 }
 

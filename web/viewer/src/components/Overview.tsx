@@ -1,5 +1,6 @@
-// The overview: notices, one tile per category or per run, the scores of
-// a comparison, and dot plots of every headline number.
+// The overview: notices, one tile per category of a single run, the
+// scores of a comparison, and dot plots of every headline number. The run
+// cards of the sidebar show how each run stands against the baseline.
 import type { ECElementEvent } from 'echarts';
 import { For, Show } from 'solid-js';
 import { Chart } from '../charts/Chart';
@@ -10,7 +11,7 @@ import { entryLabel, type MetricKind, metricText, type RunIndex, scoredEntries }
 import type { EntryModel } from '../model/compare';
 import { comparisonRows, csvText, download, scoreRows } from '../model/csv';
 import { useReport } from '../state';
-import { focusHandlers, jumpToTest, Notice, RunCell, Swatch } from './common';
+import { jumpToTest, Notice, RunCell } from './common';
 
 function RunNotices() {
   const report = useReport();
@@ -40,34 +41,6 @@ function RunNotices() {
         </>
       )}
     </For>
-  );
-}
-
-function ScoreTiles() {
-  const report = useReport();
-  return (
-    <div class="tiles">
-      <For each={report.visibleRuns()}>
-        {(run) => {
-          const isBaseline = run === report.baseline;
-          const score = report.model.comparison.scores[run];
-          const better = !isBaseline && format.isNumber(score?.overall) && score.overall > 1;
-          return (
-            <div class={['tile', { 'is-focused': report.focusedRun() === run }]} {...focusHandlers(run)}>
-              <div class="tile-label">{isBaseline ? 'Baseline' : 'Overall vs baseline'}</div>
-              <div class={['tile-value', { 'delta-up': better }]}>
-                {isBaseline ? '100%' : format.percent(score?.overall)}
-              </div>
-              <div class="tile-note">{score?.entries ?? 0} tests compared</div>
-              <div class="tile-run">
-                <Swatch run={run} />
-                {report.model.runs[run]?.label}
-              </div>
-            </div>
-          );
-        }}
-      </For>
-    </div>
   );
 }
 
@@ -254,7 +227,6 @@ export function Overview() {
       </div>
       <RunNotices />
       <Show when={report.isComparison} fallback={<HighlightTiles />}>
-        <ScoreTiles />
         <div class="card">
           <CategoryScoreTable />
           <RelativeChart />

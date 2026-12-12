@@ -1,9 +1,11 @@
-// The viewer: masthead, controls, the place for open runs, and the
-// colophon. The view of the runs loads on demand.
+// The viewer: the header across the page, and below it the sidebar with
+// the open runs next to the view of the runs and the colophon. The view
+// of the runs loads on demand.
 import { createEffect, Loading, Show } from 'solid-js';
 import { DropTarget, EmptyState, LoadErrors } from '../components/Archives';
 import { categoryId } from '../components/common';
-import { Controls, Masthead, type Section } from '../components/Header';
+import { Masthead } from '../components/Header';
+import { type Section, Sidebar } from '../components/Sidebar';
 import type { Model } from '../model/view';
 import { aboutPath } from '../routes';
 import { LazyRunView } from '../runViewLoader';
@@ -39,22 +41,26 @@ function ReportView(props: { readonly workspace: Workspace; readonly model: Mode
   return (
     <ReportContext value={state}>
       <Masthead />
-      <Controls sections={sections()} />
-      <main id="report">
-        <LoadErrors />
-        <Show when={props.model.runs.length > 0} fallback={<EmptyState />}>
-          <Loading
-            fallback={
-              <p class="loading-note" role="status">
-                Loading the charts…
-              </p>
-            }
-          >
-            <LazyRunView />
-          </Loading>
-        </Show>
-      </main>
-      <Colophon />
+      <div class={['viewer-layout', { 'is-sidebar-collapsed': props.workspace.sidebarCollapsed() }]}>
+        <Sidebar sections={sections()} />
+        <div class="viewer-content">
+          <main id="report">
+            <LoadErrors />
+            <Show when={props.model.runs.length > 0} fallback={<EmptyState />}>
+              <Loading
+                fallback={
+                  <p class="loading-note" role="status">
+                    Loading the charts…
+                  </p>
+                }
+              >
+                <LazyRunView />
+              </Loading>
+            </Show>
+          </main>
+          <Colophon />
+        </div>
+      </div>
     </ReportContext>
   );
 }

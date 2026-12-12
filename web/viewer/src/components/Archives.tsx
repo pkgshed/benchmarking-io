@@ -1,6 +1,7 @@
 // Opening run archives from the reader's disk: a file picker, dropping
 // files on the page, and the notices of files that could not be opened.
 // The files never leave the browser.
+import type { JSX } from '@solidjs/web';
 import { createSignal, For, onSettled, Show } from 'solid-js';
 import { failureReason, readRunArchive } from '../archive/load';
 import { LazyRunView } from '../runViewLoader';
@@ -28,13 +29,25 @@ export async function openArchives(workspace: Workspace, files: readonly File[])
 
 const archiveTypes = '.zip,application/zip';
 
-export function OpenArchivesButton(props: { readonly label?: string }) {
+/** A button that lets its reader choose archives to open. */
+export function OpenArchivesButton(props: {
+  /** The class of the button; a toolbar button when unset. */
+  readonly class?: string;
+  /** The name of the button for assistive technology, when its content does not say it. */
+  readonly ariaLabel?: string;
+  readonly children: JSX.Element;
+}) {
   const report = useReport();
   let input: HTMLInputElement | undefined;
   return (
     <>
-      <button type="button" class="toolbar-button" onClick={() => input?.click()}>
-        {props.label ?? 'Open archives…'}
+      <button
+        type="button"
+        class={props.class ?? 'toolbar-button'}
+        aria-label={props.ariaLabel}
+        onClick={() => input?.click()}
+      >
+        {props.children}
       </button>
       <input
         ref={(element) => {
@@ -143,7 +156,7 @@ export function EmptyState() {
           to compare them. The files stay on this computer: the page reads them in the browser.
         </p>
         <p class="empty-actions">
-          <OpenArchivesButton label="Choose archives…" />
+          <OpenArchivesButton>Choose archives…</OpenArchivesButton>
           <span class="control-label">or drop them anywhere on this page</span>
         </p>
       </div>
