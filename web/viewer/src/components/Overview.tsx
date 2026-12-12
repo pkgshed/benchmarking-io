@@ -13,6 +13,7 @@ import type { EntryModel } from '../model/compare';
 import { comparisonRows, csvText, download, scoreRows } from '../model/csv';
 import { useReport } from '../state';
 import { jumpToTest, Notice, RunCell } from './common';
+import { RunWarnings } from './Readings';
 import { iconSize } from './ui';
 
 function RunNotices() {
@@ -20,9 +21,10 @@ function RunNotices() {
   const prefix = (label: string) => (report.isComparison ? `${label}: ` : '');
   return (
     <For each={report.model.runs}>
-      {(run) => (
+      {(run, index) => (
         <>
           <For each={run.notes}>{(note) => <Notice kind="warning" title={prefix(run.label) + note} />}</For>
+          <RunWarnings run={index() as RunIndex} />
           <Show when={run.status !== 'completed'}>
             <Notice kind="warning" title={`${prefix(run.label)}the run is ${run.status}.`}>
               Only finished jobs are reported.

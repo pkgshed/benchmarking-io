@@ -6,6 +6,7 @@ import { type Accessor, createContext, createMemo, createSignal, onSettled, useC
 import type { ChartInputs } from './charts/parts';
 import { type RunIndex, runIndices } from './model/access';
 import { MaxRuns, type RunReport } from './model/generated';
+import { type Reading, readingsOf } from './model/readings';
 import { defaultPercentiles, type LoadedRun, type Model, mergeRuns } from './model/view';
 import { applyTheme, type Chrome, readChrome, type ThemeChoice } from './theme';
 
@@ -178,6 +179,8 @@ export interface ReportState {
   readonly focusedRun: Accessor<RunIndex | null>;
   readonly themeChoice: Accessor<ThemeChoice>;
   readonly chartInputs: Accessor<ChartInputs>;
+  /** What the numbers of the runs likely mean, in plain words. */
+  readonly readings: readonly Reading[];
   readonly toggleRun: (run: RunIndex, solo: boolean) => void;
   readonly focus: (run: RunIndex | null) => void;
   readonly selectPercentile: (index: number) => void;
@@ -228,6 +231,7 @@ export function createReportState(workspace: Workspace, model: Model): ReportSta
     focusedRun,
     themeChoice: workspace.themeChoice,
     chartInputs,
+    readings: readingsOf(model),
     toggleRun: (run, solo) => workspace.toggleRun(keyOf(run), solo),
     focus: (run) => workspace.focus(run === null ? null : keyOf(run)),
     selectPercentile: workspace.selectPercentile,

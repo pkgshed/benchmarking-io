@@ -30,6 +30,7 @@ function ReportView(props: { readonly workspace: Workspace; readonly model: Mode
       : [
           { id: 'overview', title: 'Overview' },
           ...props.model.categories.map((category) => ({ id: categoryId(category.id), title: category.title })),
+          { id: 'conclusion', title: 'Conclusion' },
           { id: 'run-details', title: 'Run details' },
         ];
   return (

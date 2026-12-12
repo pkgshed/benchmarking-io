@@ -33,7 +33,7 @@ The sidebar on the left of the panel lists the open runs and stays in view while
 
 The **Collapse the sidebar** button, at the top of the sidebar, collapses it to a strip with one colour per run, which gives the charts the full width. Click a colour to hide or show its run, and **Expand the sidebar** to open the sidebar again. In a narrow window, the sidebar becomes a panel above the report.
 
-The report opens with an overview: notices about skipped or failed jobs, for a single run tiles with one headline per category, for a comparison the scores by category, and dot plots of every headline result on log scales. A section per category follows, with one card per test, and the report ends with run details and drive health.
+The report opens with an overview: notices about skipped or failed jobs, for a single run tiles with one headline per category, for a comparison the scores by category, and dot plots of every headline result on log scales. A section per category follows, with one card per test. The conclusion lists the most notable readings of the tests, and the report ends with run details and drive health.
 
 All charts behave as one coordinated visualization:
 
@@ -45,9 +45,21 @@ Each test card holds a summary table and, depending on the test, these charts:
 
 - Sweeps: throughput and latency against queue depth, job count or block size, and latency against throughput, where the knee of the curve shows queueing that costs latency without adding throughput.
 - Other tests: latency distributions on a percentile axis where p90, p99 and p99.9 are evenly spaced, and paired throughput and latency timelines, with device utilization and temperature when the device could be monitored.
-- Long timelines: a consistency note with the starting and steady throughput, the slowest 1 % of seconds as a share of the median, and the point where throughput dropped for good. For writes, the data written before that drop approximates the size of the drive's fast write cache.
 
 Every chart has a data table in the card, and the CSV files hold all values.
+
+Below its charts, each test card holds its readings, closed like its data table until you open them: what the numbers show, in plain words and with the numbers they rest on, followed by what they likely mean. An interpretation says "likely" or gives an example, because the page can't look inside the drive. A reading stays out when the data doesn't support it, for example a percentile that too few samples back. The conclusion after the tests lists the most notable readings of the page, each with a link to its test, and notices at the top of the overview warn about results that measure something other than the drive. The readings cover the following:
+
+- **Comparison:** in how many tests each run did better or worse than the baseline, the median difference, and the largest gain and loss. Differences within 3 % count as equal.
+- **Sweeps:** the step at which throughput reaches 90 % of its best, and what the next step adds in throughput and costs in p99 latency.
+- **Page cache:** how much faster or slower the buffered half of a cache test ran than its O_DIRECT half.
+- **Durability:** synced writes or flushes per second, and how long a flush took. Flushes faster than 100 µs at the median draw a warning: something acknowledged them before the data reached flash, such as power-loss protection or a cache that loses data on a power failure.
+- **Latency tail:** how much longer the slowest I/Os took than the median, when p99.9 or p99 is at least 10 times the median, and always for the headline of a latency test. A percentile counts only with at least ten samples beyond it.
+- **Mixed workloads:** whether reads or writes waited at least twice as long at p99.
+- **Consistency:** for timelines of 30 seconds or more, the starting and steady throughput, the slowest 1 % of seconds as a share of the median, and the point where throughput dropped for good. Only a drop of writes to half or less names the fast write cache of the drive, whose size the data written before the drop approximates.
+- **Latency spikes:** seconds whose p99 latency rose above 5 times its typical level, and whether throughput fell in the same seconds.
+- **CPU:** jobs that kept a CPU busy, so the CPU likely limited their result. A notice warns about it, except on tmpfs.
+- **Link:** a notice when results exceed what the SATA link of the disk carries, or what a spinning disk serves, which points to a cache in front of the disk.
 
 The run details at the end of the report list, for each run, what `diskbench` recorded and the labels that the run got:
 

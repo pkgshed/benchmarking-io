@@ -1,10 +1,11 @@
 // Everything that shows runs: the overview, one section per test
-// category, and the run details. It draws the charts, so the chart
+// category, the conclusion, and the run details. It draws the charts, so the chart
 // library comes with it. The page loads this module when its reader
 // opens the first archive, see runViewLoader.ts.
 import { For, Show } from 'solid-js';
 import { categoryId } from './components/common';
 import { Overview } from './components/Overview';
+import { Conclusion } from './components/Readings';
 import { RunDetails } from './components/RunDetails';
 import { TestCard } from './components/TestCard';
 import type { CategoryModel } from './model/generated';
@@ -32,6 +33,7 @@ export function RunView() {
     <>
       <Overview />
       <For each={report.model.categories}>{(category) => <CategorySection category={category} />}</For>
+      <Conclusion />
       <RunDetails />
     </>
   );

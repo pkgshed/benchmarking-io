@@ -23,7 +23,6 @@ import {
   groupOf,
   metricName,
   paramsText,
-  runIndices,
   sweepAxisName,
   sweepLabels,
   throughputMeasure,
@@ -31,6 +30,7 @@ import {
 import type { TestModel } from '../model/view';
 import { useReport } from '../state';
 import { cardId, Notice } from './common';
+import { TestReadings } from './Readings';
 import { SummaryTable, SweepSummary } from './tables';
 
 function SweepCharts(props: { readonly test: TestModel; readonly sweep: SweepContext['sweep'] }) {
@@ -179,58 +179,6 @@ function Timelines(props: { readonly test: TestModel }) {
   );
 }
 
-/** A plain-language reading of the timeline analysis. */
-function AnalysisNotes(props: { readonly test: TestModel }) {
-  const report = useReport();
-  const allSentences = createMemo(() =>
-    runIndices(report.model).flatMap((run) =>
-      (props.test.results[run]?.groups ?? []).flatMap((group) =>
-        group.directions.flatMap((direction) => {
-          const analysis = direction.timeline?.analysis;
-          if (!analysis) {
-            return [];
-          }
-          const text = analysis.measure === 'bandwidth' ? format.bandwidth : format.iops;
-          const where = [
-            report.isComparison ? report.model.runs[run]?.label : undefined,
-            props.test.groups.length > 1 ? group.name : undefined,
-            direction.name,
-          ]
-            .filter(Boolean)
-            .join(' · ');
-          const cliff = analysis.cliff
-            ? ` Throughput dropped for good after ${format.duration(analysis.cliff.timeS)}, once ${format.decimalBytes(analysis.cliff.bytesBefore)} had been transferred; for writes this approximates the size of the drive's fast write cache.`
-            : ' No lasting drop.';
-          return [
-            {
-              run,
-              text:
-                `${where}: started at ${text(analysis.initialMedian)} and settled at ${text(analysis.steadyMedian)} (median of the second half). ` +
-                `The slowest 1 % of seconds ran at ${format.percent(analysis.consistency)} of that median.${cliff}`,
-            },
-          ];
-        }),
-      ),
-    ),
-  );
-  // Filtering the sentences built once keeps each list item's identity.
-  const sentences = () => allSentences().filter((sentence) => report.isVisible(sentence.run));
-  return (
-    <Show when={sentences().length > 0}>
-      <div class="mt-2.5 text-[0.92em] text-ink-2">
-        <strong>Consistency</strong>
-        <ul class="mx-0 mt-1 mb-0 pl-4.5">
-          <For each={sentences()}>
-            {(sentence) => (
-              <li class={['mt-0.5', { 'text-ink-1': report.focusedRun() === sentence.run }]}>{sentence.text}</li>
-            )}
-          </For>
-        </ul>
-      </div>
-    </Show>
-  );
-}
-
 export function TestCard(props: { readonly test: TestModel }) {
   const report = useReport();
   const hasData = () => props.test.results.some((result) => result && result.groups.length > 0);
@@ -272,7 +220,6 @@ export function TestCard(props: { readonly test: TestModel }) {
                 <DistributionCharts test={props.test} />
               </div>
               <Timelines test={props.test} />
-              <AnalysisNotes test={props.test} />
             </>
           }
         >
@@ -283,6 +230,7 @@ export function TestCard(props: { readonly test: TestModel }) {
             </>
           )}
         </Show>
+        <TestReadings test={props.test} />
         <details class="data-view">
           <summary>Data table: every group, direction and percentile</summary>
           <SummaryTable test={props.test} full={true} />
