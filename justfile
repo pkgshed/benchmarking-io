@@ -111,9 +111,13 @@ frontend-check: frontend-install
 frontend-dev: frontend-install
     cd {{frontend}} && bun run dev
 
-# Fail when the committed types differ from their source.
-check-generated: generate-types
-    git diff --exit-code -- {{frontend}}/src/model/generated.ts
+# Collect the licence texts of the Go modules in diskbench, for "diskbench licences".
+generate-licences:
+    scripts/generate-licences.sh
+
+# Fail when the committed types or licence texts differ from their sources.
+check-generated: generate-types generate-licences
+    git diff --exit-code -- {{frontend}}/src/model/generated.ts internal/licences/go-modules.txt
 
 # Run a short benchmark on tmpfs and write its archive; the numbers measure memory.
 demo-run:

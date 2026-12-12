@@ -142,6 +142,25 @@ func TestRunFlagsRejectInvalidValues(t *testing.T) {
 	}
 }
 
+func TestLicensesIsAnotherNameOfLicences(t *testing.T) {
+	// Act
+	printed, err := run(t, "licenses")
+
+	// Assert
+	require.NoError(t, err)
+	assert.Contains(t, printed, "diskbench includes the following third-party software.")
+}
+
+func TestDescribeLicences(t *testing.T) {
+	// Act
+	described := describeLicences("go text\n", "viewer text\n")
+
+	// Assert
+	assert.Equal(t, "diskbench includes the following third-party software.\n\n"+
+		"Go modules\n==========\n\ngo text\n\n"+
+		"Packages of the viewer page\n===========================\n\nviewer text\n", described)
+}
+
 func TestViewHint(t *testing.T) {
 	tests := map[string]struct {
 		hasViewer bool

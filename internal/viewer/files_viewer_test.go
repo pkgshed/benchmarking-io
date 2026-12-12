@@ -60,6 +60,16 @@ func TestBuiltPageLoadsOnlyFilesOfTheBuild(t *testing.T) {
 	assert.NotContains(t, string(page), "<style", "an inline style would be blocked")
 }
 
+func TestLicencesWithTheViewer(t *testing.T) {
+	// Act
+	text, err := Licences()
+
+	// Assert
+	require.NoError(t, err)
+	assert.Contains(t, text, "echarts")
+	assert.Contains(t, text, "solid-js")
+}
+
 // The page redistributes its packages, whose licences ask for their
 // texts to travel with the code.
 func TestBuildHoldsTheLicencesOfItsPackages(t *testing.T) {

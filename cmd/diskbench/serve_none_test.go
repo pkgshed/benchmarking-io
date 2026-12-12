@@ -20,3 +20,14 @@ func TestServeFailsWithoutTheViewer(t *testing.T) {
 	require.ErrorContains(t, err, "https://github.com/pkgshed/diskbench/releases")
 	assert.Empty(t, printed, "it fails before it prints an address")
 }
+
+func TestLicencesWithoutTheViewer(t *testing.T) {
+	// Act
+	printed, err := run(t, "licences")
+
+	// Assert
+	require.NoError(t, err)
+	assert.Contains(t, printed, "github.com/alecthomas/kong v")
+	assert.Contains(t, printed, "Go standard library and runtime")
+	assert.Contains(t, printed, "built without the viewer page")
+}

@@ -18,3 +18,12 @@ func TestBuildWithoutTheViewer(t *testing.T) {
 	assert.Nil(t, handler)
 	assert.False(t, Included())
 }
+
+func TestLicencesWithoutTheViewer(t *testing.T) {
+	// Act
+	text, err := Licences()
+
+	// Assert
+	require.ErrorIs(t, err, ErrNotIncluded)
+	assert.Empty(t, text)
+}

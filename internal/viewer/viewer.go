@@ -8,8 +8,14 @@ package viewer
 
 import (
 	"errors"
+	"fmt"
+	"io/fs"
 	"net/http"
 )
+
+// licencesFile is the file of the build that holds the licence texts of
+// the packages in the page. The build plugin of web/viewer writes it.
+const licencesFile = "third-party-licences.txt"
 
 // ErrNotIncluded reports a diskbench that was built without the viewer
 // page.
@@ -29,4 +35,19 @@ func Handler() (http.Handler, error) {
 		return nil, err
 	}
 	return newHandler(built), nil
+}
+
+// Licences returns the licence texts of the packages that the viewer
+// page is built from. It fails with ErrNotIncluded in a build without
+// the page.
+func Licences() (string, error) {
+	built, err := files()
+	if err != nil {
+		return "", err
+	}
+	text, err := fs.ReadFile(built, licencesFile)
+	if err != nil {
+		return "", fmt.Errorf("read licences of the viewer page: %w", err)
+	}
+	return string(text), nil
 }
