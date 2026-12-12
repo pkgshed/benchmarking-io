@@ -51,7 +51,6 @@ export interface ViewChoices {
 
 export interface Model {
   readonly title: string;
-  readonly tools: readonly string[];
   readonly percentiles: readonly number[];
   readonly runs: readonly ViewRun[];
   /** The attributes in which the runs differ. Only these tell runs apart, so only these can name them. */
@@ -151,7 +150,6 @@ export function mergeRuns(loaded: readonly LoadedRun[], choices: ViewChoices): M
   }));
   return {
     title: titleOf(runs),
-    tools: [...new Set(reports.map((report) => report.tool))],
     percentiles: reports[0]?.percentiles ?? defaultPercentiles,
     runs,
     nameOptions: differences.map((attribute) => ({ id: attributeId(attribute), title: nameInText(attribute) })),

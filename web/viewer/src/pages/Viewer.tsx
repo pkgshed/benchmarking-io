@@ -7,21 +7,15 @@ import { categoryId } from '../components/common';
 import { ReportTitle } from '../components/Header';
 import { type Section, Sidebar } from '../components/Sidebar';
 import type { Model } from '../model/view';
-import { aboutPath } from '../routes';
 import { LazyRunView } from '../runViewLoader';
-import { createReportState, ReportContext, useReport, useWorkspace, type Workspace } from '../state';
+import { createReportState, ReportContext, useWorkspace, type Workspace } from '../state';
 
+/** What the numbers of the page mean. The About page names what the page is built from. */
 function Colophon() {
-  const report = useReport();
   return (
-    <footer class="pb-4 text-[0.85em] text-ink-2 [&_p]:mt-1">
+    <footer class="pb-4 text-[0.85em] text-ink-2">
       <p>
-        <Show when={report.model.tools.length > 0}>Data from {report.model.tools.join(', ')}. </Show>
         Latencies are fio completion latencies (clat). Throughput uses decimal units: 1 MB/s = 10^6 bytes per second.
-      </p>
-      <p>
-        Charts drawn with Apache ECharts, licensed under the Apache License 2.0; interface built with Solid, MIT. The{' '}
-        <a href={aboutPath}>About page</a> lists everything that diskbench is built from, with its licences.
       </p>
     </footer>
   );
