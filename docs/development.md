@@ -1,0 +1,153 @@
+# Development
+
+This guide is for people who change `diskbench`. It covers how to build it, how to run its tests, how to check a change before you send it, and how the report page, the changelog and the releases work.
+
+## Before you begin
+
+- Go 1.27 or later. The Go tools of the project, such as the linter, are pinned in the repository and need no installation.
+- [just](https://just.systems), which runs the tasks of the project.
+- Only for changes to the report page: [bun](https://bun.sh) and [Node.js](https://nodejs.org), in the versions that [Report page](#report-page) names.
+
+The tests need neither fio nor a disk.
+
+## Build, test and check
+
+To build `diskbench` into the repository root, run the following command:
+
+```sh
+just build
+```
+
+To run the Go tests, run the following command:
+
+```sh
+just test
+```
+
+Before you send a change, run every check that CI runs:
+
+```sh
+just check
+```
+
+`just check` lints and tests the Go code and the report page, validates the change files, and fails when a generated file is out of date. It needs bun and Node.js. A change that users notice also needs a change file, see [Changelog](#changelog).
+
+## Tasks
+
+The [justfile](../justfile) holds the common tasks. Run `just` to list them. The main ones:
+
+| Recipe | Effect |
+| --- | --- |
+| `just build` | Builds `diskbench` into the repository root. |
+| `just check` | Runs every check: Go lint and tests, the change files, frontend lint, types and tests, and the freshness of generated files. |
+| `just lint` | Runs golangci-lint with the rules in [`.golangci.yml`](../.golangci.yml). |
+| `just fmt` | Formats the Go and frontend code. |
+| `just update-golden` | Rewrites the golden files under `testdata/` after an intended output change. |
+| `just generate-types` | Regenerates the TypeScript types of the report data from `internal/report/model.go`. |
+| `just frontend-dev` | Serves the report page with live reload on the data of the Go test fixture. |
+| `just frontend-build` | Builds the report page into `internal/report/frontend/index.html`. |
+| `just demo-report` | Builds a sample report from a short run on tmpfs, so report changes can be checked without wearing a disk. |
+| `just change` | Records a change for the changelog, see [Changelog](#changelog). |
+| `just changes` | Checks the change files and the changelog. |
+
+golangci-lint, tygo, wlz and frz are pinned in their own modules below [`tools`](../tools) and run through `go tool`, so they need no separate installation. Recipes longer than a few lines live in [`scripts`](../scripts).
+
+## Code layout
+
+The code is organized as follows:
+
+| Path | Responsibility |
+| --- | --- |
+| `cmd/diskbench` | Command-line interface |
+| `suite` | Built-in job files and profiles, embedded into the binary |
+| `internal/jobfile` | Job file header, sections, reporting groups and duration estimates |
+| `internal/profile`, `internal/catalogue` | Profiles and suite loading |
+| `internal/target` | Target inspection, device resolution through sysfs, safety checks |
+| `internal/runner` | Running fio, the monitor and `smartctl`; the run manifest |
+| `internal/fio` | Parsing fio's JSON+ output, logs and histograms |
+| `internal/results`, `internal/headline` | Loading runs, timeline analysis, and the headline number of each test |
+| `internal/report` | The run document, JSON and CSV files, and the embedded report page |
+| `internal/archive` | Run archives |
+| `web/report` | The report page: a Solid and TypeScript app built into one HTML file |
+
+## Tests
+
+The tests use recorded fio output and need neither fio nor a disk. They follow the arrange, act, assert pattern with testify and load their inputs from `testdata/` directories. Large expected outputs, such as the CSV exports and the plan text, are golden files compared with `gotest.tools/v3/golden`; after an intended change, review the diff of `just update-golden`. The frontend tests use vitest and cover the formatting, data access, comparison, archive reading and chart building code.
+
+## Report page
+
+The report page lives in [`web/report`](../web/report): a [Solid](https://www.solidjs.com) app in TypeScript, built with Vite and `vite-plugin-singlefile` into one self-contained HTML file. It draws its charts with a tree-shaken build of [Apache ECharts](https://echarts.apache.org). The frontend tools need [bun](https://bun.sh) and [Node.js](https://nodejs.org), which runs Vite and vitest. The `packageManager` field of `web/report/package.json` names the bun version, `web/report/.nvmrc` names the Node.js version, and the lockfile pins every package.
+
+The build writes `internal/report/frontend/index.html`, which is committed and embedded into the Go binary, so building or installing `diskbench` needs Go only. When `diskbench` writes a report, it replaces the page's two placeholders with the report title and the JSON data. `just check` rebuilds the page and fails when the committed file is out of date.
+
+The TypeScript types of the report data are generated from the Go model with [tygo](https://github.com/gzuidhof/tygo), so both sides change together. The Go tests keep the document of a sample run as the golden file `internal/report/testdata/run-report.json.golden`; the frontend tests and the development server use it as their data. Merging runs and comparing them happen only in the page, in `web/report/src/model`.
+
+The page reads archives with its own small zip reader in `web/report/src/archive`, on the browser's `DecompressionStream`. It reads only the entries it needs and checks their size limits and checksums. The Go tests keep the archive of the sample run as the golden file `internal/archive/testdata/fixture.diskbench.zip.golden`, and the frontend tests read the same file, so a format change on either side fails a test.
+
+A build plugin collects the licences of the bundled packages into the page, where the footer shows them under **Third-party licences**.
+
+## Changelog
+
+[`CHANGELOG.md`](../CHANGELOG.md) lists the changes of each release. [wandelzeug](https://github.com/pkgshed/wandelzeug) writes it from change files in `.changes/unreleased`, one Markdown file per change, so branches don't conflict over the changelog. Its configuration is [`.changes/wandelzeug.yaml`](../.changes/wandelzeug.yaml).
+
+When users of `diskbench` notice a change, such as a new option, a changed default or a fixed bug, record it on the same branch:
+
+```sh
+just change
+```
+
+`just change` runs `wlz new`, which asks for the kind of the change, such as `Added` or `Fixed`, and the text of its entry. To record a change without questions, pass them as options:
+
+```sh
+just change --kind Added --body "* TEXT"
+```
+
+Replace `TEXT` with the entry as users read it, for example `` `--keep-data` for `run`, which keeps the data file after the run``. The kinds `Changed` and `Fixed` also take `--breaking` or `--no-breaking`. Commit the change file together with the change. Refactoring, tests and CI need no change file.
+
+`just check` validates the change files and the changelog. Don't edit the changelog between its `wlz` markers by hand: wandelzeug writes the releases there from the change files.
+
+## Continuous integration and releases
+
+Three GitHub Actions workflows in [`.github/workflows`](../.github/workflows) build on each other:
+
+| Workflow | Runs on | Effect |
+| --- | --- | --- |
+| CI | Pushes to `main`, pull requests | Runs `just check` |
+| Release | Pushed version tags such as `v1.2.0` | Runs the CI checks, then builds, signs and publishes the release with [GoReleaser](https://goreleaser.com): the archives, the container image, and the notes from the changelog |
+| Release rehearsal | Pushes to `main`, pull requests | Releases the pending changes with frz in the runner's checkout, then runs the release's GoReleaser steps without publishing, and builds and checks the container image |
+
+The workflows install the tool versions the repository names: Go from `go.mod`, Node.js and bun as described in [Report page](#report-page), and `just` from the CI workflow. GoReleaser and cosign are the exceptions to the `tools` modules: their versions are pinned in `.github/workflows/goreleaser.yml`, and their actions install them there. [`.goreleaser.yaml`](../.goreleaser.yaml) configures the release: `tar.gz` archives for Linux on amd64 and arm64, a checksum file, and the container image. The description of each GitHub release holds the notes of its version from the changelog, which `frz notes` renders. The configuration fixes timestamps, owners and file modes, so rebuilding a commit gives identical archives.
+
+The [`Dockerfile`](../Dockerfile) describes the container image: an Alpine Linux base, pinned by its digest, with fio and smartmontools, pinned by their versions. GoReleaser copies the binaries that it built into the image, for amd64 and arm64, and pushes the image to the GitHub container registry as `ghcr.io/pkgshed/diskbench`, with the version and `latest` as its tags. A pre-release doesn't move `latest`. The workflow also pins the QEMU and BuildKit images that build the image.
+
+GoReleaser signs each archive, the checksum file and the pushed image with cosign, as [Verify a release](verify.md) describes. The release workflow grants the job the identity token that cosign signs with, so the repository holds no signing key.
+
+The rehearsal runs `frz release` in the runner's checkout. When no change is pending, it records a stand-in change first. It then builds the release with its notes, without publishing, and checks that the binary reports the new tag and that the archives match their checksums. GoReleaser builds images only while it publishes, so the rehearsal builds them with a snapshot, which pushes nothing. [`scripts/check-image.sh`](../scripts/check-image.sh) then runs three short jobs in the amd64 image, and the arm64 image must start `diskbench` and fio under emulation. The rehearsal installs cosign but signs nothing, because every signature goes into the public log of Sigstore. A passing rehearsal and CI run on a commit of `main` mean that releasing that commit succeeds, except for the signing, the login to the registry and the push of the image, which only a release runs.
+
+Releases use [freigabezeug](https://github.com/pkgshed/freigabezeug), which runs the pinned wlz as its engine, as [`.changes/freigabezeug.yaml`](../.changes/freigabezeug.yaml) configures. To release the pending changes of `main` after its CI and rehearsal passed:
+
+1. Check the release without changing anything:
+
+   ```sh
+   just release --dry-run
+   ```
+
+   The output names the version, which the kinds of the pending changes decide, for example `0.1.0`.
+
+2. Release:
+
+   ```sh
+   just release
+   ```
+
+   frz has wandelzeug write the release into `CHANGELOG.md` and delete its change files, commits the result as `release VERSION`, and tags the commit with an annotated tag such as `v0.1.0`. git signs the tag when `tag.gpgSign` is on. frz pushes nothing.
+
+3. Push the release commit and its tag:
+
+   ```sh
+   git push --atomic origin main TAG
+   ```
+
+   Replace `TAG` with the tag that frz created, for example `v0.1.0`. The tag starts the release workflow, which signs and publishes the GitHub release and the container image.
+
+To see the notes of a release as its GitHub release shows them, run `just release-notes VERSION`, for example `just release-notes 0.1.0`. `diskbench --version` of a released binary reports its tag.
