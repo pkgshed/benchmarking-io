@@ -50,14 +50,14 @@ function RunStanding(props: { readonly run: RunIndex }) {
       <Show
         when={props.run !== report.baseline}
         fallback={
-          <p class="text-[0.88em] text-ink-2">
-            <strong class="text-ink-1">Baseline</strong>, the others are compared with it
+          <p class="text-[0.88em]">
+            <strong class="text-ink-1">Baseline</strong>
           </p>
         }
       >
         <p class="text-[0.88em] text-ink-2">
           <strong class={isBetter() ? 'text-good' : 'text-ink-1'}>{format.percent(score()?.overall)}</strong> of the
-          baseline, over {score()?.entries ?? 0} tests
+          baseline
         </p>
       </Show>
     </Show>
@@ -105,18 +105,18 @@ function runActions(report: ReportState, run: RunIndex): Action[] {
   return entries.filter((entry) => entry.offered);
 }
 
-/** One open run: its colour and name, how it stands, and the menu of what can be done to it. */
+/**
+ * One open run: its colour and name, what the page calls it, how it
+ * stands, and the menu of what can be done to it. The card always names
+ * the run by its name; the run details show its profile and start.
+ */
 function RunCard(props: { readonly run: RunIndex }) {
   const report = useReport();
   const run = () => report.model.runs[props.run];
-  // While the page names runs by something else, the card keeps the name in view.
-  const context = () => {
+  // What the page calls the run while it names runs by something else, such as the I/O engine.
+  const shownAs = () => {
     const current = run();
-    if (!current) {
-      return '';
-    }
-    const where = `${current.profile.name} profile, ${current.startedAt}`;
-    return current.label === current.name ? where : `${current.name}, ${where}`;
+    return current && current.label !== current.name ? current.label : undefined;
   };
   return (
     <li
@@ -144,12 +144,12 @@ function RunCard(props: { readonly run: RunIndex }) {
           onBlur={() => report.focus(null)}
         >
           <Swatch run={props.run} hollow={!report.isVisible(props.run)} />
-          <span class="wrap-anywhere">{run()?.label}</span>
+          <span class="wrap-anywhere">{run()?.name}</span>
         </button>
-        <ActionMenu label={`Actions for ${run()?.label ?? 'the run'}`} actions={runActions(report, props.run)} />
+        <ActionMenu label={`Actions for ${run()?.name ?? 'the run'}`} actions={runActions(report, props.run)} />
       </div>
+      <Show when={shownAs()}>{(label) => <p class="wrap-anywhere">shown as {label()}</p>}</Show>
       <RunStanding run={props.run} />
-      <p class="text-[0.88em] text-ink-2">{context()}</p>
     </li>
   );
 }
@@ -326,7 +326,7 @@ function SidebarStrip() {
       <For each={runIndices(report.model)}>
         {(run) => (
           <HintedButton
-            label={`Show or hide ${report.model.runs[run]?.label ?? 'the run'}`}
+            label={`Show or hide ${report.model.runs[run]?.name ?? 'the run'}`}
             side="right"
             class={[stripButton, 'border-solid disabled:cursor-default']}
             aria-pressed={report.isVisible(run) ? 'true' : 'false'}

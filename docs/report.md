@@ -78,7 +78,7 @@ The page calls each run by its name. When the runs differ in a setting, in somet
 
 - A run is called by its label when it has one for the entry, and otherwise by what `diskbench` recorded.
 - Runs that share a value add their name in brackets, and a run without a value keeps its name.
-- The run details then list the names of the runs in a row of their own.
+- The run details then list the names of the runs in a row of their own. The run cards in the sidebar keep the name of each run as their title, and say what the page shows the run as.
 - The choice lasts while the page is open, and no file keeps it. The `comparison.csv` and `scores.csv` downloads always use the names of the runs.
 
 The page computes the comparison itself, from each run's headline numbers. For each test, the comparison takes its headline metric: the best point of a sweep, one value per group for tests with several groups, and one value otherwise. Each value becomes a ratio to the baseline, oriented so that above 1 is better: throughput ratios divide the run by the baseline, latency ratios the baseline by the run. A run's score is the geometric mean of its ratios, overall and per category, so one extreme test can't dominate. Preparation jobs don't count.

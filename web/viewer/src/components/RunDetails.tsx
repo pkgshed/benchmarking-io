@@ -135,7 +135,7 @@ export function RunDetails() {
               </tr>
             </thead>
             <tbody>
-              {/* While an attribute names the runs, their names show nowhere else. */}
+              {/* While an attribute names the runs, their names show nowhere else in the report. */}
               <Show when={report.model.nameBy !== null}>
                 <tr>
                   <th>Name</th>
