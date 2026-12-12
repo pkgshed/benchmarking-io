@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -15,6 +16,9 @@ import (
 
 // assetReference finds the scripts and styles that the built page loads.
 var assetReference = regexp.MustCompile(`(?:src|href)="/(assets/[^"]+)"`)
+
+// scriptTag finds the opening tag of every script element.
+var scriptTag = regexp.MustCompile(`<script[^>]*>`)
 
 func TestBuildWithTheViewer(t *testing.T) {
 	// Act
@@ -50,6 +54,28 @@ func TestBuiltPageLoadsOnlyFilesOfTheBuild(t *testing.T) {
 		_, err := fs.Stat(built, reference[1])
 		require.NoError(t, err, reference[1])
 	}
-	assert.NotRegexp(t, `<script(?: type="module")?>`, string(page), "an inline script would be blocked")
+	for _, script := range scriptTag.FindAllString(string(page), -1) {
+		assert.Contains(t, script, "src=", "an inline script would be blocked")
+	}
 	assert.NotContains(t, string(page), "<style", "an inline style would be blocked")
+}
+
+// The page redistributes its packages, whose licences ask for their
+// texts to travel with the code.
+func TestBuildHoldsTheLicencesOfItsPackages(t *testing.T) {
+	// Arrange
+	built, err := files()
+	require.NoError(t, err)
+
+	// Act
+	text, textErr := fs.ReadFile(built, "third-party-licences.txt")
+	module, moduleErr := fs.ReadFile(built, "third-party-licences.js")
+
+	// Assert
+	require.NoError(t, textErr)
+	require.NoError(t, moduleErr)
+	for _, name := range []string{"echarts", "zrender", "solid-js", "Apache License", "MIT License"} {
+		assert.Contains(t, string(text), name)
+	}
+	assert.True(t, strings.HasPrefix(string(module), "export default "), "the page loads the texts as a script module")
 }

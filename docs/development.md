@@ -96,7 +96,7 @@ The TypeScript types of the report data are generated from the Go model with [ty
 
 The page reads archives with its own small zip reader in `web/viewer/src/archive`, on the browser's `DecompressionStream`. It reads only the entries it needs and checks their size limits and checksums. The Go tests keep the archive of the sample run as the golden file `internal/archive/testdata/fixture.diskbench.zip.golden`, and the frontend tests read the same file, so a format change on either side fails a test.
 
-A build plugin collects the licences of the bundled packages into the page, where the footer shows them under **Third-party licences**.
+A build plugin, `web/viewer/build/notices.ts`, collects the licence texts of every package that ends up in the build, including the code that loads on demand. It writes them next to the page, as `third-party-licences.txt` and as a script module with the same text. The footer of the page shows them under **Third-party licences**. It loads the script module for that, because the security policy forbids the page to fetch a file. The build fails when a package has no licence text.
 
 ## Changelog
 

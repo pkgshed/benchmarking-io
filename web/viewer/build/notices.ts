@@ -1,11 +1,12 @@
 // A Vite plugin that collects the licence texts of every npm package in
-// the bundle and inlines them into the page. The report redistributes
-// Apache ECharts and Solid, whose licences ask for their notices to
-// travel with the code.
+// the build and writes them into files of the build. The viewer page
+// redistributes Apache ECharts and Solid, whose licences ask for their
+// notices to travel with the code. The plugin looks at every chunk, so
+// packages in code that loads on demand count as well.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import type { Plugin } from 'vite';
-import { thirdPartyNoticesId } from '../src/shared/notices.ts';
+import { licencesModuleFile, licencesTextFile } from '../src/shared/notices.ts';
 
 const noticeFiles = /^(licen[cs]e|notice)(\.(md|txt))?$/i;
 
@@ -47,10 +48,6 @@ function noticeText(notices: readonly PackageNotice[]): string {
     .join(`\n\n${'-'.repeat(72)}\n\n`);
 }
 
-// The text sits in a text/plain script element, which ends only at a
-// closing script tag; breaking up "</" keeps such a tag out.
-const scriptSafe = (text: string): string => text.replaceAll('</', '<\\/');
-
 export function thirdPartyNotices(): Plugin {
   return {
     name: 'diskbench-third-party-notices',
@@ -79,12 +76,20 @@ export function thirdPartyNotices(): Plugin {
             all.findIndex((other) => other.name === notice.name && other.version === notice.version) === index,
         );
 
-      const page = bundle['index.html'];
-      if (page?.type !== 'asset' || typeof page.source !== 'string') {
-        this.error('index.html is missing from the bundle');
+      // A package without a licence text must not slip into a release
+      // unnoticed, so the build stops and names it.
+      const unlicensed = notices.filter((notice) => notice.texts.length === 0);
+      if (unlicensed.length > 0) {
+        this.error(`no licence text found for: ${unlicensed.map((notice) => notice.name).join(', ')}`);
       }
-      const element = `<script type="text/plain" id="${thirdPartyNoticesId}">${scriptSafe(noticeText(notices))}</script>`;
-      page.source = page.source.replace('</body>', `${element}\n</body>`);
+
+      const text = `${noticeText(notices)}\n`;
+      this.emitFile({ type: 'asset', fileName: licencesTextFile, source: text });
+      this.emitFile({
+        type: 'asset',
+        fileName: licencesModuleFile,
+        source: `export default ${JSON.stringify(text)};\n`,
+      });
     },
   };
 }
