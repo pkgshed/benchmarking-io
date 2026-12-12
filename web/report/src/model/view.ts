@@ -15,6 +15,8 @@ export interface LoadedRun {
 }
 
 export interface ViewRun extends RunModel {
+  /** What the page calls the run in legends, chips and tables. */
+  readonly label: string;
   readonly key: string;
   readonly slot: number;
   readonly source: string;
@@ -45,7 +47,7 @@ export function titleOf(runs: readonly RunModel[]): string {
   if (runs.length === 0) {
     return 'Disk benchmark viewer';
   }
-  return runs.length === 1 ? `Disk benchmark: ${runs[0]?.label}` : 'Disk benchmark comparison';
+  return runs.length === 1 ? `Disk benchmark: ${runs[0]?.name}` : 'Disk benchmark comparison';
 }
 
 function mergeTests(reports: readonly RunReport[]): TestModel[] {
@@ -107,7 +109,13 @@ export function mergeRuns(loaded: readonly LoadedRun[], baselineKey: string | nu
     0,
     loaded.findIndex((run) => run.key === baselineKey),
   );
-  const runs = loaded.map((run) => ({ ...run.report.run, key: run.key, slot: run.slot, source: run.source }));
+  const runs = loaded.map((run) => ({
+    ...run.report.run,
+    label: run.report.run.name,
+    key: run.key,
+    slot: run.slot,
+    source: run.source,
+  }));
   return {
     title: titleOf(runs),
     tools: [...new Set(reports.map((report) => report.tool))],

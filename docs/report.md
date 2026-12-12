@@ -51,6 +51,7 @@ Every run archive holds the values of its run as CSV files, in its `csv` directo
 | `latency-percentiles.csv` | Latency distributions, one row per percentile |
 | `timeseries.csv` | Per-second IOPS, MB/s and latency percentiles |
 | `device-timeseries.csv` | Per-second device utilization, queue size, IOPS, MB/s, await and temperature |
+| `labels.csv` | The labels of the run, one row per label: run, key and value |
 
 Throughput uses decimal units, as drive specifications do: 1 MB/s is 10^6 bytes per second. Latencies in CSV files are in microseconds.
 

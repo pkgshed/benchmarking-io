@@ -40,7 +40,7 @@ mkdir -p "${work}/target" "${work}/results"
   --volume "${work}/results:/work/results" \
   "${image}" run \
   --target /target \
-  --label "image check" \
+  --name "image check" \
   --profile quick \
   --only prepare/fill,random/randread-4k-qd32,durability/write-4k-fdatasync \
   --size 64MiB \

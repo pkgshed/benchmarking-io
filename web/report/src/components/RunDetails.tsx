@@ -3,6 +3,7 @@ import { For, Show } from 'solid-js';
 import * as format from '../format';
 import type { RunIndex } from '../model/access';
 import type { HealthModel, RunModel } from '../model/generated';
+import type { ViewRun } from '../model/view';
 import { useReport } from '../state';
 import { Notice, RunCell } from './common';
 
@@ -50,7 +51,7 @@ const rows: readonly (readonly [string, (run: RunModel) => string])[] = [
   ['fio', (run) => run.system.fioVersion],
 ];
 
-function DiskHealth(props: { readonly run: RunModel; readonly disk: HealthModel }) {
+function DiskHealth(props: { readonly run: ViewRun; readonly disk: HealthModel }) {
   const report = useReport();
   const title = () => `Drive health of ${props.disk.disk}${report.isComparison ? ` (${props.run.label})` : ''}`;
   // Changed values first: those are the ones a run explains.
@@ -102,7 +103,7 @@ function DiskHealth(props: { readonly run: RunModel; readonly disk: HealthModel 
 
 export function RunDetails() {
   const report = useReport();
-  const runOf = (run: RunIndex): RunModel | undefined => report.model.runs[run];
+  const runOf = (run: RunIndex): ViewRun | undefined => report.model.runs[run];
   const cell = (run: RunIndex, read: (model: RunModel) => string): string => {
     const model = runOf(run);
     return (model && read(model)) || format.missing;

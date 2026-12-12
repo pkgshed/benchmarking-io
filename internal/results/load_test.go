@@ -39,7 +39,7 @@ func TestLoadFixture(t *testing.T) {
 	run := loadFixture(t)
 
 	// Assert
-	assert.Equal(t, "Fixture disk", run.Manifest.Label)
+	assert.Equal(t, "Fixture disk", run.Manifest.Name)
 	assert.Len(t, run.Tests, 6)
 
 	skipped := findTest(t, run, "trim/randtrim-1m")

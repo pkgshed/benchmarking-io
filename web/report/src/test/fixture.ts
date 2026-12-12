@@ -16,7 +16,7 @@ export const loadRunReport = (): RunReport => checkRunReport(JSON.parse(readFile
 /** Two runs to compare: the fixture, and a relabelled copy of it. */
 export function twoRuns(): LoadedRun[] {
   const report = loadRunReport();
-  const copy = { ...report, run: { ...report.run, label: `${report.run.label} copy` } };
+  const copy = { ...report, run: { ...report.run, name: `${report.run.name} copy` } };
   return [
     { key: 'run-0', slot: 0, source: 'page', report },
     { key: 'run-1', slot: 1, source: 'copy.diskbench.zip', report: copy },

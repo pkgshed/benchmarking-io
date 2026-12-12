@@ -62,7 +62,10 @@ func TestRunFlagsParse(t *testing.T) {
 		"--runtime", "sustained=45m",
 		"--runtime", "burst=30s",
 		"--only", "random,latency",
-		"--ioengine", "io_uring")
+		"--ioengine", "io_uring",
+		"--name", "990 Pro, ext4",
+		"--label", "raid=raid10",
+		"--label", "note=cache off, queue=none")
 
 	// Assert
 	require.NoError(t, err)
@@ -77,6 +80,37 @@ func TestRunFlagsParse(t *testing.T) {
 	}, plan.Runtime)
 	assert.Equal(t, []string{"random", "latency"}, plan.Only)
 	assert.Equal(t, "io_uring", plan.IOEngine)
+	assert.Equal(t, "990 Pro, ext4", plan.Name)
+	assert.Equal(t, []string{"raid=raid10", "note=cache off, queue=none"}, plan.Label, "a comma stays part of the value")
+}
+
+func TestParseLabels(t *testing.T) {
+	// Act
+	parsed, err := parseLabels([]string{"raid=raid10", "os=Debian 14"})
+
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"raid": "raid10", "os": "Debian 14"}, parsed,
+		"a label may use the key of a detected fact, such as os")
+}
+
+func TestDescribeLabels(t *testing.T) {
+	tests := map[string]struct {
+		labels map[string]string
+		want   string
+	}{
+		"none":   {nil, "none"},
+		"sorted": {map[string]string{"raid": "raid10", "cooling": "heatsink"}, "cooling=heatsink, raid=raid10"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Act
+			described := describeLabels(test.labels)
+
+			// Assert
+			assert.Equal(t, test.want, described)
+		})
+	}
 }
 
 func TestRunFlagsRejectInvalidValues(t *testing.T) {
@@ -89,6 +123,10 @@ func TestRunFlagsRejectInvalidValues(t *testing.T) {
 		"negative settle":    {[]string{"--settle-time=-5s"}, "negative"},
 		"unknown engine":     {[]string{"--ioengine", "spdk"}, "libaio"},
 		"unparsable size":    {[]string{"--size", "huge"}, "unknown unit"},
+		"label as a name":    {[]string{"--label", "990 Pro 2TB"}, "to name the run, use --name"},
+		"label of a setting": {[]string{"--label", "ioengine=io_uring"}, "set it with --ioengine"},
+		"label set twice":    {[]string{"--label", "raid=raid1", "--label", "raid=raid10"}, "set twice"},
+		"label without key":  {[]string{"--label", "=raid10"}, "the key is empty"},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {

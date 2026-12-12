@@ -81,10 +81,11 @@ func TestWriteLaysOutEntries(t *testing.T) {
 	assert.Equal(t, []string{ManifestName, ReportName}, names[:2], "the manifest comes first")
 	assert.Equal(t, []string{
 		"csv/summary.csv", "csv/latency-percentiles.csv", "csv/timeseries.csv", "csv/device-timeseries.csv",
-	}, names[2:6])
+		"csv/labels.csv",
+	}, names[2:7])
 	assert.Contains(t, names, "raw/run.json")
 	assert.Contains(t, names, "raw/jobs/random/randread-4k-qd32/fio.json")
-	assert.True(t, slices.IsSorted(names[6:]), "raw files are sorted")
+	assert.True(t, slices.IsSorted(names[7:]), "raw files are sorted")
 	for _, name := range names {
 		assert.False(t, strings.HasPrefix(name, "raw/report/"), "the report directory stays out: %s", name)
 	}
@@ -104,8 +105,8 @@ func TestWriteDescribesTheArchive(t *testing.T) {
 	require.NoError(t, json.Unmarshal(readEntry(t, archive, ReportName), &document))
 
 	// Assert
-	assert.Equal(t, Manifest{Format: Format, SchemaVersion: report.SchemaVersion, Label: "Fixture disk", Tool: "diskbench test"}, manifest)
-	assert.Equal(t, "Fixture disk", document.Run.Label)
+	assert.Equal(t, Manifest{Format: Format, SchemaVersion: report.SchemaVersion, Name: "Fixture disk", Tool: "diskbench test"}, manifest)
+	assert.Equal(t, "Fixture disk", document.Run.Name)
 	assert.Len(t, document.Tests, 5)
 }
 

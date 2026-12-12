@@ -44,7 +44,7 @@ const (
 type Manifest struct {
 	Format        string `json:"format"`
 	SchemaVersion int    `json:"schemaVersion"`
-	Label         string `json:"label"`
+	Name          string `json:"name"`
 	Tool          string `json:"tool"`
 }
 
@@ -88,7 +88,7 @@ func writeContent(writer *entryWriter, run results.Run, tool string) error {
 	manifestJSON, err := json.MarshalIndent(Manifest{
 		Format:        Format,
 		SchemaVersion: report.SchemaVersion,
-		Label:         run.Manifest.Label,
+		Name:          run.Manifest.Name,
 		Tool:          tool,
 	}, "", "  ")
 	if err != nil {

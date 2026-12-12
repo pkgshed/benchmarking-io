@@ -60,10 +60,10 @@ The quick profile takes about seven minutes and writes a working set of 4 GiB to
 2. Run the profile:
 
    ```sh
-   diskbench run --target TARGET_DIR --profile quick --label "LABEL"
+   diskbench run --target TARGET_DIR --profile quick --name "NAME"
    ```
 
-   Replace `LABEL` with a name for this run, for example `990 Pro 2TB, ext4`. Without `--label`, the run is named after the disk model.
+   Replace `NAME` with a name for this run, for example `990 Pro 2TB, ext4`. Without `--name`, the run is named after the disk model. To record more about the run, such as its RAID level, add labels, as [Name and label a run](docs/usage.md#name-and-label-a-run) describes.
 
 3. Look at the run. When the run ends, `diskbench` prints the path of its run archive, for example `results/20261211T150301Z-990-pro-2tb-ext4.diskbench.zip`. Serve the viewer page:
 

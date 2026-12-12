@@ -16,9 +16,45 @@ import (
 	"github.com/pkgshed/diskbench/internal/results"
 )
 
-// SchemaVersion changes when RunReport changes incompatibly.
-// The page refuses documents of another version.
-const SchemaVersion = 1
+// SchemaVersion changes when RunReport changes incompatibly. The page
+// refuses documents of a version that it cannot read. Version 2 renamed
+// the label of a run to its name and added the labels.
+const SchemaVersion = 2
+
+// LabelSchemaVersion is the version that diskbench 0.1.0 wrote. It kept
+// the name of a run in the label field and had no labels. The page
+// still reads it.
+const LabelSchemaVersion = 1
+
+// The fact keys below name what diskbench configured or detected about a
+// run. Labels share their namespace: a label may not use the key of a
+// setting, and a label with the key of a detected fact is shown next to
+// what diskbench detected. The comment stays apart from the block, so
+// the generated TypeScript does not repeat it above every key.
+
+const (
+	// Settings of a run. Each has a flag of its own.
+	FactName       = "name"
+	FactProfile    = "profile"
+	FactSize       = "size"
+	FactIOEngine   = "ioengine"
+	FactTarget     = "target"
+	FactRuntime    = "runtime"
+	FactRampTime   = "ramp-time"
+	FactSettleTime = "settle-time"
+
+	// What diskbench detected. Its user may know better, for example the
+	// drive behind a virtual disk or the host of a container.
+	FactHost       = "host"
+	FactOS         = "os"
+	FactKernel     = "kernel"
+	FactCPU        = "cpu"
+	FactMemory     = "memory"
+	FactFilesystem = "filesystem"
+	FactDevice     = "device"
+	FactDisk       = "disk"
+	FactFio        = "fio"
+)
 
 // MaxRuns caps a comparison at the eight colours of the report palette.
 // A ninth run would need a ninth hue, which colour-blind readers could
@@ -51,7 +87,10 @@ type RunReport struct {
 
 // RunModel describes one run and its setup.
 type RunModel struct {
-	Label string `json:"label"`
+	// Name is what the page calls the run.
+	Name string `json:"name"`
+	// Labels are the free-text labels that the user gave the run.
+	Labels map[string]string `json:"labels"`
 	// Tool names the diskbench that ran the benchmark.
 	Tool      string          `json:"tool"`
 	Status    string          `json:"status" tstype:"'running' | 'completed' | 'interrupted'"`

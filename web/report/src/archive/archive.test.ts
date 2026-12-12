@@ -12,7 +12,14 @@ const goldenArchive = (): Blob =>
     readFileSync(new URL('../../../../internal/archive/testdata/fixture.diskbench.zip.golden', import.meta.url)),
   ]);
 
-const manifest = JSON.stringify({ format: 'diskbench-run-archive', schemaVersion: 1, label: 'x', tool: 'test' });
+// diskbench 0.1.0 wrote this archive of the same run. Its run document
+// has schema 1, which kept the name of a run in its label field.
+const archiveOfVersion010 = (): Blob =>
+  new Blob([
+    readFileSync(new URL('../../../../internal/archive/testdata/archive-0.1.0.diskbench.zip', import.meta.url)),
+  ]);
+
+const manifest = JSON.stringify({ format: 'diskbench-run-archive', schemaVersion: 2, name: 'x', tool: 'test' });
 
 describe('readRunArchive', () => {
   it('reads the run document of an archive diskbench wrote', async () => {
@@ -24,6 +31,21 @@ describe('readRunArchive', () => {
 
     // Assert
     expect(report).toEqual(loadRunReport());
+  });
+
+  it('reads an archive of diskbench 0.1.0, whose label becomes the name', async () => {
+    // Arrange
+    const file = archiveOfVersion010();
+
+    // Act
+    const report = await readRunArchive(file);
+
+    // Assert
+    expect(report.schemaVersion).toBe(2);
+    expect(report.run.name).toBe('Fixture disk');
+    expect(report.run.labels).toEqual({});
+    expect(report.run).not.toHaveProperty('label');
+    expect(report.tests.map((test) => test.id)).toEqual(loadRunReport().tests.map((test) => test.id));
   });
 
   it.each([
@@ -41,8 +63,16 @@ describe('readRunArchive', () => {
     ],
     [
       'a run document of a newer schema',
-      storedZip({ 'diskbench-archive.json': manifest, 'run-report.json': '{"schemaVersion": 2}' }),
+      storedZip({ 'diskbench-archive.json': manifest, 'run-report.json': '{"schemaVersion": 3}' }),
       'open it with a newer diskbench viewer',
+    ],
+    [
+      'a run document without the name of its run',
+      storedZip({
+        'diskbench-archive.json': manifest,
+        'run-report.json': '{"schemaVersion": 2, "run": {}, "tests": [], "headlines": []}',
+      }),
+      'lacks the name or the labels of its run',
     ],
     [
       'a run document that is not JSON',

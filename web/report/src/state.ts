@@ -47,7 +47,7 @@ export interface Workspace {
 const darkSchemeQuery = '(prefers-color-scheme: dark)';
 
 const sameRun = (a: RunReport, b: RunReport): boolean =>
-  a.run.label === b.run.label && a.run.startedAt === b.run.startedAt;
+  a.run.name === b.run.name && a.run.startedAt === b.run.startedAt;
 
 /**
  * Admits new runs while colour slots last, each into the first free
@@ -58,7 +58,7 @@ function admit(loaded: readonly LoadedRun[], sources: readonly RunSource[], next
   const errors: LoadError[] = [];
   for (const { report, source } of sources) {
     if (admitted.some((run) => sameRun(run.report, report))) {
-      errors.push({ source, reason: `the run ${report.run.label} is already open` });
+      errors.push({ source, reason: `the run ${report.run.name} is already open` });
       continue;
     }
     const used = new Set(admitted.map((run) => run.slot));

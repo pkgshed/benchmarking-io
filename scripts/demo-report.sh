@@ -21,7 +21,7 @@ go build -o "${workspace}/diskbench" ./cmd/diskbench
 "${workspace}/diskbench" run \
   --target "${workspace}/target" \
   --results "${workspace}/results" \
-  --label "tmpfs demo" \
+  --name "tmpfs demo" \
   --profile quick \
   --size 256MiB \
   --ramp-time 1s \
