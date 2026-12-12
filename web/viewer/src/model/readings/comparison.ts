@@ -1,9 +1,10 @@
 // The reading of a comparison: how each run fares against the baseline
 // across all scored tests.
-import { entryLabel, runIndices, scoredEntries } from '../access';
+import { entryLabel, type RunIndex, runIndices, scoredEntries } from '../access';
 import type { EntryModel } from '../compare';
 import type { Model } from '../view';
 import { change, medianOf, type Reading } from './reading';
+import { withinVariation } from './variation';
 
 // Ratios within this band around 1 count as about equal. A run that does
 // better or worse in this share of the tests does so clearly.
@@ -55,6 +56,7 @@ export function comparisonReadings(model: Model): Reading[] {
         (low, item) => (low && low.ratio <= item.ratio ? low : item),
         undefined,
       );
+      const varied = ratios.filter((item) => withinVariation(model, item.entry, run as RunIndex) !== null).length;
       const clear = clearShare * ratios.length;
       const meaning =
         better.length >= clear
@@ -75,7 +77,10 @@ export function comparisonReadings(model: Model): Reading[] {
             `Did ${countsText(baselineLabel, ratios.length, better.length, worse.length, equal)}; ` +
             `the median difference is ${change(median)}.` +
             (gain ? ` Largest gain: ${entryLabel(gain.entry)} (${change(gain.ratio)}).` : '') +
-            (loss ? ` Largest loss: ${entryLabel(loss.entry)} (${change(loss.ratio)}).` : ''),
+            (loss ? ` Largest loss: ${entryLabel(loss.entry)} (${change(loss.ratio)}).` : '') +
+            (varied > 0
+              ? ` ${varied} of the differences ${varied === 1 ? 'is' : 'are'} smaller than how much the runs varied from second to second.`
+              : ''),
           meaning,
           // The summary of a comparison leads its findings.
           weight: 1,

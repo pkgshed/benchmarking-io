@@ -4,6 +4,7 @@ import type { RunIndex } from '../access';
 import type { Model } from '../view';
 import { pageCacheReadings } from './cache';
 import { comparisonReadings } from './comparison';
+import { thermalReadings, wearReadings } from './drive';
 import { durabilityReadings } from './durability';
 import { asymmetryReadings, tailReadings } from './latency';
 import { cpuReadings, linkReadings } from './plausibility';
@@ -11,6 +12,7 @@ import { byImportance, type Reading } from './reading';
 import { referenceReadings } from './reference';
 import { saturationReadings } from './sweep';
 import { consistencyReadings, spikeReadings } from './timeline';
+import { variationReadings } from './variation';
 
 export type { Reading, Severity } from './reading';
 
@@ -26,7 +28,10 @@ const readers: readonly ((model: Model) => Reading[])[] = [
   asymmetryReadings,
   consistencyReadings,
   spikeReadings,
+  thermalReadings,
+  variationReadings,
   cpuReadings,
+  wearReadings,
 ];
 
 /** Every reading of the page, in the order of the readers, and within one reader in page order. */
@@ -61,6 +66,10 @@ export function findingsOf(readings: readonly Reading[], isVisible: (run: RunInd
     )
     .slice(0, findingsLimit);
 }
+
+/** What the page knows about a whole run beyond its findings and notices, for the run details. */
+export const runReadingsOf = (readings: readonly Reading[], run: RunIndex): Reading[] =>
+  readings.filter((reading) => reading.testId === null && reading.severity === 'info' && reading.run === run);
 
 /** Warnings about a whole run, which the overview shows as notices. */
 export const runWarningsOf = (readings: readonly Reading[], run: RunIndex): Reading[] =>

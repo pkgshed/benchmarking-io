@@ -1,10 +1,11 @@
 // Dot plots of every test's headline number, absolute and relative to
 // the baseline. Log scales let tests of very different speed share an
 // axis, and dots, unlike bars, imply no zero baseline.
+
 import * as format from '../format';
 import { type MetricKind, metricText, type RunIndex } from '../model/access';
 import type { EntryModel } from '../model/compare';
-import type { ChartOption } from './echarts';
+import type { ChartOption, ScatterSeriesOption } from './echarts';
 import {
   baseOption,
   type ChartInputs,
@@ -12,6 +13,7 @@ import {
   coordinate,
   dotSeries,
   itemTooltip,
+  runColour,
   runOfSeriesId,
   valueAxis,
   verticalMarker,
@@ -67,22 +69,38 @@ export function headlineOption(inputs: ChartInputs, kind: MetricKind, entries: r
 export const comparableEntries = (entries: readonly EntryModel[], baseline: RunIndex): EntryModel[] =>
   entries.filter((entry) => entry.ratios.some((ratio, run) => run !== baseline && format.isNumber(ratio)));
 
+/** Whether the difference of a run in an entry is smaller than how much the runs varied from second to second. */
+export type VariationCheck = (entry: EntryModel, run: RunIndex) => boolean;
+
+/** A dot of the relative chart: a ratio and a row, plain or with a style of its own. */
+type RelativeDot = [number, number] | { value: [number, number]; itemStyle: ScatterSeriesOption['itemStyle'] };
+
 export function relativeOption(
   inputs: ChartInputs,
   entries: readonly EntryModel[],
   labels: readonly string[],
   baseline: RunIndex,
+  withinVariation: VariationCheck = () => false,
 ): ChartOption {
   const baselineLabel = inputs.runs[baseline]?.label ?? '';
+  // A hollow dot marks a difference smaller than how much the runs varied from second to second.
+  const hollow = (run: RunIndex) => ({
+    color: inputs.chrome.surface,
+    borderColor: runColour(inputs, run),
+    borderWidth: 2,
+  });
   const series = inputs.visibleRuns
     .filter((run) => run !== baseline)
     .map((run) =>
       dotSeries(
         inputs,
         run,
-        entries.flatMap((entry, row) => {
+        entries.flatMap((entry, row): RelativeDot[] => {
           const ratio = entry.ratios[run];
-          return format.isNumber(ratio) ? [[ratio, row]] : [];
+          if (!format.isNumber(ratio)) {
+            return [];
+          }
+          return withinVariation(entry, run) ? [{ value: [ratio, row], itemStyle: hollow(run) }] : [[ratio, row]];
         }),
       ),
     );
@@ -103,10 +121,17 @@ export function relativeOption(
       name: `Relative to ${baselineLabel} (higher is better)`,
     }),
     yAxis: categoryAxis(inputs, { data: labels, inverse: true }),
-    tooltip: itemTooltip(inputs, (params) => ({
-      title: labels[coordinate(params, 1) ?? 0] ?? '',
-      value: `${format.percent(coordinate(params, 0))} of baseline`,
-    })),
+    tooltip: itemTooltip(inputs, (params) => {
+      const row = coordinate(params, 1) ?? 0;
+      const run = runOfSeriesId(params.seriesId);
+      const entry = entries[row];
+      const varied = entry !== undefined && run !== null && withinVariation(entry, run);
+      return {
+        title: labels[row] ?? '',
+        value: `${format.percent(coordinate(params, 0))} of baseline${varied ? ', within the variation of the runs' : ''}`,
+        colour: run === null ? undefined : runColour(inputs, run),
+      };
+    }),
     series,
   };
 }

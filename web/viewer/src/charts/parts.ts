@@ -159,7 +159,12 @@ export const axisTooltip = (
 /** A tooltip for the mark under the pointer. */
 export const itemTooltip = (
   inputs: ChartInputs,
-  describe: (params: CallbackParams) => { readonly title: string; readonly value: string },
+  describe: (params: CallbackParams) => {
+    readonly title: string;
+    readonly value: string;
+    /** The colour of the key, for an item whose fill is not its colour, such as a hollow dot. */
+    readonly colour?: string;
+  },
 ): TooltipComponentOption => ({
   ...tooltipFrame(inputs),
   trigger: 'item',
@@ -168,8 +173,8 @@ export const itemTooltip = (
     if (!item) {
       return '';
     }
-    const { title, value } = describe(item);
-    return tooltipBox(title, [{ colour: String(item.color ?? ''), value, label: item.seriesName ?? '' }]);
+    const { title, value, colour } = describe(item);
+    return tooltipBox(title, [{ colour: colour ?? String(item.color ?? ''), value, label: item.seriesName ?? '' }]);
   },
 });
 

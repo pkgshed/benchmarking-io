@@ -1,9 +1,10 @@
 // The readings in the report: the list on each test card, the conclusion
-// after the tests, and the warnings about a whole run.
+// after the tests, the warnings about a whole run, and the readings of
+// the run details.
 import TriangleAlert from '@lucide/solid/icons/triangle-exclamation-point';
 import { For, Show } from 'solid-js';
 import type { RunIndex } from '../model/access';
-import { findingsOf, type Reading, runWarningsOf } from '../model/readings';
+import { findingsOf, type Reading, runReadingsOf, runWarningsOf } from '../model/readings';
 import type { TestModel } from '../model/view';
 import { useReport } from '../state';
 import { jumpToTest, Notice } from './common';
@@ -61,6 +62,18 @@ export function TestReadings(props: { readonly test: TestModel }) {
         <summary>Readings: what the numbers of this test likely mean</summary>
         <ReadingList readings={readings()} />
       </details>
+    </Show>
+  );
+}
+
+/** What the page knows about whole runs beyond the findings and notices, such as the wear of the drive. */
+export function RunReadings() {
+  const report = useReport();
+  const readings = () => report.visibleRuns().flatMap((run) => runReadingsOf(report.readings, run));
+  return (
+    <Show when={readings().length > 0}>
+      <h4 class="mt-5">Readings</h4>
+      <ReadingList readings={readings()} />
     </Show>
   );
 }

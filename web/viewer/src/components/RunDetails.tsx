@@ -8,6 +8,7 @@ import type { HealthModel } from '../model/generated';
 import type { ViewRun } from '../model/view';
 import { useReport } from '../state';
 import { Notice, RunCell } from './common';
+import { RunReadings } from './Readings';
 
 /**
  * One attribute of the runs. A row in which the runs differ carries a
@@ -167,6 +168,7 @@ export function RunDetails() {
             </Show>
           )}
         </For>
+        <RunReadings />
       </div>
     </section>
   );

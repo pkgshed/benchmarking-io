@@ -59,7 +59,10 @@ Below its charts, each test card holds its readings, closed like its data table 
 - **Mixed workloads:** whether reads or writes waited at least twice as long at p99.
 - **Consistency:** for timelines of 30 seconds or more, the starting and steady throughput, the slowest 1 % of seconds as a share of the median, and the point where throughput dropped for good. Only a drop of writes to half or less names the fast write cache of the drive, whose size the data written before the drop approximates.
 - **Latency spikes:** seconds whose p99 latency rose above 5 times its typical level, and whether throughput fell in the same seconds.
+- **Heat:** for a test whose drive was monitored, a drive that passed 70 °C, and whether its throughput fell to 80 % or less of the level before, which likely means thermal throttling.
+- **Variation:** in a comparison, a difference smaller than how much the runs varied from second to second in their steady phase, measured as half the band from their slowest to their fastest 1 % of seconds. The test card says so, the comparison summary counts these differences, and the chart of the tests relative to the baseline draws them as hollow dots. One run of each can't show whether such a difference would repeat.
 - **CPU:** jobs that kept a CPU busy, so the CPU likely limited their result. A notice warns about it, except on tmpfs.
+- **Wear:** in the run details, what an NVMe drive counted written during the run, and how far its wear indicator rose. The write counters of SATA drives use units that differ by vendor, so they stay out.
 - **Link:** a notice when results exceed what the SATA link of the disk carries, or what a spinning disk serves, which points to a cache in front of the disk.
 
 The run details at the end of the report list, for each run, what `diskbench` recorded and the labels that the run got:

@@ -6,6 +6,7 @@ import type {
   GroupModel,
   HeadlineModel,
   LatencyModel,
+  MonitorModel,
   RunModel,
   RunReport,
   TestReport,
@@ -93,6 +94,25 @@ export function test(
     ...fields,
     result: { status: 'completed', reason: '', groups: [...groups], monitor: null },
   };
+}
+
+/** A test with device samples: one per second, with the given temperatures in °C. */
+export function withTemperatures(report: TestReport, temperatures: readonly number[]): TestReport {
+  const seconds = temperatures.map((_, second) => second + 1);
+  const missing = () => temperatures.map(() => null);
+  const monitor: MonitorModel = {
+    t: seconds,
+    util: missing(),
+    queueSize: missing(),
+    readIops: missing(),
+    writeIops: missing(),
+    readBandwidth: missing(),
+    writeBandwidth: missing(),
+    readAwaitMs: missing(),
+    writeAwaitMs: missing(),
+    temperature: [...temperatures],
+  };
+  return { ...report, result: { ...report.result, monitor } };
 }
 
 export const headline = (testId: string, metricKind: HeadlineModel['metricKind'], value: number): HeadlineModel => ({

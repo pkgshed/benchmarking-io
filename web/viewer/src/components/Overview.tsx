@@ -11,6 +11,7 @@ import * as format from '../format';
 import { entryLabel, type MetricKind, metricText, type RunIndex, scoredEntries } from '../model/access';
 import type { EntryModel } from '../model/compare';
 import { comparisonRows, csvText, download, scoreRows } from '../model/csv';
+import { withinVariation } from '../model/readings/variation';
 import { useReport } from '../state';
 import { jumpToTest, Notice, RunCell } from './common';
 import { RunWarnings } from './Readings';
@@ -175,6 +176,11 @@ function RelativeChart() {
   const report = useReport();
   const entries = comparableEntries(scoredEntries(report.model), report.baseline);
   const labels = entries.map(entryLabel);
+  const isWithinVariation = (entry: EntryModel, run: RunIndex) => withinVariation(report.model, entry, run) !== null;
+  const anyWithinVariation = () =>
+    entries.some((entry) =>
+      report.visibleRuns().some((run) => run !== report.baseline && isWithinVariation(entry, run)),
+    );
   return (
     <Show
       when={entries.length > 0}
@@ -187,9 +193,13 @@ function RelativeChart() {
       <div class="chart-grid-single">
         <Chart
           caption="Tests relative to the baseline"
-          note="one dot per run and test that both ran"
+          note={
+            anyWithinVariation()
+              ? 'one dot per run and test that both ran; a hollow dot differs by less than the runs varied from second to second'
+              : 'one dot per run and test that both ran'
+          }
           height={Math.max(220, entries.length * 26 + 80)}
-          option={relativeOption(report.chartInputs(), entries, labels, report.baseline)}
+          option={relativeOption(report.chartInputs(), entries, labels, report.baseline, isWithinVariation)}
           onPointClick={jumpToRow(entries)}
         />
       </div>
