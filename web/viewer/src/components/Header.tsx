@@ -1,33 +1,55 @@
 // The frame of every page: the app bar with the name and version of
 // diskbench, the links between the pages and the theme switch, and the
 // title at the top of each page.
+import { ToggleGroup } from '@kobalte/core/toggle-group';
+import Monitor from '@lucide/solid/icons/monitor';
+import Moon from '@lucide/solid/icons/moon';
+import Sun from '@lucide/solid/icons/sun';
+import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
-import * as format from '../format';
 import { type BuildVersion, versionLabel } from '../model/version';
 import { aboutPath, viewerPath } from '../routes';
 import { useReport, useWorkspace } from '../state';
 import type { ThemeChoice } from '../theme';
+import { Hint, iconSize } from './ui';
 
-const themeChoices: readonly ThemeChoice[] = ['auto', 'light', 'dark'];
+// The theme choices, each with the icon of its button and the name of it.
+const themes = [
+  { choice: 'auto', label: 'Theme of the system', icon: () => <Monitor size={iconSize} aria-hidden="true" /> },
+  { choice: 'light', label: 'Light theme', icon: () => <Sun size={iconSize} aria-hidden="true" /> },
+  { choice: 'dark', label: 'Dark theme', icon: () => <Moon size={iconSize} aria-hidden="true" /> },
+] as const satisfies readonly { choice: ThemeChoice; label: string; icon: () => JSX.Element }[];
 
+const isThemeChoice = (value: string | null): value is ThemeChoice => themes.some((theme) => theme.choice === value);
+
+/** Three buttons, one pressed: the theme of the system, light or dark. */
 function ThemeSwitch() {
   const workspace = useWorkspace();
   return (
-    <fieldset class="m-0 flex flex-none gap-0.5 rounded-lg border border-solid border-edge p-0.5 [min-inline-size:0] print:hidden">
-      <legend class="sr-only">Colour theme</legend>
-      <For each={themeChoices}>
-        {(choice) => (
-          <button
-            type="button"
-            class="cursor-pointer rounded-md border-0 bg-transparent px-2.5 py-0.5 text-ink-2 hover:text-ink-1 aria-[pressed=true]:bg-wash aria-[pressed=true]:font-semibold aria-[pressed=true]:text-ink-1"
-            aria-pressed={workspace.themeChoice() === choice ? 'true' : 'false'}
-            onClick={() => workspace.chooseTheme(choice)}
-          >
-            {format.sentence(choice)}
-          </button>
+    <ToggleGroup
+      class="flex flex-none gap-0.5 rounded-lg border border-solid border-edge p-0.5 print:hidden"
+      aria-label="Colour theme"
+      value={workspace.themeChoice()}
+      // Pressing the pressed button again would leave none pressed; the choice stays.
+      onChange={(choice) => isThemeChoice(choice) && workspace.chooseTheme(choice)}
+    >
+      <For each={themes}>
+        {(theme) => (
+          <Hint label={theme.label}>
+            {(trigger) => (
+              <ToggleGroup.Item
+                {...trigger}
+                value={theme.choice}
+                aria-label={theme.label}
+                class="grid size-7 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-ink-2 hover:text-ink-1 data-[pressed]:bg-wash data-[pressed]:text-ink-1"
+              >
+                {theme.icon()}
+              </ToggleGroup.Item>
+            )}
+          </Hint>
         )}
       </For>
-    </fieldset>
+    </ToggleGroup>
   );
 }
 

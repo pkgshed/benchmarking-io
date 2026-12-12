@@ -1,5 +1,6 @@
 // What the viewer is, and what diskbench is built from, with the licence
 // notice of each dependency.
+import ExternalLink from '@lucide/solid/icons/external-link';
 import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
 import { PageTitle } from '../components/Header';
 import { type Licences, licencesModuleFile, type Notice } from '../shared/notices';
@@ -127,6 +128,7 @@ export function About() {
                 diskbench runs a suite of fio benchmarks against a disk. Its source and its documentation are at{' '}
                 <a href={projectAddress} rel="noreferrer">
                   {projectAddress}
+                  <ExternalLink size={13} class="ml-0.5 inline align-[-0.1em]" aria-hidden="true" />
                 </a>
                 .
               </p>

@@ -12,6 +12,8 @@
     "lint": "biome check ."
   },
   "dependencies": {
+    "@kobalte/core": "2.1.0",
+    "@lucide/solid": "1.91.0",
     "@solidjs/router": "2.0.1",
     "@solidjs/web": "2.0.5",
     "echarts": "6.1.0",

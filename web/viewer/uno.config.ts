@@ -79,6 +79,6 @@ export default defineConfig({
     // A details element that holds the data of a chart or a card.
     'data-view': 'mt-3.5 [&_summary]:cursor-pointer [&_summary]:text-ink-2',
     'toolbar-button':
-      'cursor-pointer rounded-md border border-solid border-edge bg-surface px-2.5 py-0.75 text-ink-1 hover:bg-wash',
+      'inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-solid border-edge bg-surface px-2.5 py-0.75 text-ink-1 hover:bg-wash',
   },
 });

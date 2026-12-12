@@ -16,22 +16,22 @@ This guide covers how to open a run in the viewer page, how to read its report, 
 
 2. Add runs to the page in one of the following ways:
 
-   - Click **+ Add runs** in the sidebar, or **Choose archives…** on an empty page, and select one or more archives.
+   - Click **Add runs** in the sidebar, or **Choose archives…** on an empty page, and select one or more archives.
    - Drag archives from your file manager and drop them anywhere on the page.
 
 The page holds up to eight runs. It skips a file that isn't a run archive, that was written by a newer `diskbench`, or that holds a run the page already shows, and it names each skipped file with the reason.
 
 ## Read the report
 
-A bar across the top of the page names `diskbench` and its version, links the viewer and the About page, and switches the colour theme between automatic, light and dark. A build between releases shows **development build** in place of a version number. Hover over it to see its version. The report fills the framed panel below the bar.
+A bar across the top of the page names `diskbench` and its version, links the viewer and the About page, and switches the colour theme between the theme of the system, light and dark. Hover over a button that shows only an icon, or move the keyboard focus to it, to see what it does. A build between releases shows **development build** in place of a version number. Hover over it to see its version. The report fills the framed panel below the bar.
 
 The sidebar on the left of the panel lists the open runs and stays in view while the page scrolls:
 
-- **Runs:** one card per run, with its colour, its name, and in a comparison how it scores against the baseline. Click the name of a run to hide or show it in every chart and table, or Alt-click it to show only that run. **Make baseline** compares the other runs with this one, and **Remove** takes the run off the page. Each run keeps its colour while it stays open. **+ Add runs** at the end of the list opens more archives.
-- **View:** the latency percentile, from p50 to p99.99, which drives every latency chart and table column and the marker in every latency distribution. In a comparison, the **Name runs by** menu is here as well, see [Compare runs](#compare-runs).
+- **Runs:** one card per run, with its colour, its name, and in a comparison how it scores against the baseline. Click the name of a run to hide or show it in every chart and table, or Alt-click it to show only that run. The **…** button of a card opens the menu of the run. In a comparison, the menu hides or shows the run, shows only this run, or makes it the baseline, which compares the other runs with it. **Remove from the page** takes the run off the page, and its archive stays where it is. Each run keeps its colour while it stays open. **Add runs** at the end of the list opens more archives.
+- **View:** the latency percentile, from p50 to p99.99, which drives every latency chart and table column and the marker in every latency distribution. In a comparison, the **Name runs by** select is here as well, see [Compare runs](#compare-runs).
 - **Sections:** the sections of the page, with the one in view marked. Click one to go to it.
 
-The **«** button collapses the sidebar to a strip with one colour per run, which gives the charts the full width. Click a colour to hide or show its run, and **»** to open the sidebar again. In a narrow window, the sidebar becomes a panel above the report.
+The **Collapse the sidebar** button, at the top of the sidebar, collapses it to a strip with one colour per run, which gives the charts the full width. Click a colour to hide or show its run, and **Expand the sidebar** to open the sidebar again. In a narrow window, the sidebar becomes a panel above the report.
 
 The report opens with an overview: notices about skipped or failed jobs, for a single run tiles with one headline per category, for a comparison the scores by category, and dot plots of every headline result on log scales. A section per category follows, with one card per test, and the report ends with run details and drive health.
 
@@ -72,9 +72,9 @@ Throughput uses decimal units, as drive specifications do: 1 MB/s is 10^6 bytes 
 
 ## Compare runs
 
-To compare runs, open their archives in one viewer page, as described in [Open run archives](#open-run-archives). The first run you open is the baseline. To choose another, click **Make baseline** on the card of that run in the sidebar.
+To compare runs, open their archives in one viewer page, as described in [Open run archives](#open-run-archives). The first run you open is the baseline. To choose another, open the menu of that run with the **…** button of its card in the sidebar, and click **Make baseline**.
 
-The page calls each run by its name. When the runs differ in a setting, in something that `diskbench` detected, or in a label, the **Name runs by** menu in the sidebar lists what they differ in. Choose an entry to call the runs by it everywhere on the page, for example `libaio` and `io_uring` for two runs of one drive with different I/O engines. The following rules apply:
+The page calls each run by its name. When the runs differ in a setting, in something that `diskbench` detected, or in a label, the **Name runs by** select in the sidebar lists what they differ in. Choose an entry to call the runs by it everywhere on the page, for example `libaio` and `io_uring` for two runs of one drive with different I/O engines. The following rules apply:
 
 - A run is called by its label when it has one for the entry, and otherwise by what `diskbench` recorded.
 - Runs that share a value add their name in brackets, and a run without a value keeps its name.

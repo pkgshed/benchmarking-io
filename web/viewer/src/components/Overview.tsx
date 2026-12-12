@@ -1,6 +1,7 @@
 // The overview: notices, one tile per category of a single run, the
 // scores of a comparison, and dot plots of every headline number. The run
 // cards of the sidebar show how each run stands against the baseline.
+import Download from '@lucide/solid/icons/download';
 import type { ECElementEvent } from 'echarts';
 import { For, Show } from 'solid-js';
 import { Chart } from '../charts/Chart';
@@ -12,6 +13,7 @@ import type { EntryModel } from '../model/compare';
 import { comparisonRows, csvText, download, scoreRows } from '../model/csv';
 import { useReport } from '../state';
 import { jumpToTest, Notice, RunCell } from './common';
+import { iconSize } from './ui';
 
 function RunNotices() {
   const report = useReport();
@@ -143,6 +145,7 @@ function ComparisonDownloads() {
         class="toolbar-button"
         onClick={() => download('comparison.csv', csvText(comparisonRows(report.model)))}
       >
+        <Download size={iconSize} aria-hidden="true" />
         comparison.csv
       </button>
       <button
@@ -150,6 +153,7 @@ function ComparisonDownloads() {
         class="toolbar-button"
         onClick={() => download('scores.csv', csvText(scoreRows(report.model)))}
       >
+        <Download size={iconSize} aria-hidden="true" />
         scores.csv
       </button>
     </p>

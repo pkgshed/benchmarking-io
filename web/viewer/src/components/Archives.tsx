@@ -1,12 +1,14 @@
 // Opening run archives from the reader's disk: a file picker, dropping
 // files on the page, and the notices of files that could not be opened.
 // The files never leave the browser.
+import FolderOpen from '@lucide/solid/icons/folder-open';
 import type { JSX } from '@solidjs/web';
 import { createSignal, For, onSettled, Show } from 'solid-js';
 import { failureReason, readRunArchive } from '../archive/load';
 import { LazyRunView } from '../runViewLoader';
 import { type LoadError, type RunSource, useReport, type Workspace } from '../state';
 import { Notice } from './common';
+import { iconSize } from './ui';
 
 /** Reads archives in parallel and adds the runs that open. */
 export async function openArchives(workspace: Workspace, files: readonly File[]): Promise<void> {
@@ -29,26 +31,16 @@ export async function openArchives(workspace: Workspace, files: readonly File[])
 
 const archiveTypes = '.zip,application/zip';
 
-/** A button that lets its reader choose archives to open. */
-export function OpenArchivesButton(props: {
-  /** The class of the button; a toolbar button when unset. */
-  readonly class?: string;
-  /** The name of the button for assistive technology, when its content does not say it. */
-  readonly ariaLabel?: string;
-  readonly children: JSX.Element;
-}) {
+/**
+ * A hidden file input that lets its reader choose archives to open, and
+ * the function that opens its dialog. The input must be on the page.
+ */
+export function createArchivePicker(): { readonly input: JSX.Element; readonly choose: () => void } {
   const report = useReport();
   let input: HTMLInputElement | undefined;
-  return (
-    <>
-      <button
-        type="button"
-        class={props.class ?? 'toolbar-button'}
-        aria-label={props.ariaLabel}
-        onClick={() => input?.click()}
-      >
-        {props.children}
-      </button>
+  return {
+    choose: () => input?.click(),
+    input: (
       <input
         ref={(element) => {
           input = element;
@@ -64,6 +56,23 @@ export function OpenArchivesButton(props: {
           void openArchives(report.workspace, files);
         }}
       />
+    ),
+  };
+}
+
+/** A button that lets its reader choose archives to open. */
+export function OpenArchivesButton(props: {
+  /** The class of the button; a toolbar button when unset. */
+  readonly class?: string;
+  readonly children: JSX.Element;
+}) {
+  const picker = createArchivePicker();
+  return (
+    <>
+      <button type="button" class={props.class ?? 'toolbar-button'} onClick={picker.choose}>
+        {props.children}
+      </button>
+      {picker.input}
     </>
   );
 }
@@ -159,7 +168,10 @@ export function EmptyState() {
           to compare them. The files stay on this computer: the page reads them in the browser.
         </p>
         <p class="mt-3.5 flex flex-wrap items-center gap-3">
-          <OpenArchivesButton>Choose archives…</OpenArchivesButton>
+          <OpenArchivesButton>
+            <FolderOpen size={iconSize} aria-hidden="true" />
+            Choose archives…
+          </OpenArchivesButton>
           <span class="text-ink-2">or drop them anywhere on this page</span>
         </p>
       </div>

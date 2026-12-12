@@ -3,13 +3,22 @@
 // It stays in view while the page scrolls, so it is the legend of every
 // chart too. It collapses to a strip of run colours, which gives the
 // charts the full width.
+import Eye from '@lucide/solid/icons/eye';
+import EyeOff from '@lucide/solid/icons/eye-off';
+import Flag from '@lucide/solid/icons/flag';
+import Focus from '@lucide/solid/icons/focus';
+import PanelLeftClose from '@lucide/solid/icons/panel-left-close';
+import PanelLeftOpen from '@lucide/solid/icons/panel-left-open';
+import Plus from '@lucide/solid/icons/plus';
+import X from '@lucide/solid/icons/x';
 import { createSignal, For, onSettled, Show } from 'solid-js';
 import * as format from '../format';
 import { type RunIndex, runIndices } from '../model/access';
 import { currentSection, sectionThreshold } from '../model/sections';
-import { useReport } from '../state';
-import { OpenArchivesButton } from './Archives';
+import { type ReportState, useReport } from '../state';
+import { createArchivePicker, OpenArchivesButton } from './Archives';
 import { Swatch } from './common';
+import { type Action, ActionMenu, Choice, HintedButton, iconButton, iconSize, type Option } from './ui';
 
 /** A section of the page that the section list leads to. */
 export interface Section {
@@ -18,9 +27,6 @@ export interface Section {
 }
 
 const sidebarHeading = 'mb-2 text-[0.78rem] font-semibold uppercase tracking-[0.06em] text-ink-2';
-
-const runAction =
-  'cursor-pointer rounded-md border border-solid border-edge bg-surface px-2 py-0.5 text-[0.85em] text-ink-1 hover:bg-wash';
 
 // A wide window shows the sidebar beside the report, a narrow one above it.
 const narrow = {
@@ -58,11 +64,51 @@ function RunStanding(props: { readonly run: RunIndex }) {
   );
 }
 
-/** One open run: its colour and name, how it stands, and what can be done to it. */
+/** What can be done to a run, in the menu of its card. */
+function runActions(report: ReportState, run: RunIndex): Action[] {
+  const key = report.model.runs[run]?.key ?? '';
+  const isVisible = report.isVisible(run);
+  const { isComparison } = report;
+  const entries: (Action & { readonly offered: boolean })[] = [
+    {
+      // The last run in view stays in view.
+      offered: isComparison && isVisible && report.visibleRuns().length > 1,
+      label: 'Hide this run',
+      icon: () => <EyeOff size={iconSize} />,
+      perform: () => report.toggleRun(run, false),
+    },
+    {
+      offered: isComparison && !isVisible,
+      label: 'Show this run',
+      icon: () => <Eye size={iconSize} />,
+      perform: () => report.toggleRun(run, false),
+    },
+    {
+      offered: isComparison,
+      label: 'Show only this run',
+      icon: () => <Focus size={iconSize} />,
+      perform: () => report.toggleRun(run, true),
+    },
+    {
+      offered: isComparison && run !== report.baseline,
+      label: 'Make baseline',
+      icon: () => <Flag size={iconSize} />,
+      perform: () => report.workspace.setBaseline(key),
+    },
+    {
+      offered: true,
+      label: 'Remove from the page',
+      icon: () => <X size={iconSize} />,
+      perform: () => report.workspace.removeRun(key),
+    },
+  ];
+  return entries.filter((entry) => entry.offered);
+}
+
+/** One open run: its colour and name, how it stands, and the menu of what can be done to it. */
 function RunCard(props: { readonly run: RunIndex }) {
   const report = useReport();
   const run = () => report.model.runs[props.run];
-  const isBaseline = () => props.run === report.baseline;
   // While the page names runs by something else, the card keeps the name in view.
   const context = () => {
     const current = run();
@@ -81,42 +127,29 @@ function RunCard(props: { readonly run: RunIndex }) {
       onMouseEnter={() => report.focus(props.run)}
       onMouseLeave={() => report.focus(null)}
     >
-      <button
-        type="button"
-        // A hidden run keeps its card, struck through and with a hollow colour.
-        class="flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-semibold text-ink-1 disabled:cursor-default aria-[pressed=false]:text-ink-2 aria-[pressed=false]:line-through"
-        aria-pressed={report.isVisible(props.run) ? 'true' : 'false'}
-        disabled={!report.isComparison}
-        title={
-          report.isComparison
-            ? 'Show or hide this run in every chart and table. Alt-click shows only this run.'
-            : undefined
-        }
-        onClick={(event) => report.toggleRun(props.run, event.altKey)}
-        onFocus={() => report.focus(props.run)}
-        onBlur={() => report.focus(null)}
-      >
-        <Swatch run={props.run} hollow={!report.isVisible(props.run)} />
-        <span class="wrap-anywhere">{run()?.label}</span>
-      </button>
-      <RunStanding run={props.run} />
-      <p class="text-[0.88em] text-ink-2">{context()}</p>
-      <div class="mt-1.5 flex flex-wrap gap-1.5">
-        <Show when={report.isComparison && !isBaseline()}>
-          <button type="button" class={runAction} onClick={() => report.workspace.setBaseline(run()?.key ?? '')}>
-            Make baseline
-          </button>
-        </Show>
+      <div class="flex items-start justify-between gap-2">
         <button
           type="button"
-          class={runAction}
-          aria-label={`Remove ${run()?.label ?? 'the run'} from the page`}
-          title="Remove from the page. The archive stays on disk."
-          onClick={() => report.workspace.removeRun(run()?.key ?? '')}
+          // A hidden run keeps its card, struck through and with a hollow colour.
+          class="flex min-h-7 flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-semibold text-ink-1 disabled:cursor-default aria-[pressed=false]:text-ink-2 aria-[pressed=false]:line-through"
+          aria-pressed={report.isVisible(props.run) ? 'true' : 'false'}
+          disabled={!report.isComparison}
+          title={
+            report.isComparison
+              ? 'Show or hide this run in every chart and table. Alt-click shows only this run.'
+              : undefined
+          }
+          onClick={(event) => report.toggleRun(props.run, event.altKey)}
+          onFocus={() => report.focus(props.run)}
+          onBlur={() => report.focus(null)}
         >
-          Remove
+          <Swatch run={props.run} hollow={!report.isVisible(props.run)} />
+          <span class="wrap-anywhere">{run()?.label}</span>
         </button>
+        <ActionMenu label={`Actions for ${run()?.label ?? 'the run'}`} actions={runActions(report, props.run)} />
       </div>
+      <RunStanding run={props.run} />
+      <p class="text-[0.88em] text-ink-2">{context()}</p>
     </li>
   );
 }
@@ -133,7 +166,10 @@ function RunList() {
         <For each={runIndices(report.model)}>{(run) => <RunCard run={run} />}</For>
         <li>
           <OpenArchivesButton class="grid w-full cursor-pointer gap-0.5 rounded-[10px] border border-dashed border-axis bg-transparent px-3 py-2.5 text-left text-ink-1 hover:border-focus hover:bg-wash">
-            <span class="font-semibold">+ Add runs</span>
+            <span class="flex items-center gap-1.5 font-semibold">
+              <Plus size={iconSize} aria-hidden="true" />
+              Add runs
+            </span>
             <span class="text-[0.88em] text-ink-2">Open .diskbench.zip files, or drop them on the page</span>
           </OpenArchivesButton>
         </li>
@@ -142,49 +178,58 @@ function RunList() {
   );
 }
 
+const field = ['mb-3', narrow.field].join(' ');
+
+// The option that names runs by their names. Attribute ids hold a colon, so this one is unique.
+const byName: Option = { id: 'name', title: 'Name' };
+
 /**
  * Chooses what the page calls its runs: their names, or an attribute in
- * which they differ, such as the I/O engine. The menu is absent while
+ * which they differ, such as the I/O engine. The select is absent while
  * the runs differ in nothing.
  */
-const field = ['mb-3 grid gap-1', narrow.field];
-
-const select = 'rounded-md border border-solid border-edge bg-surface px-1.5 py-1 text-ink-1';
-
 function NameBySelect() {
   const report = useReport();
+  const options = (): Option[] => [byName, ...report.model.nameOptions];
+  const chosen = () => options().find((option) => option.id === report.model.nameBy) ?? byName;
   return (
     <Show when={report.isComparison && report.model.nameOptions.length > 0}>
-      <label class={field}>
-        <span class="text-ink-2">Name runs by</span>
-        <select
-          class={select}
-          value={report.model.nameBy ?? ''}
-          onChange={(event) => report.workspace.chooseNameBy(event.currentTarget.value || null)}
-        >
-          <option value="">Name</option>
-          <For each={report.model.nameOptions}>{(option) => <option value={option.id}>{option.title}</option>}</For>
-        </select>
-      </label>
+      <Choice
+        label="Name runs by"
+        class={field}
+        options={options()}
+        value={chosen()}
+        onChange={(option) => report.workspace.chooseNameBy(option === byName ? null : option.id)}
+      />
     </Show>
   );
 }
 
+/** A percentile and where it is in the list of percentiles of the report. */
+interface PercentileOption extends Option {
+  readonly index: number;
+}
+
 function PercentileSelect() {
   const report = useReport();
+  const options = (): PercentileOption[] =>
+    report.model.percentiles.map((percentile, index) => ({
+      id: String(index),
+      title: format.percentile(percentile),
+      index,
+    }));
   return (
-    <label class={field}>
-      <span class="text-ink-2">Latency percentile</span>
-      <select
-        class={select}
-        value={String(report.percentileIndex())}
-        onChange={(event) => report.selectPercentile(Number(event.currentTarget.value))}
-      >
-        <For each={report.model.percentiles}>
-          {(percentile, index) => <option value={String(index())}>{format.percentile(percentile)}</option>}
-        </For>
-      </select>
-    </label>
+    <Show when={options()[report.percentileIndex()]}>
+      {(chosen) => (
+        <Choice
+          label="Latency percentile"
+          class={field}
+          options={options()}
+          value={chosen()}
+          onChange={(option) => report.selectPercentile(option.index)}
+        />
+      )}
+    </Show>
   );
 }
 
@@ -275,28 +320,34 @@ const stripButton =
 /** The collapsed sidebar: one colour per run, which shows or hides it, and the button that adds runs. */
 function SidebarStrip() {
   const report = useReport();
+  const picker = createArchivePicker();
   return (
     <div class="grid justify-items-center gap-2 max-[900px]:hidden">
       <For each={runIndices(report.model)}>
         {(run) => (
-          <button
-            type="button"
+          <HintedButton
+            label={`Show or hide ${report.model.runs[run]?.label ?? 'the run'}`}
+            side="right"
             class={[stripButton, 'border-solid disabled:cursor-default']}
             aria-pressed={report.isVisible(run) ? 'true' : 'false'}
-            aria-label={`Show or hide ${report.model.runs[run]?.label ?? 'the run'}`}
-            title={report.model.runs[run]?.label}
             disabled={!report.isComparison}
             onClick={(event) => report.toggleRun(run, event.altKey)}
             onMouseEnter={() => report.focus(run)}
             onMouseLeave={() => report.focus(null)}
           >
             <Swatch run={run} hollow={!report.isVisible(run)} />
-          </button>
+          </HintedButton>
         )}
       </For>
-      <OpenArchivesButton class={`${stripButton} border-dashed`} ariaLabel="Add runs">
-        +
-      </OpenArchivesButton>
+      <HintedButton
+        label="Add runs"
+        side="right"
+        class={[stripButton, 'border-dashed hover:bg-wash']}
+        onClick={picker.choose}
+      >
+        <Plus size={iconSize} aria-hidden="true" />
+      </HintedButton>
+      {picker.input}
     </div>
   );
 }
@@ -310,21 +361,19 @@ export function Sidebar(props: { readonly sections: readonly Section[] }) {
       class="sticky top-[calc(var(--bar-height)+16px)] grid max-h-[calc(100vh-var(--bar-height)-16px)] gap-3 overflow-y-auto px-0.5 pt-1.5 pb-6 max-[900px]:static max-[900px]:max-h-none max-[900px]:overflow-visible print:hidden"
       aria-label="Runs and view settings"
     >
-      <button
-        type="button"
+      <HintedButton
+        label={collapsed() ? 'Expand the sidebar' : 'Collapse the sidebar'}
+        side={collapsed() ? 'right' : 'bottom'}
         // Open, the button sits on the line of the first heading; collapsed, above the run colours.
-        class={[
-          'h-7 w-8 cursor-pointer rounded-md border border-solid border-edge bg-transparent text-ink-2 hover:bg-wash hover:text-ink-1 max-[900px]:hidden',
-          collapsed() ? 'justify-self-center' : 'absolute top-0 right-0.5',
-        ]}
+        class={[iconButton, 'max-[900px]:hidden', collapsed() ? 'justify-self-center' : 'absolute top-0 right-0.5']}
         aria-expanded={collapsed() ? 'false' : 'true'}
         aria-controls="sidebar-content"
-        aria-label={collapsed() ? 'Expand the sidebar' : 'Collapse the sidebar'}
-        title={collapsed() ? 'Expand the sidebar' : 'Collapse the sidebar, to give the charts the full width'}
         onClick={() => report.workspace.collapseSidebar(!collapsed())}
       >
-        {collapsed() ? '»' : '«'}
-      </button>
+        <Show when={collapsed()} fallback={<PanelLeftClose size={iconSize} aria-hidden="true" />}>
+          <PanelLeftOpen size={iconSize} aria-hidden="true" />
+        </Show>
+      </HintedButton>
       <div class={['gap-6', collapsed() ? 'hidden max-[900px]:grid' : 'grid']} id="sidebar-content">
         <RunList />
         <Show when={report.model.runs.length > 0}>
