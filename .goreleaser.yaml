@@ -7,10 +7,21 @@ version: 2
 
 project_name: diskbench
 
+# A release includes the viewer page. Its frontend is built first,
+# because the build is not committed, and the viewer build tag below
+# embeds it. The tag fails the Go build when the frontend build is
+# missing.
+before:
+  hooks:
+    - bun install --frozen-lockfile --cwd web/viewer
+    - bun run --cwd web/viewer build
+
 builds:
   - id: diskbench
     main: ./cmd/diskbench
     binary: diskbench
+    tags:
+      - viewer
     env:
       - CGO_ENABLED=0
     # diskbench reads /proc and sysfs, so it runs on Linux only.
