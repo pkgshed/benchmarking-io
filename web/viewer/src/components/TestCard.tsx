@@ -131,11 +131,11 @@ function Timelines(props: { readonly test: TestModel }) {
   const monitored = hasMonitor(props.test);
   return (
     <Show when={rows.length > 0 || monitored}>
-      <h4 class="subhead">
+      <h4 class="mt-5">
         Over time
         <span class="caption-note"> · these charts share their pointer and zoom: drag a slider, or Shift + scroll</span>
       </h4>
-      <div class="chart-grid pairs">
+      <div class="chart-grid-pairs">
         <For each={rows}>
           {(row) => (
             <>
@@ -220,11 +220,13 @@ function AnalysisNotes(props: { readonly test: TestModel }) {
   const sentences = () => allSentences().filter((sentence) => report.isVisible(sentence.run));
   return (
     <Show when={sentences().length > 0}>
-      <div class="analysis">
+      <div class="mt-2.5 text-[0.92em] text-ink-2">
         <strong>Consistency</strong>
-        <ul>
+        <ul class="mx-0 mt-1 mb-0 pl-4.5">
           <For each={sentences()}>
-            {(sentence) => <li class={{ 'is-focused': report.focusedRun() === sentence.run }}>{sentence.text}</li>}
+            {(sentence) => (
+              <li class={['mt-0.5', { 'text-ink-1': report.focusedRun() === sentence.run }]}>{sentence.text}</li>
+            )}
           </For>
         </ul>
       </div>
@@ -238,14 +240,14 @@ export function TestCard(props: { readonly test: TestModel }) {
   const params = () => [`Headline ${props.test.metric}`, props.test.sweep ? '' : paramsText(firstGroup(props.test))];
   return (
     <article class="card" id={cardId(props.test.id)}>
-      <div class="card-head">
+      <div class="flex flex-wrap items-baseline justify-between gap-4">
         <h3>{props.test.title || props.test.id}</h3>
-        <span class="card-id">{props.test.id}</span>
+        <span class="font-mono text-[0.85em] text-ink-2">{props.test.id}</span>
       </div>
       <Show when={props.test.description}>
         <p class="card-description">{props.test.description}</p>
       </Show>
-      <p class="params">{params().filter(Boolean).join(' · ')}</p>
+      <p class="mt-1.5 text-[0.92em] text-ink-2">{params().filter(Boolean).join(' · ')}</p>
 
       <For
         each={props.test.results.flatMap((result, run) =>

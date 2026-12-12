@@ -14,7 +14,7 @@ function CategorySection(props: { readonly category: CategoryModel }) {
   const report = useReport();
   const tests = () => props.category.tests.flatMap((id) => report.model.tests.filter((test) => test.id === id));
   return (
-    <section class="category" id={categoryId(props.category.id)}>
+    <section class="page-section" id={categoryId(props.category.id)}>
       <div class="section-head">
         <h2>{props.category.title}</h2>
         <Show when={props.category.description}>

@@ -1,5 +1,7 @@
 import { render } from '@solidjs/web';
-import './styles.css';
+// The base first, so the utilities that follow override its defaults.
+import './base.css';
+import 'virtual:uno.css';
 import { App } from './App';
 import { initialRuns } from './model/data';
 import { Router } from './router';

@@ -59,13 +59,19 @@ function HighlightTiles() {
   };
   const categoryTitle = (id: string) => report.model.categories.find((category) => category.id === id)?.title ?? id;
   return (
-    <div class="tiles">
+    <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
       <For each={firstPerCategory()}>
         {(entry) => (
-          <button type="button" class="tile tile-button" onClick={() => jumpToTest(entry.testId)}>
-            <div class="tile-label">{categoryTitle(entry.category)}</div>
-            <div class="tile-value">{metricText(entry.metricKind, entry.values[0]?.value)}</div>
-            <div class="tile-note">
+          <button
+            type="button"
+            class="min-w-0 cursor-pointer rounded-xl border border-solid border-edge bg-surface px-4 py-3.5 text-left text-inherit hover:bg-wash"
+            onClick={() => jumpToTest(entry.testId)}
+          >
+            <div class="text-[0.9em] text-ink-2">{categoryTitle(entry.category)}</div>
+            <div class="mt-1 text-[1.6rem] font-semibold leading-[1.2] wrap-anywhere">
+              {metricText(entry.metricKind, entry.values[0]?.value)}
+            </div>
+            <div class="mt-0.5 text-[0.88em] text-ink-2">
               {entryLabel(entry)} ({entry.metric})
             </div>
           </button>
@@ -98,7 +104,7 @@ function CategoryScoreTable() {
   return (
     <div class="table-scroll">
       <h3>Scores by category</h3>
-      <table class="data">
+      <table class="data-table">
         <thead>
           <tr>
             <th>Category</th>
@@ -130,12 +136,20 @@ function CategoryScoreTable() {
 function ComparisonDownloads() {
   const report = useReport();
   return (
-    <p class="downloads">
-      <span class="control-label">Download</span>
-      <button type="button" onClick={() => download('comparison.csv', csvText(comparisonRows(report.model)))}>
+    <p class="mt-3.5 flex items-center gap-2">
+      <span class="text-ink-2">Download</span>
+      <button
+        type="button"
+        class="toolbar-button"
+        onClick={() => download('comparison.csv', csvText(comparisonRows(report.model)))}
+      >
         comparison.csv
       </button>
-      <button type="button" onClick={() => download('scores.csv', csvText(scoreRows(report.model)))}>
+      <button
+        type="button"
+        class="toolbar-button"
+        onClick={() => download('scores.csv', csvText(scoreRows(report.model)))}
+      >
         scores.csv
       </button>
     </p>
@@ -164,7 +178,7 @@ function RelativeChart() {
         </Notice>
       }
     >
-      <div class="chart-grid single">
+      <div class="chart-grid-single">
         <Chart
           caption="Tests relative to the baseline"
           note="one dot per run and test that both ran"
@@ -193,7 +207,7 @@ function HeadlineCharts() {
         Log scales, so tests of very different speed fit on one axis. Hover for exact values, or click a dot to jump to
         its test.
       </p>
-      <div class="chart-grid single">
+      <div class="chart-grid-single">
         <For each={headlineKinds.filter((item) => entriesOf(item.kind).length > 0)}>
           {(item) => {
             const entries = entriesOf(item.kind);
@@ -216,7 +230,7 @@ function HeadlineCharts() {
 export function Overview() {
   const report = useReport();
   return (
-    <section class="category" id="overview">
+    <section class="page-section" id="overview">
       <div class="section-head">
         <h2>Overview</h2>
         <p>

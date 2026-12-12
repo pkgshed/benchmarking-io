@@ -14,7 +14,7 @@ import { createReportState, ReportContext, useReport, useWorkspace, type Workspa
 function Colophon() {
   const report = useReport();
   return (
-    <footer class="colophon">
+    <footer class="pb-8 text-[0.85em] text-ink-2 [&_p]:mt-1">
       <p>
         <Show when={report.model.tools.length > 0}>Data from {report.model.tools.join(', ')}. </Show>
         Latencies are fio completion latencies (clat). Throughput uses decimal units: 1 MB/s = 10^6 bytes per second.
@@ -41,15 +41,24 @@ function ReportView(props: { readonly workspace: Workspace; readonly model: Mode
   return (
     <ReportContext value={state}>
       <Masthead />
-      <div class={['viewer-layout', { 'is-sidebar-collapsed': props.workspace.sidebarCollapsed() }]}>
+      <div
+        class={[
+          'mx-auto grid max-w-[var(--page-width)] items-start gap-x-7 px-6 max-[640px]:px-3.5',
+          props.workspace.sidebarCollapsed()
+            ? 'grid-cols-[40px_minmax(0,1fr)]'
+            : 'grid-cols-[var(--sidebar-width)_minmax(0,1fr)]',
+          // A narrow window and a printout show the report alone.
+          'max-[900px]:grid-cols-[minmax(0,1fr)] print:grid-cols-[minmax(0,1fr)]',
+        ]}
+      >
         <Sidebar sections={sections()} />
-        <div class="viewer-content">
-          <main id="report">
+        <div>
+          <main id="report" class="pt-2 pb-12">
             <LoadErrors />
             <Show when={props.model.runs.length > 0} fallback={<EmptyState />}>
               <Loading
                 fallback={
-                  <p class="loading-note" role="status">
+                  <p class="text-ink-2" role="status">
                     Loading the charts…
                   </p>
                 }

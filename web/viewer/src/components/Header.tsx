@@ -11,12 +11,13 @@ const themeChoices: readonly ThemeChoice[] = ['auto', 'light', 'dark'];
 function ThemeSwitch() {
   const workspace = useWorkspace();
   return (
-    <fieldset class="theme-switch">
-      <legend class="visually-hidden">Colour theme</legend>
+    <fieldset class="m-0 flex flex-none overflow-hidden rounded-lg border border-solid border-edge [min-inline-size:0] print:hidden">
+      <legend class="sr-only">Colour theme</legend>
       <For each={themeChoices}>
         {(choice) => (
           <button
             type="button"
+            class="cursor-pointer border-0 bg-transparent px-2.5 py-1 text-ink-2 aria-[pressed=true]:bg-wash aria-[pressed=true]:font-semibold aria-[pressed=true]:text-ink-1"
             aria-pressed={workspace.themeChoice() === choice ? 'true' : 'false'}
             onClick={() => workspace.chooseTheme(choice)}
           >
@@ -28,12 +29,20 @@ function ThemeSwitch() {
   );
 }
 
-/** The links between the pages. The router marks the link of the open page. */
+// The router marks the link of the open page with aria-current.
+const pageLink =
+  'border-b-2 border-b-solid border-b-transparent px-0.5 py-1 text-ink-2 no-underline hover:text-ink-1 aria-[current=page]:border-b-focus aria-[current=page]:text-ink-1';
+
+/** The links between the pages. */
 function PageNav() {
   return (
-    <nav class="page-nav" aria-label="Pages">
-      <a href={viewerPath}>Viewer</a>
-      <a href={aboutPath}>About</a>
+    <nav class="flex gap-3 print:hidden" aria-label="Pages">
+      <a href={viewerPath} class={pageLink}>
+        Viewer
+      </a>
+      <a href={aboutPath} class={pageLink}>
+        About
+      </a>
     </nav>
   );
 }
@@ -41,12 +50,12 @@ function PageNav() {
 /** The header of a page: its title, the links between the pages, and the theme switch. */
 export function PageHeader(props: { readonly title: string; readonly subtitle: string }) {
   return (
-    <header class="masthead">
-      <div class="masthead-text">
+    <header class="mx-auto flex max-w-[var(--page-width)] items-start justify-between gap-4 px-6 pt-7 pb-4 max-[640px]:px-3.5">
+      <div>
         <h1>{props.title}</h1>
-        <p class="subtitle">{props.subtitle}</p>
+        <p class="mt-1 text-ink-2">{props.subtitle}</p>
       </div>
-      <div class="masthead-tools">
+      <div class="flex items-center gap-4">
         <PageNav />
         <ThemeSwitch />
       </div>

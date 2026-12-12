@@ -25,7 +25,7 @@ function AttributeRow(props: {
         {props.attribute.title}
         <Show when={props.differs}>
           <span
-            class="differs-mark"
+            class="ml-[0.4em] font-bold"
             role="img"
             aria-label="The runs differ in this row"
             title="The runs differ in this row"
@@ -38,7 +38,9 @@ function AttributeRow(props: {
         {(run) => (
           <td>
             {props.attribute.values[run] || format.missing}
-            <Show when={props.attribute.stated[run]}>{(stated) => <span class="stated">label: {stated()}</span>}</Show>
+            <Show when={props.attribute.stated[run]}>
+              {(stated) => <span class="block text-ink-2">label: {stated()}</span>}
+            </Show>
           </td>
         )}
       </For>
@@ -68,7 +70,7 @@ function DiskHealth(props: { readonly run: ViewRun; readonly disk: HealthModel }
           {title()}: {changed().length} of {props.disk.changes.length} smartctl values changed during the run
         </summary>
         <div class="table-scroll">
-          <table class="data">
+          <table class="data-table">
             <thead>
               <tr>
                 <th>Attribute</th>
@@ -105,21 +107,21 @@ export function RunDetails() {
   const differences = createMemo(() => differencesAmong(attributes, report.visibleRuns()));
   const differs = (attribute: Attribute) => differsAmong(attribute, report.visibleRuns());
   return (
-    <section class="category" id="run-details">
+    <section class="page-section" id="run-details">
       <div class="section-head">
         <h2>Run details</h2>
         <p>Where and how each run was measured. Compare runs only when the setup matches what you want to compare.</p>
       </div>
       <div class="card">
         <Show when={report.visibleRuns().length > 1}>
-          <p class="differences">
+          <p class="max-w-[80ch] text-ink-2">
             {differences().length > 0
               ? `The runs differ in: ${differences().map(nameInText).join(', ')}.`
               : 'The runs have the same settings, detected facts and labels.'}
           </p>
         </Show>
         <div class="table-scroll">
-          <table class="data">
+          <table class="data-table">
             <thead>
               <tr>
                 <th />

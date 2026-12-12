@@ -13,9 +13,9 @@ export function NotFound() {
   return (
     <>
       <PageHeader title="Page not found" subtitle="This address names no page of the viewer." />
-      <main id="not-found">
-        <section class="category">
-          <div class="card prose">
+      <main id="not-found" class="page-main">
+        <section class="page-section">
+          <div class="card prose max-w-[960px]">
             <p>
               <a href={viewerPath}>Go to the viewer</a>, where you open run archives.
             </p>

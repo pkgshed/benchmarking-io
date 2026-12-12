@@ -17,6 +17,20 @@ export interface Section {
   readonly title: string;
 }
 
+const sidebarHeading = 'mb-2 text-[0.78rem] font-semibold uppercase tracking-[0.06em] text-ink-2';
+
+const runAction =
+  'cursor-pointer rounded-md border border-solid border-edge bg-surface px-2 py-0.5 text-[0.85em] text-ink-1 hover:bg-wash';
+
+// A wide window shows the sidebar beside the report, a narrow one above it.
+const narrow = {
+  runList: 'max-[900px]:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]',
+  viewFields: 'max-[900px]:flex max-[900px]:flex-wrap max-[900px]:gap-x-4',
+  field: 'max-[900px]:min-w-[200px]',
+  sectionList: 'max-[900px]:flex max-[900px]:flex-wrap max-[900px]:gap-y-1',
+  sectionLink: 'max-[900px]:w-auto',
+};
+
 /** How the run stands against the baseline, or what it is when it is alone. */
 function RunStanding(props: { readonly run: RunIndex }) {
   const report = useReport();
@@ -30,14 +44,14 @@ function RunStanding(props: { readonly run: RunIndex }) {
       <Show
         when={props.run !== report.baseline}
         fallback={
-          <p class="run-standing">
-            <strong>Baseline</strong>, the others are compared with it
+          <p class="text-[0.88em] text-ink-2">
+            <strong class="text-ink-1">Baseline</strong>, the others are compared with it
           </p>
         }
       >
-        <p class="run-standing">
-          <strong class={{ 'delta-up': isBetter() }}>{format.percent(score()?.overall)}</strong> of the baseline, over{' '}
-          {score()?.entries ?? 0} tests
+        <p class="text-[0.88em] text-ink-2">
+          <strong class={isBetter() ? 'text-good' : 'text-ink-1'}>{format.percent(score()?.overall)}</strong> of the
+          baseline, over {score()?.entries ?? 0} tests
         </p>
       </Show>
     </Show>
@@ -60,13 +74,17 @@ function RunCard(props: { readonly run: RunIndex }) {
   };
   return (
     <li
-      class={['run-card', { 'is-focused': report.focusedRun() === props.run }]}
+      class={[
+        'grid gap-0.75 rounded-[10px] border border-solid border-edge px-3 py-2.5',
+        report.focusedRun() === props.run ? 'bg-wash' : 'bg-surface',
+      ]}
       onMouseEnter={() => report.focus(props.run)}
       onMouseLeave={() => report.focus(null)}
     >
       <button
         type="button"
-        class="run-toggle"
+        // A hidden run keeps its card, struck through and with a hollow colour.
+        class="flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-semibold text-ink-1 disabled:cursor-default aria-[pressed=false]:text-ink-2 aria-[pressed=false]:line-through"
         aria-pressed={report.isVisible(props.run) ? 'true' : 'false'}
         disabled={!report.isComparison}
         title={
@@ -78,20 +96,20 @@ function RunCard(props: { readonly run: RunIndex }) {
         onFocus={() => report.focus(props.run)}
         onBlur={() => report.focus(null)}
       >
-        <Swatch run={props.run} />
-        <span class="run-name">{run()?.label}</span>
+        <Swatch run={props.run} hollow={!report.isVisible(props.run)} />
+        <span class="wrap-anywhere">{run()?.label}</span>
       </button>
       <RunStanding run={props.run} />
-      <p class="run-context">{context()}</p>
-      <div class="run-actions">
+      <p class="text-[0.88em] text-ink-2">{context()}</p>
+      <div class="mt-1.5 flex flex-wrap gap-1.5">
         <Show when={report.isComparison && !isBaseline()}>
-          <button type="button" class="run-action" onClick={() => report.workspace.setBaseline(run()?.key ?? '')}>
+          <button type="button" class={runAction} onClick={() => report.workspace.setBaseline(run()?.key ?? '')}>
             Make baseline
           </button>
         </Show>
         <button
           type="button"
-          class="run-action"
+          class={runAction}
           aria-label={`Remove ${run()?.label ?? 'the run'} from the page`}
           title="Remove from the page. The archive stays on disk."
           onClick={() => report.workspace.removeRun(run()?.key ?? '')}
@@ -107,16 +125,16 @@ function RunCard(props: { readonly run: RunIndex }) {
 function RunList() {
   const report = useReport();
   return (
-    <section class="sidebar-group" aria-labelledby="sidebar-runs">
-      <h2 class="sidebar-heading" id="sidebar-runs">
+    <section aria-labelledby="sidebar-runs">
+      <h2 class={sidebarHeading} id="sidebar-runs">
         {report.model.runs.length === 1 ? 'Run' : 'Runs'}
       </h2>
-      <ul class="run-list">
+      <ul class={['m-0 grid list-none gap-2 p-0', narrow.runList]}>
         <For each={runIndices(report.model)}>{(run) => <RunCard run={run} />}</For>
         <li>
-          <OpenArchivesButton class="add-runs">
-            <span class="add-runs-title">+ Add runs</span>
-            <span class="add-runs-hint">Open .diskbench.zip files, or drop them on the page</span>
+          <OpenArchivesButton class="grid w-full cursor-pointer gap-0.5 rounded-[10px] border border-dashed border-axis bg-transparent px-3 py-2.5 text-left text-ink-1 hover:border-focus hover:bg-wash">
+            <span class="font-semibold">+ Add runs</span>
+            <span class="text-[0.88em] text-ink-2">Open .diskbench.zip files, or drop them on the page</span>
           </OpenArchivesButton>
         </li>
       </ul>
@@ -129,13 +147,18 @@ function RunList() {
  * which they differ, such as the I/O engine. The menu is absent while
  * the runs differ in nothing.
  */
+const field = ['mb-3 grid gap-1', narrow.field];
+
+const select = 'rounded-md border border-solid border-edge bg-surface px-1.5 py-1 text-ink-1';
+
 function NameBySelect() {
   const report = useReport();
   return (
     <Show when={report.isComparison && report.model.nameOptions.length > 0}>
-      <label class="sidebar-field">
-        <span class="sidebar-label">Name runs by</span>
+      <label class={field}>
+        <span class="text-ink-2">Name runs by</span>
         <select
+          class={select}
           value={report.model.nameBy ?? ''}
           onChange={(event) => report.workspace.chooseNameBy(event.currentTarget.value || null)}
         >
@@ -150,9 +173,10 @@ function NameBySelect() {
 function PercentileSelect() {
   const report = useReport();
   return (
-    <label class="sidebar-field">
-      <span class="sidebar-label">Latency percentile</span>
+    <label class={field}>
+      <span class="text-ink-2">Latency percentile</span>
       <select
+        class={select}
         value={String(report.percentileIndex())}
         onChange={(event) => report.selectPercentile(Number(event.currentTarget.value))}
       >
@@ -167,11 +191,11 @@ function PercentileSelect() {
 /** The settings that apply to every chart and table of the page. */
 function ViewSettings() {
   return (
-    <section class="sidebar-group" aria-labelledby="sidebar-view">
-      <h2 class="sidebar-heading" id="sidebar-view">
+    <section aria-labelledby="sidebar-view">
+      <h2 class={sidebarHeading} id="sidebar-view">
         View
       </h2>
-      <div class="view-fields">
+      <div class={narrow.viewFields}>
         <NameBySelect />
         <PercentileSelect />
       </div>
@@ -217,17 +241,21 @@ function SectionList(props: { readonly sections: readonly Section[] }) {
     };
   });
   return (
-    <nav class="sidebar-group" aria-labelledby="sidebar-sections">
-      <h2 class="sidebar-heading" id="sidebar-sections">
+    <nav aria-labelledby="sidebar-sections">
+      <h2 class={sidebarHeading} id="sidebar-sections">
         Sections
       </h2>
-      <ul class="section-list">
+      <ul class={['m-0 list-none p-0', narrow.sectionList]}>
         <For each={props.sections}>
           {(section, index) => (
             <li>
               <button
                 type="button"
-                class="section-link"
+                class={[
+                  'block w-full cursor-pointer border-y-0 border-r-0 border-l-2 border-l-solid border-l-grid bg-transparent px-2.5 py-0.75 text-left text-ink-2 hover:text-ink-1',
+                  'aria-[current=location]:border-l-focus aria-[current=location]:font-semibold aria-[current=location]:text-ink-1',
+                  narrow.sectionLink,
+                ]}
                 aria-current={current() === index() ? 'location' : undefined}
                 onClick={() => scrollTo(section.id)}
               >
@@ -241,16 +269,19 @@ function SectionList(props: { readonly sections: readonly Section[] }) {
   );
 }
 
+const stripButton =
+  'grid size-7 cursor-pointer place-items-center rounded-md border border-edge bg-surface p-0 text-ink-2';
+
 /** The collapsed sidebar: one colour per run, which shows or hides it, and the button that adds runs. */
 function SidebarStrip() {
   const report = useReport();
   return (
-    <div class="sidebar-strip">
+    <div class="grid justify-items-center gap-2 max-[900px]:hidden">
       <For each={runIndices(report.model)}>
         {(run) => (
           <button
             type="button"
-            class="strip-run"
+            class={[stripButton, 'border-solid disabled:cursor-default']}
             aria-pressed={report.isVisible(run) ? 'true' : 'false'}
             aria-label={`Show or hide ${report.model.runs[run]?.label ?? 'the run'}`}
             title={report.model.runs[run]?.label}
@@ -259,11 +290,11 @@ function SidebarStrip() {
             onMouseEnter={() => report.focus(run)}
             onMouseLeave={() => report.focus(null)}
           >
-            <Swatch run={run} />
+            <Swatch run={run} hollow={!report.isVisible(run)} />
           </button>
         )}
       </For>
-      <OpenArchivesButton class="strip-add" ariaLabel="Add runs">
+      <OpenArchivesButton class={`${stripButton} border-dashed`} ariaLabel="Add runs">
         +
       </OpenArchivesButton>
     </div>
@@ -274,10 +305,17 @@ export function Sidebar(props: { readonly sections: readonly Section[] }) {
   const report = useReport();
   const collapsed = () => report.workspace.sidebarCollapsed();
   return (
-    <aside class={['sidebar', { 'is-collapsed': collapsed() }]} aria-label="Runs and view settings">
+    <aside
+      class="sticky top-0 grid max-h-screen gap-3 overflow-y-auto px-0.5 pt-3 pb-6 max-[900px]:static max-[900px]:max-h-none max-[900px]:overflow-visible print:hidden"
+      aria-label="Runs and view settings"
+    >
       <button
         type="button"
-        class="sidebar-collapse"
+        // Open, the button sits on the line of the first heading; collapsed, above the run colours.
+        class={[
+          'h-7 w-8 cursor-pointer rounded-md border border-solid border-edge bg-transparent text-ink-2 hover:bg-wash hover:text-ink-1 max-[900px]:hidden',
+          collapsed() ? 'justify-self-center' : 'absolute top-1.5 right-0.5',
+        ]}
         aria-expanded={collapsed() ? 'false' : 'true'}
         aria-controls="sidebar-content"
         aria-label={collapsed() ? 'Expand the sidebar' : 'Collapse the sidebar'}
@@ -286,14 +324,16 @@ export function Sidebar(props: { readonly sections: readonly Section[] }) {
       >
         {collapsed() ? '»' : '«'}
       </button>
-      <div class="sidebar-content" id="sidebar-content">
+      <div class={['gap-6', collapsed() ? 'hidden max-[900px]:grid' : 'grid']} id="sidebar-content">
         <RunList />
         <Show when={report.model.runs.length > 0}>
           <ViewSettings />
           <SectionList sections={props.sections} />
         </Show>
       </div>
-      <SidebarStrip />
+      <Show when={collapsed()}>
+        <SidebarStrip />
+      </Show>
     </aside>
   );
 }

@@ -72,7 +72,7 @@ export function LoadErrors() {
   const report = useReport();
   return (
     <Show when={report.workspace.loadErrors().length > 0}>
-      <div class="load-errors">
+      <div class="mt-3 grid justify-items-start gap-2">
         <For each={report.workspace.loadErrors()}>
           {(error) => (
             <Notice kind="critical" title={`Skipped ${error.source}:`}>
@@ -138,7 +138,10 @@ export function DropTarget(props: { readonly workspace: Workspace }) {
   });
   return (
     <Show when={dragging()}>
-      <div class="drop-overlay" aria-hidden="true">
+      <div
+        class="pointer-events-none fixed inset-3 z-100 grid place-items-center rounded-2xl border-2 border-dashed border-focus bg-page/85 text-[1.2rem] font-semibold"
+        aria-hidden="true"
+      >
         <p>Drop diskbench run archives to add them</p>
       </div>
     </Show>
@@ -147,17 +150,17 @@ export function DropTarget(props: { readonly workspace: Workspace }) {
 
 export function EmptyState() {
   return (
-    <section class="category empty-state">
-      <div class="card">
+    <section class="page-section">
+      <div class="card max-w-[72ch]">
         <h2>Open run archives</h2>
         <p class="card-description">
           Every <code>diskbench run</code> writes a <code>.diskbench.zip</code> archive next to its run directory, and
           <code> diskbench archive</code> builds one for an existing run. Open one archive to view a run, or up to eight
           to compare them. The files stay on this computer: the page reads them in the browser.
         </p>
-        <p class="empty-actions">
+        <p class="mt-3.5 flex flex-wrap items-center gap-3">
           <OpenArchivesButton>Choose archives…</OpenArchivesButton>
-          <span class="control-label">or drop them anywhere on this page</span>
+          <span class="text-ink-2">or drop them anywhere on this page</span>
         </p>
       </div>
     </section>
