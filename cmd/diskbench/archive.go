@@ -7,7 +7,7 @@ import (
 	"github.com/pkgshed/diskbench/internal/results"
 )
 
-// ArchiveCmd packs a run into one file for the report page.
+// ArchiveCmd packs a run into one file for the viewer page.
 type ArchiveCmd struct {
 	RunDir string `arg:"" name:"run-dir" type:"existingdir" help:"Run directory to archive."`
 	Output string `type:"path" placeholder:"FILE" help:"Archive to write, never replaced; RUN-DIR.diskbench.zip when unset."`

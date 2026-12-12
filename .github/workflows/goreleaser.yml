@@ -50,6 +50,20 @@ jobs:
             go.sum
             tools/*/go.sum
 
+      # GoReleaser builds the frontend of the viewer page before the
+      # binaries. Vite starts through Node.js, and bun installs and runs
+      # it. Both versions come from the files that pin them.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/viewer/.nvmrc
+          package-manager-cache: false
+
+      - name: Set up bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: web/viewer/package.json
+
       # The arm64 image installs its packages under emulation. The action
       # would pull the latest emulator image, so the image is pinned here.
       - name: Set up QEMU
@@ -151,8 +165,9 @@ jobs:
         env:
           GORELEASER_CURRENT_TAG: ${{ steps.rehearsal.outputs.tag }}
 
-      # The binary must report the tag, as a released one would, and the
-      # archives must match their checksums.
+      # The binary must report the tag, as a released one would, and it
+      # must include and serve the viewer page. The archives must match
+      # their checksums.
       - name: Check the rehearsed release
         if: ${{ !inputs.publish }}
         env:
@@ -161,6 +176,7 @@ jobs:
           version=$(dist/diskbench_linux_amd64_v1/diskbench --version)
           echo "diskbench --version: $version"
           test "$version" = "diskbench $TAG"
+          scripts/check-viewer.sh dist/diskbench_linux_amd64_v1/diskbench
           cd dist
           sha256sum --check checksums.txt
 

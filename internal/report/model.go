@@ -1,5 +1,5 @@
-// Package report turns loaded runs into the documents the report page
-// reads, the page itself, and CSV files.
+// Package report turns loaded runs into the run documents that the
+// viewer page reads, and into CSV files.
 //
 // Each run becomes one RunReport. The page shows any number of them and
 // compares them itself, so a report written by diskbench and run
@@ -68,7 +68,7 @@ var distributionPercentiles = []float64{
 	99.5, 99.9, 99.95, 99.99, 99.995, 99.999, 99.9995, 99.9999,
 }
 
-// RunReport is everything the report page shows about one run. Run
+// RunReport is everything the viewer page shows about one run. Run
 // archives carry it as run-report.json.
 type RunReport struct {
 	SchemaVersion int `json:"schemaVersion"`

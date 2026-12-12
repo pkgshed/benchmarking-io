@@ -4,7 +4,7 @@ packages:
   - path: github.com/pkgshed/diskbench/internal/report
     include_files:
       - model.go
-    output_path: web/report/src/model/generated.ts
+    output_path: web/viewer/src/model/generated.ts
     optional_type: "null"
     # report.Float marshals NaN and infinities as null.
     frontmatter: |

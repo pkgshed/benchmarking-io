@@ -1,5 +1,5 @@
-// Command diskbench runs a fio-based storage benchmark suite and turns
-// the results into an offline HTML report with CSV and JSON exports.
+// Command diskbench runs a fio-based storage benchmark suite, packs each
+// run into an archive, and serves a viewer page that shows archives.
 //
 // Run diskbench --help for the commands and their flags.
 package main
@@ -30,6 +30,7 @@ type CLI struct {
 	Archive     ArchiveCmd     `cmd:"" help:"Pack a run into one file that the viewer page opens."`
 	Serve       ServeCmd       `cmd:"" help:"Serve the viewer page, which opens run archives, over HTTP."`
 	ExportSuite ExportSuiteCmd `cmd:"" name:"export-suite" help:"Copy the built-in job files and profiles to a directory."`
+	Licences    LicencesCmd    `cmd:"" aliases:"licenses" help:"Print the licences of the third-party software in diskbench."`
 }
 
 // environment is what every command's Run method receives: where to

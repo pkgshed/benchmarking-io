@@ -5,7 +5,10 @@
 /results/
 
 # Frontend dependencies
-/web/report/node_modules/
+/web/viewer/node_modules/
+
+# The build of the viewer page, which only a build with the viewer tag embeds
+/internal/viewer/dist/
 
 # GoReleaser output
 /dist/

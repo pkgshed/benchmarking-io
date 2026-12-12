@@ -1,8 +1,8 @@
 // Package archive writes run archives: one zip file per run that the
-// report page opens from the reader's disk. An archive holds:
+// viewer page opens from the reader's disk. An archive holds:
 //
 //	diskbench-archive.json   what the file is, and its schema version
-//	run-report.json          the run document the report page reads
+//	run-report.json          the run document the viewer page reads
 //	csv/                     the CSV files of the run
 //	raw/                     the run directory: manifest, fio output and logs
 //

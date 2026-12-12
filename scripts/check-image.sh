@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks a container image of diskbench: it must report the expected
-# version, hold fio and smartctl, and complete a short run on a
-# filesystem target. The release rehearsal runs it on the image that
+# version, hold fio and smartctl, include the viewer page, and complete a
+# short run on a filesystem target. The release rehearsal runs it on the image that
 # GoReleaser builds for the architecture of the runner.
 #
 # Usage: check-image.sh IMAGE VERSION WORK_DIR
@@ -31,6 +31,17 @@ echo "${reported}"
 "${engine}" run --rm --entrypoint fio "${image}" --version
 # sed reads all the output, so smartctl never writes to a closed pipe.
 "${engine}" run --rm --entrypoint smartctl "${image}" --version | sed -n 1p
+
+# The licences command lists the packages of the viewer page only when
+# the binary of the image includes the page. The output is read in full
+# first: a search that stops at its first match would close the pipe
+# while the container still writes.
+licences="$("${engine}" run --rm "${image}" licences)"
+if ! grep --quiet '^echarts ' <<<"${licences}"; then
+  echo "check-image: the diskbench of the image has no viewer page" >&2
+  exit 1
+fi
+echo "the image includes the viewer page"
 
 # A short run of three jobs: the fill, a queue depth test, which needs the
 # asynchronous engine of fio, and a flush test.

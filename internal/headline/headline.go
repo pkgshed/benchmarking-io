@@ -3,7 +3,7 @@
 //
 // A sweep contributes its best point. A test with several groups and no
 // sweep, such as buffered against direct reads, contributes one headline
-// per group that has the metric's direction. The report page compares
+// per group that has the metric's direction. The viewer page compares
 // these numbers between runs.
 package headline
 

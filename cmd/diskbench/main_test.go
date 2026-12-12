@@ -142,6 +142,44 @@ func TestRunFlagsRejectInvalidValues(t *testing.T) {
 	}
 }
 
+func TestLicensesIsAnotherNameOfLicences(t *testing.T) {
+	// Act
+	printed, err := run(t, "licenses")
+
+	// Assert
+	require.NoError(t, err)
+	assert.Contains(t, printed, "diskbench includes the following third-party software.")
+}
+
+func TestDescribeLicences(t *testing.T) {
+	// Act
+	described := describeLicences("go text\n", "viewer text\n")
+
+	// Assert
+	assert.Equal(t, "diskbench includes the following third-party software.\n\n"+
+		"Go modules\n==========\n\ngo text\n\n"+
+		"Packages of the viewer page\n===========================\n\nviewer text\n", described)
+}
+
+func TestViewHint(t *testing.T) {
+	tests := map[string]struct {
+		hasViewer bool
+		want      string
+	}{
+		"with the viewer":    {true, `run "diskbench serve"`},
+		"without the viewer": {false, "this build has no viewer"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Act
+			hint := viewHint(test.hasViewer)
+
+			// Assert
+			assert.Contains(t, hint, test.want)
+		})
+	}
+}
+
 func TestArchiveWritesTheRunArchive(t *testing.T) {
 	// Arrange
 	output := filepath.Join(t.TempDir(), "fixture"+archive.Extension)

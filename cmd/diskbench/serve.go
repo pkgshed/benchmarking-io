@@ -4,12 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"time"
 
-	"github.com/pkgshed/diskbench/internal/report"
+	"github.com/pkgshed/diskbench/internal/viewer"
 )
 
 // ServeCmd serves the viewer page over HTTP until interrupted.
@@ -17,8 +16,20 @@ type ServeCmd struct {
 	Listen string `default:"127.0.0.1:8080" placeholder:"HOST:PORT" help:"Address to listen on. Port 0 picks a free port."`
 }
 
-// Run serves the page and prints its address.
+// releasesAddress is where a diskbench with the viewer page comes from.
+const releasesAddress = "https://github.com/pkgshed/diskbench/releases"
+
+// Run serves the page and prints its address. A diskbench that was built
+// without the page says where to get one with it.
 func (c *ServeCmd) Run(ctx context.Context, env *environment) error {
+	handler, err := viewer.Handler()
+	switch {
+	case errors.Is(err, viewer.ErrNotIncluded):
+		return fmt.Errorf("%w; the releases at %s and the container image include it", err, releasesAddress)
+	case err != nil:
+		return err
+	}
+
 	var config net.ListenConfig
 	listener, err := config.Listen(ctx, "tcp", c.Listen)
 	if err != nil {
@@ -29,31 +40,7 @@ func (c *ServeCmd) Run(ctx context.Context, env *environment) error {
 		return err
 	}
 	env.logger.Info("serving the viewer; press Ctrl-C to stop")
-	return serve(ctx, listener, viewerHandler(report.ViewerPage()))
-}
-
-// viewerSecurityPolicy lets the page run its inlined code and styles, and
-// nothing else. connect-src 'none' keeps every archive the page opens in
-// the browser.
-const viewerSecurityPolicy = "default-src 'none'; script-src 'unsafe-inline'; " +
-	"style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; " +
-	"base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-
-// viewerHandler answers GET and HEAD requests for the root with the page,
-// other paths with 404 Not Found and other methods with 405.
-func viewerHandler(page string) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", func(writer http.ResponseWriter, _ *http.Request) {
-		header := writer.Header()
-		header.Set("Content-Type", "text/html; charset=utf-8")
-		header.Set("Content-Security-Policy", viewerSecurityPolicy)
-		header.Set("X-Content-Type-Options", "nosniff")
-		header.Set("Referrer-Policy", "no-referrer")
-		// A failed write means the client went away. There is no one left
-		// to tell.
-		_, _ = io.WriteString(writer, page)
-	})
-	return mux
+	return serve(ctx, listener, handler)
 }
 
 // shutdownGrace is how long open requests may take to finish after an

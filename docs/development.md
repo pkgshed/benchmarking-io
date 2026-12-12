@@ -6,19 +6,26 @@ This guide is for people who change `diskbench`. It covers how to build it, how 
 
 - Go 1.27 or later. The Go tools of the project, such as the linter, are pinned in the repository and need no installation.
 - [just](https://just.systems), which runs the tasks of the project.
-- Only for changes to the viewer page: [bun](https://bun.sh) and [Node.js](https://nodejs.org), in the versions that [Viewer page](#viewer-page) names.
+- To build `diskbench` with the viewer page, and for changes to the page: [bun](https://bun.sh) and [Node.js](https://nodejs.org), in the versions that [Viewer page](#viewer-page) names.
 
 The tests need neither fio nor a disk.
 
 ## Build, test and check
 
-To build `diskbench` into the repository root, run the following command:
+`diskbench` comes in two builds:
+
+- With the viewer page: the build tag `viewer` embeds the built frontend. The releases and the container image are this build.
+- Without the viewer page: a plain `go build` or `go install`, which needs only Go. It runs benchmarks and writes archives, and its `serve` command fails with a message.
+
+To build `diskbench` with the viewer page into the repository root, run the following command:
 
 ```sh
 just build
 ```
 
-To run the Go tests, run the following command:
+`just build` builds the frontend first. With the `viewer` tag and without a built frontend, the Go build fails, so a build never leaves the page out by accident. To build without the viewer page, run `go build ./cmd/diskbench`.
+
+To run the Go tests of the build without the viewer page, run the following command:
 
 ```sh
 just test
@@ -30,7 +37,7 @@ Before you send a change, run every check that CI runs:
 just check
 ```
 
-`just check` lints and tests the Go code and the viewer page, validates the change files, and fails when a generated file is out of date. It needs bun and Node.js. A change that users notice also needs a change file, see [Changelog](#changelog).
+`just check` lints and tests the Go code in both builds, lints and tests the viewer page, validates the change files, and fails when a generated file is out of date. It needs bun and Node.js. A change that users notice also needs a change file, see [Changelog](#changelog).
 
 ## Tasks
 
@@ -38,15 +45,17 @@ The [justfile](../justfile) holds the common tasks. Run `just` to list them. The
 
 | Recipe | Effect |
 | --- | --- |
-| `just build` | Builds `diskbench` into the repository root. |
-| `just check` | Runs every check: Go lint and tests, the change files, frontend lint, types and tests, and the freshness of generated files. |
-| `just lint` | Runs golangci-lint with the rules in [`.golangci.yml`](../.golangci.yml). |
+| `just build` | Builds the frontend, then `diskbench` with the viewer page into the repository root. |
+| `just check` | Runs every check: Go lint and tests in both builds, the change files, frontend lint, types and tests, and the freshness of generated files. |
+| `just lint`, `just test` | Lint with the rules in [`.golangci.yml`](../.golangci.yml), and test, the build without the viewer page. They need only Go. |
+| `just lint-viewer`, `just test-viewer` | Lint and test the build with the viewer page, after building the frontend. |
 | `just fmt` | Formats the Go and frontend code. |
 | `just update-golden` | Rewrites the golden files under `testdata/` after an intended output change. |
 | `just generate-types` | Regenerates the TypeScript types of the report data from `internal/report/model.go`. |
+| `just generate-licences` | Collects the licence texts of the Go modules in `diskbench` into `internal/licences/go-modules.json`. Run it after a Go dependency changes. It needs `jq`. |
 | `just frontend-dev` | Serves the viewer page with live reload, with the run of the Go test fixture already open. |
-| `just frontend-build` | Builds the viewer page into `internal/report/frontend/index.html`. |
-| `just demo-report` | Runs a short benchmark on tmpfs and writes its archive, so changes to the viewer page can be checked without wearing a disk. |
+| `just frontend-build` | Builds the viewer page into `internal/viewer/dist`. |
+| `just demo-run` | Runs a short benchmark on tmpfs and writes its archive, so changes to the viewer page can be checked without wearing a disk. |
 | `just change` | Records a change for the changelog, see [Changelog](#changelog). |
 | `just changes` | Checks the change files and the changelog. |
 
@@ -68,7 +77,7 @@ The code is organized as follows:
 | `internal/results`, `internal/headline` | Loading runs, timeline analysis, and the headline number of each test |
 | `internal/report` | The run document, its CSV files, and the embedded viewer page |
 | `internal/archive` | Run archives |
-| `web/report` | The viewer page: a Solid and TypeScript app built into one HTML file |
+| `web/viewer` | The viewer page: a Solid and TypeScript app built into one HTML file |
 
 ## Tests
 
@@ -76,15 +85,23 @@ The tests use recorded fio output and need neither fio nor a disk. They follow t
 
 ## Viewer page
 
-The viewer page, which `diskbench serve` serves, lives in [`web/report`](../web/report): a [Solid](https://www.solidjs.com) app in TypeScript, built with Vite and `vite-plugin-singlefile` into one self-contained HTML file. It draws its charts with a tree-shaken build of [Apache ECharts](https://echarts.apache.org). The frontend tools need [bun](https://bun.sh) and [Node.js](https://nodejs.org), which runs Vite and vitest. The `packageManager` field of `web/report/package.json` names the bun version, `web/report/.nvmrc` names the Node.js version, and the lockfile pins every package.
+The viewer page, which `diskbench serve` serves, lives in [`web/viewer`](../web/viewer): a [Solid](https://www.solidjs.com) app in TypeScript, built with Vite into a page with separate script and style files. It draws its charts with a tree-shaken build of [Apache ECharts](https://echarts.apache.org). The frontend tools need [bun](https://bun.sh) and [Node.js](https://nodejs.org), which runs Vite and vitest. The `packageManager` field of `web/viewer/package.json` names the bun version, `web/viewer/.nvmrc` names the Node.js version, and the lockfile pins every package.
 
-The build writes `internal/report/frontend/index.html`, which is committed and embedded into the Go binary, so building or installing `diskbench` needs Go only. The page holds no run: its reader opens run archives in it. `just check` rebuilds the page and fails when the committed file is out of date.
+The build writes the page and its assets into `internal/viewer/dist`, which is not committed. The `internal/viewer` package embeds that directory when the `viewer` build tag is set, and reports that the page is missing otherwise. The page holds no run: its reader opens run archives in it.
 
-The TypeScript types of the report data are generated from the Go model with [tygo](https://github.com/gzuidhof/tygo), so both sides change together. The Go tests keep the document of a sample run as the golden file `internal/report/testdata/run-report.json.golden`; the frontend tests and the development server use it as their data. Merging runs and comparing them happen only in the page, in `web/report/src/model`.
+The page has routes, which [Solid Router](https://github.com/solidjs/solid-router) shows: the viewer at `/`, the About page at `/about`, and a not-found page for every other address. `web/viewer/src/router.ts` lists them. The root layout in `web/viewer/src/App.tsx` stays mounted while the reader moves between routes, and it holds the open runs, so they stay open.
 
-The page reads archives with its own small zip reader in `web/report/src/archive`, on the browser's `DecompressionStream`. It reads only the entries it needs and checks their size limits and checksums. The Go tests keep the archive of the sample run as the golden file `internal/archive/testdata/fixture.diskbench.zip.golden`, and the frontend tests read the same file, so a format change on either side fails a test.
+`diskbench serve` serves the files of the build, and the page for every address that could be a route. A path that looks like a file, with an extension or below `assets`, is not found when the build lacks it. It serves nothing else. The assets carry a hash of their content in their names, so browsers may keep them, and the page itself is always checked again. The content security policy of the server allows scripts and styles only from the server and forbids the page every connection, so an opened archive can't leave the browser. The page therefore has no inline scripts or styles.
 
-A build plugin collects the licences of the bundled packages into the page, where the footer shows them under **Third-party licences**.
+The page starts with a small script: its shell, with the empty state and the archive reader. Everything that shows runs, in `web/viewer/src/RunView.tsx`, loads when the reader opens the first archive. The chart library is part of that module, so code that the shell imports must not import a chart.
+
+The TypeScript types of the report data are generated from the Go model with [tygo](https://github.com/gzuidhof/tygo), so both sides change together. The Go tests keep the document of a sample run as the golden file `internal/report/testdata/run-report.json.golden`; the frontend tests and the development server use it as their data. Merging runs and comparing them happen only in the page, in `web/viewer/src/model`.
+
+The page reads archives with its own small zip reader in `web/viewer/src/archive`, on the browser's `DecompressionStream`. It reads only the entries it needs and checks their size limits and checksums. The Go tests keep the archive of the sample run as the golden file `internal/archive/testdata/fixture.diskbench.zip.golden`, and the frontend tests read the same file, so a format change on either side fails a test.
+
+A build plugin, `web/viewer/build/notices.ts`, collects the licence texts of every package that ends up in the build, including the code that loads on demand. It writes them next to the page in two files. `third-party-licences.txt` holds the notices of the viewer packages as text, for `diskbench licences`. `third-party-licences.js` is a script module with one entry per dependency: the viewer packages, and the Go modules from `internal/licences/go-modules.json`. The About page loads that module and lists the dependencies, each with its notice closed until the reader opens it. It loads a script module because the security policy forbids the page to fetch a file. The build fails when a package has no licence text.
+
+`diskbench licences` prints the licence texts of everything third-party in the binary. The texts of the Go modules, and of the Go standard library and runtime, come from `internal/licences/go-modules.json`. The file is committed, because a plain `go install` must find it, and `just check` fails when it is out of date. The texts of the viewer packages come from the frontend build, so only a build with the viewer page prints them.
 
 ## Changelog
 
@@ -116,13 +133,13 @@ Three GitHub Actions workflows in [`.github/workflows`](../.github/workflows) bu
 | Release | Pushed version tags such as `v1.2.0` | Runs the CI checks, then builds, signs and publishes the release with [GoReleaser](https://goreleaser.com): the archives, the container image, and the notes from the changelog |
 | Release rehearsal | Pushes to `main`, pull requests | Releases the pending changes with frz in the runner's checkout, then runs the release's GoReleaser steps without publishing, and builds and checks the container image |
 
-The workflows install the tool versions the repository names: Go from `go.mod`, Node.js and bun as described in [Viewer page](#viewer-page), and `just` from the CI workflow. GoReleaser and cosign are the exceptions to the `tools` modules: their versions are pinned in `.github/workflows/goreleaser.yml`, and their actions install them there. [`.goreleaser.yaml`](../.goreleaser.yaml) configures the release: `tar.gz` archives for Linux on amd64 and arm64, a checksum file, and the container image. The description of each GitHub release holds the notes of its version from the changelog, which `frz notes` renders. The configuration fixes timestamps, owners and file modes, so rebuilding a commit gives identical archives.
+The workflows install the tool versions the repository names: Go from `go.mod`, Node.js and bun as described in [Viewer page](#viewer-page), and `just` from the CI workflow. The GoReleaser workflow needs Node.js and bun as well, because a release includes the viewer page: GoReleaser builds the frontend first and then builds the binaries with the `viewer` tag. GoReleaser and cosign are the exceptions to the `tools` modules: their versions are pinned in `.github/workflows/goreleaser.yml`, and their actions install them there. [`.goreleaser.yaml`](../.goreleaser.yaml) configures the release: `tar.gz` archives for Linux on amd64 and arm64, a checksum file, and the container image. The description of each GitHub release holds the notes of its version from the changelog, which `frz notes` renders. The configuration fixes timestamps, owners and file modes, so rebuilding a commit gives identical archives.
 
 The [`Dockerfile`](../Dockerfile) describes the container image: an Alpine Linux base, pinned by its digest, with fio and smartmontools, pinned by their versions. GoReleaser copies the binaries that it built into the image, for amd64 and arm64, and pushes the image to the GitHub container registry as `ghcr.io/pkgshed/diskbench`, with the version and `latest` as its tags. A pre-release doesn't move `latest`. The workflow also pins the QEMU and BuildKit images that build the image.
 
 GoReleaser signs each archive, the checksum file and the pushed image with cosign, as [Verify a release](verify.md) describes. The release workflow grants the job the identity token that cosign signs with, so the repository holds no signing key.
 
-The rehearsal runs `frz release` in the runner's checkout. When no change is pending, it records a stand-in change first. It then builds the release with its notes, without publishing, and checks that the binary reports the new tag and that the archives match their checksums. GoReleaser builds images only while it publishes, so the rehearsal builds them with a snapshot, which pushes nothing. [`scripts/check-image.sh`](../scripts/check-image.sh) then runs three short jobs in the amd64 image, and the arm64 image must start `diskbench` and fio under emulation. The rehearsal installs cosign but signs nothing, because every signature goes into the public log of Sigstore. A passing rehearsal and CI run on a commit of `main` mean that releasing that commit succeeds, except for the signing, the login to the registry and the push of the image, which only a release runs.
+The rehearsal runs `frz release` in the runner's checkout. When no change is pending, it records a stand-in change first. It then builds the release with its notes, without publishing, and checks that the binary reports the new tag, that it includes and serves the viewer page, and that the archives match their checksums. [`scripts/check-viewer.sh`](../scripts/check-viewer.sh) does the check of the viewer page. GoReleaser builds images only while it publishes, so the rehearsal builds them with a snapshot, which pushes nothing. [`scripts/check-image.sh`](../scripts/check-image.sh) then checks that the amd64 image includes the viewer page and runs three short jobs in it, and the arm64 image must start `diskbench` and fio under emulation. The rehearsal installs cosign but signs nothing, because every signature goes into the public log of Sigstore. A passing rehearsal and CI run on a commit of `main` mean that releasing that commit succeeds, except for the signing, the login to the registry and the push of the image, which only a release runs.
 
 Releases use [freigabezeug](https://github.com/pkgshed/freigabezeug), which runs wandelzeug as its changelog engine, as [`.changes/freigabezeug.yaml`](../.changes/freigabezeug.yaml) configures. frz runs the engine as the `wlz` on `PATH`. `just release` builds the pinned wlz into the ignored `bin` directory and puts it first on `PATH`, so you need no wlz of your own. To run `frz` yourself, without `just`, install wlz 0.5.0 or later. To release the pending changes of `main` after its CI and rehearsal passed:
 
