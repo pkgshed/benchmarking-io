@@ -23,7 +23,9 @@ The page holds up to eight runs. It skips a file that isn't a run archive, that 
 
 ## Read the report
 
-The sidebar on the left lists the open runs and stays in view while the page scrolls:
+A bar across the top of the page names `diskbench` and its version, links the viewer and the About page, and switches the colour theme between automatic, light and dark. A build between releases shows **development build** in place of a version number. Hover over it to see its version. The report fills the framed panel below the bar.
+
+The sidebar on the left of the panel lists the open runs and stays in view while the page scrolls:
 
 - **Runs:** one card per run, with its colour, its name, and in a comparison how it scores against the baseline. Click the name of a run to hide or show it in every chart and table, or Alt-click it to show only that run. **Make baseline** compares the other runs with this one, and **Remove** takes the run off the page. Each run keeps its colour while it stays open. **+ Add runs** at the end of the list opens more archives.
 - **View:** the latency percentile, from p50 to p99.99, which drives every latency chart and table column and the marker in every latency distribution. In a comparison, the **Name runs by** menu is here as well, see [Compare runs](#compare-runs).

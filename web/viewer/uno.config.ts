@@ -33,6 +33,7 @@ export default defineConfig({
   presets: [presetWind4({ preflights: { reset: false } })],
   theme: {
     colors: {
+      chrome: 'var(--chrome)',
       page: 'var(--page)',
       surface: 'var(--surface)',
       ink: { 1: 'var(--ink-1)', 2: 'var(--ink-2)' },
@@ -48,12 +49,17 @@ export default defineConfig({
     font: { mono: 'ui-monospace, monospace' },
   },
   shortcuts: {
-    // The main column of a page without a sidebar.
-    'page-main': 'mx-auto max-w-[var(--page-width)] px-6 pt-2 pb-12 max-[640px]:px-3.5',
+    // The area below the app bar, and the framed panel in it that holds
+    // the content of a page. In the viewer, the sidebar sits beside it.
+    'page-frame': 'mx-auto max-w-[var(--page-width)] px-6 pt-4 pb-8 max-[640px]:px-3.5',
+    panel:
+      'min-w-0 rounded-xl border border-solid border-edge bg-page px-7 pt-6 pb-2 max-[640px]:px-4 print:border-0 print:p-0',
+    // What a link scrolls to stays clear of the app bar.
+    'below-bar': 'scroll-mt-[calc(var(--bar-height)+16px)]',
     // A section of a page, and its heading with a description below it.
-    'page-section': 'mt-10 scroll-mt-4',
+    'page-section': 'mt-10 below-bar',
     'section-head': 'mb-3 [&_p]:mt-1 [&_p]:max-w-[80ch] [&_p]:text-ink-2',
-    card: 'mt-4 scroll-mt-4 rounded-xl border border-solid border-edge bg-surface p-5 print:break-inside-avoid',
+    card: 'mt-4 below-bar rounded-xl border border-solid border-edge bg-surface p-5 print:break-inside-avoid',
     'card-description': 'mt-1.5 max-w-[90ch] text-ink-2',
     // Running text with links.
     prose: '[&_p]:mt-2 [&_p]:max-w-[80ch] [&_a]:text-focus',

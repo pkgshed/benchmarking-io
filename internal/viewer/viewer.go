@@ -27,14 +27,15 @@ func Included() bool {
 	return err == nil
 }
 
-// Handler returns the handler that serves the viewer page. It fails with
+// Handler returns the handler that serves the viewer page. The page
+// names version as the version of diskbench. Handler fails with
 // ErrNotIncluded in a build without the page.
-func Handler() (http.Handler, error) {
+func Handler(version string) (http.Handler, error) {
 	built, err := files()
 	if err != nil {
 		return nil, err
 	}
-	return newHandler(built), nil
+	return newHandler(built, version)
 }
 
 // Licences returns the licence texts of the packages that the viewer

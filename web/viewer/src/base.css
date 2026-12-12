@@ -12,6 +12,8 @@
  */
 :root {
   color-scheme: light;
+  /* The chrome around the pages, the app bar and the sidebar, recedes a step behind the page. */
+  --chrome: #f1f1f1;
   --page: #f9f9f9;
   --surface: #ffffff;
   --ink-1: #191919;
@@ -36,11 +38,14 @@
   /* The width of the page, and of the sidebar of the viewer in it. */
   --page-width: 1600px;
   --sidebar-width: 272px;
+  /* The height of the app bar, which stays at the top of the window. */
+  --bar-height: 56px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
+    --chrome: #050505;
     --page: #0b0b0b;
     --surface: #191919;
     --ink-1: #efefef;
@@ -64,6 +69,7 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --chrome: #050505;
   --page: #0b0b0b;
   --surface: #191919;
   --ink-1: #efefef;
@@ -90,7 +96,7 @@
 
 body {
   margin: 0;
-  background: var(--page);
+  background: var(--chrome);
   color: var(--ink-1);
   font: 14px / 1.5 var(--font);
 }

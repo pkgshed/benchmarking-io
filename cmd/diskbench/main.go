@@ -42,6 +42,9 @@ type environment struct {
 	// fio's live status line.
 	terminal io.Writer
 	tool     string
+	// version is the version of this diskbench, as buildVersion finds
+	// it.
+	version string
 }
 
 const description = "diskbench evaluates storage with fio: throughput, IOPS, latency " +
@@ -78,9 +81,10 @@ func main() {
 func newEnvironment(level slog.Level) *environment {
 	terminal := isTerminal(os.Stderr)
 	env := &environment{
-		stdout: os.Stdout,
-		logger: newLogger(os.Stderr, level, terminal),
-		tool:   toolVersion(),
+		stdout:  os.Stdout,
+		logger:  newLogger(os.Stderr, level, terminal),
+		tool:    toolVersion(),
+		version: buildVersion(),
 	}
 	if terminal {
 		env.terminal = os.Stderr
@@ -103,17 +107,18 @@ func isTerminal(file *os.File) bool {
 	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
-// toolVersion names the program and its version for manifests and
-// reports. Module and pseudo-versions already carry the commit; a plain
-// development build gets the commit appended.
-func toolVersion() string {
+// buildVersion is the version of this diskbench: a release version, a
+// pseudo-version, or "(devel)" with the commit of a development build.
+// Module and pseudo-versions already carry the commit. buildVersion is
+// empty when the binary carries no build information.
+func buildVersion() string {
 	info, available := debug.ReadBuildInfo()
 	if !available {
-		return "diskbench"
+		return ""
 	}
 
-	version := "diskbench " + info.Main.Version
-	if info.Main.Version != "(devel)" {
+	version := info.Main.Version
+	if version != "(devel)" {
 		return version
 	}
 	for _, setting := range info.Settings {
@@ -122,4 +127,14 @@ func toolVersion() string {
 		}
 	}
 	return version
+}
+
+// toolVersion names the program and its version for manifests and
+// reports.
+func toolVersion() string {
+	version := buildVersion()
+	if version == "" {
+		return "diskbench"
+	}
+	return "diskbench " + version
 }

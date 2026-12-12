@@ -306,7 +306,8 @@ export function Sidebar(props: { readonly sections: readonly Section[] }) {
   const collapsed = () => report.workspace.sidebarCollapsed();
   return (
     <aside
-      class="sticky top-0 grid max-h-screen gap-3 overflow-y-auto px-0.5 pt-3 pb-6 max-[900px]:static max-[900px]:max-h-none max-[900px]:overflow-visible print:hidden"
+      // The sidebar stays below the app bar, level with the top of the panel.
+      class="sticky top-[calc(var(--bar-height)+16px)] grid max-h-[calc(100vh-var(--bar-height)-16px)] gap-3 overflow-y-auto px-0.5 pt-1.5 pb-6 max-[900px]:static max-[900px]:max-h-none max-[900px]:overflow-visible print:hidden"
       aria-label="Runs and view settings"
     >
       <button
@@ -314,7 +315,7 @@ export function Sidebar(props: { readonly sections: readonly Section[] }) {
         // Open, the button sits on the line of the first heading; collapsed, above the run colours.
         class={[
           'h-7 w-8 cursor-pointer rounded-md border border-solid border-edge bg-transparent text-ink-2 hover:bg-wash hover:text-ink-1 max-[900px]:hidden',
-          collapsed() ? 'justify-self-center' : 'absolute top-1.5 right-0.5',
+          collapsed() ? 'justify-self-center' : 'absolute top-0 right-0.5',
         ]}
         aria-expanded={collapsed() ? 'false' : 'true'}
         aria-controls="sidebar-content"

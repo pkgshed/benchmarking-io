@@ -1,7 +1,7 @@
 // What the viewer is, and what diskbench is built from, with the licence
 // notice of each dependency.
 import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
-import { PageHeader } from '../components/Header';
+import { PageTitle } from '../components/Header';
 import { type Licences, licencesModuleFile, type Notice } from '../shared/notices';
 
 const projectAddress = 'https://github.com/pkgshed/diskbench';
@@ -111,28 +111,30 @@ export function About() {
     },
   );
   return (
-    <>
-      <PageHeader title="About" subtitle="The viewer page of diskbench." />
-      <main id="about" class="page-main">
-        <section class="page-section">
-          <div class="card prose max-w-[960px]">
-            <h2>The viewer</h2>
-            <p>
-              This page shows the run archives that <code>diskbench run</code> writes. It reads an archive in your
-              browser, and it sends nothing anywhere: the server that it comes from accepts no data, and the page may
-              open no connection.
-            </p>
-            <p>
-              diskbench runs a suite of fio benchmarks against a disk. Its source and its documentation are at{' '}
-              <a href={projectAddress} rel="noreferrer">
-                {projectAddress}
-              </a>
-              .
-            </p>
-          </div>
-          <Dependencies />
-        </section>
-      </main>
-    </>
+    <div class="page-frame">
+      <div class="panel">
+        <main id="about" class="pb-10">
+          <PageTitle title="About" subtitle="The viewer page of diskbench." />
+          <section class="page-section">
+            <div class="card prose max-w-[960px]">
+              <h2>The viewer</h2>
+              <p>
+                This page shows the run archives that <code>diskbench run</code> writes. It reads an archive in your
+                browser, and it sends nothing anywhere: the server that it comes from accepts no data, and the page may
+                open no connection.
+              </p>
+              <p>
+                diskbench runs a suite of fio benchmarks against a disk. Its source and its documentation are at{' '}
+                <a href={projectAddress} rel="noreferrer">
+                  {projectAddress}
+                </a>
+                .
+              </p>
+            </div>
+            <Dependencies />
+          </section>
+        </main>
+      </div>
+    </div>
   );
 }
