@@ -102,7 +102,7 @@ frontend-dev: frontend-install
 check-generated: generate-types frontend-build
     git diff --exit-code -- {{frontend}}/src/model/generated.ts internal/report/frontend/index.html
 
-# Build a sample report from a short run on tmpfs; the numbers measure memory.
+# Run a short benchmark on tmpfs and write its archive; the numbers measure memory.
 demo-report:
     scripts/demo-report.sh
 

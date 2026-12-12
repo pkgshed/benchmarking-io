@@ -72,15 +72,15 @@ function admit(loaded: readonly LoadedRun[], sources: readonly RunSource[], next
   return { admitted, errors };
 }
 
-/** Creates the workspace; call it from a component body. */
-export function createWorkspace(initial: readonly RunSource[], initialBaseline: number): Workspace {
+/** Creates the workspace; call it from a component body. The first run is the baseline. */
+export function createWorkspace(initial: readonly RunSource[]): Workspace {
   let counter = 0;
   const nextKey = () => `run-${counter++}`;
   const start = admit([], initial, nextKey);
 
   const [loaded, setLoaded] = createSignal<readonly LoadedRun[]>(start.admitted);
   const [loadErrors, setLoadErrors] = createSignal<readonly LoadError[]>(start.errors);
-  const [baselineKey, setBaselineKey] = createSignal<string | null>(start.admitted[initialBaseline]?.key ?? null);
+  const [baselineKey, setBaselineKey] = createSignal<string | null>(start.admitted[0]?.key ?? null);
   const [hiddenKeys, setHiddenKeys] = createSignal<ReadonlySet<string>>(new Set());
   const [focusedKey, setFocusedKey] = createSignal<string | null>(null);
   const [themeChoice, setThemeChoice] = createSignal<ThemeChoice>('auto');

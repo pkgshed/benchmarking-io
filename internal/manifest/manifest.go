@@ -30,16 +30,18 @@ const SchemaVersion = 1
 
 // File names inside a run directory.
 const (
-	FileName        = "run.json"
-	JobsDir         = "jobs"
-	SmartDir        = "smart"
-	JobFile         = "job.fio"
-	CommandFile     = "command.txt"
-	OutputFile      = "fio.json"
-	StderrFile      = "fio.stderr"
-	MonitorFile     = "monitor.csv"
-	LogsDir         = "logs"
-	LogPrefix       = "fio"
+	FileName    = "run.json"
+	JobsDir     = "jobs"
+	SmartDir    = "smart"
+	JobFile     = "job.fio"
+	CommandFile = "command.txt"
+	OutputFile  = "fio.json"
+	StderrFile  = "fio.stderr"
+	MonitorFile = "monitor.csv"
+	LogsDir     = "logs"
+	LogPrefix   = "fio"
+	// ReportDir is the report directory that diskbench 0.1.0 wrote into a
+	// run directory. Later versions write none. Archives leave it out.
 	ReportDir       = "report"
 	temporarySuffix = ".tmp"
 )

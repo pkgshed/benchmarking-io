@@ -3,11 +3,7 @@ package report
 import (
 	"encoding/json"
 	"math"
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,8 +14,6 @@ import (
 
 // The tests build reports from the recorded run in the results package.
 const fixtureRun = "../results/testdata/run"
-
-var generatedAt = time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
 
 // loadRuns loads the fixture count times. Copies after the first get
 // their own label, as a comparison of different runs would.
@@ -80,154 +74,35 @@ func TestRunReportJSON(t *testing.T) {
 	golden.AssertBytes(t, append(content, '\n'), "run-report.json.golden")
 }
 
-func TestNewPageData(t *testing.T) {
-	// Arrange
-	runs := loadRuns(t, 2)
-
-	// Act
-	data := NewPageData(runs, 1, "diskbench test", generatedAt)
-
-	// Assert
-	assert.Equal(t, SchemaVersion, data.SchemaVersion)
-	assert.Equal(t, "2026-12-11T12:00:00Z", data.GeneratedAt)
-	assert.Equal(t, 1, data.Baseline)
-	require.Len(t, data.Runs, 2)
-	assert.Equal(t, "Fixture disk copy", data.Runs[1].Run.Label)
-}
-
 func TestViewerPage(t *testing.T) {
 	// Act
-	first, firstErr := ViewerPage()
-	second, secondErr := ViewerPage()
+	page := ViewerPage()
 
 	// Assert
-	require.NoError(t, firstErr)
-	require.NoError(t, secondErr)
-	assert.Equal(t, first, second, "the viewer page is the same on every call")
-	assert.Contains(t, first, "<title>Disk benchmark viewer</title>")
-	assert.Contains(t, first, `"runs":[]`)
+	assert.Contains(t, page, "<title>Disk benchmark viewer</title>", "rebuild the frontend with `just frontend-build`")
+	assert.NotContains(t, page, "Fixture disk", "the page holds no run")
 }
 
-func TestPageTitle(t *testing.T) {
-	tests := map[int]string{
-		0: "Disk benchmark viewer",
-		1: "Disk benchmark: Fixture disk",
-		2: "Disk benchmark comparison",
-	}
-	for count, want := range tests {
-		t.Run(want, func(t *testing.T) {
-			// Arrange
-			data := NewPageData(loadRuns(t, count), 0, "diskbench test", generatedAt)
-
-			// Act
-			title := pageTitle(data)
-
-			// Assert
-			assert.Equal(t, want, title)
-		})
-	}
-}
-
-func TestWriteCSVFiles(t *testing.T) {
+func TestCSVFiles(t *testing.T) {
 	// Arrange
-	directory := t.TempDir()
-	data := NewPageData(loadRuns(t, 2), 0, "diskbench test", generatedAt)
+	var reports []RunReport
+	for _, run := range loadRuns(t, 2) {
+		reports = append(reports, NewRunReport(run, "diskbench test"))
+	}
 
 	// Act
-	err := Write(directory, data)
+	files, err := CSVFiles(reports)
 
 	// Assert
 	require.NoError(t, err)
-	for _, name := range []string{summaryFile, percentilesFile, timeseriesFile, deviceFile} {
-		t.Run(name, func(t *testing.T) {
-			content, err := os.ReadFile(filepath.Join(directory, name))
-			require.NoError(t, err)
-			golden.AssertBytes(t, content, name+".golden")
+	var names []string
+	for _, file := range files {
+		names = append(names, file.Name)
+		t.Run(file.Name, func(t *testing.T) {
+			golden.AssertBytes(t, file.Content, file.Name+".golden")
 		})
 	}
-}
-
-func TestWritePage(t *testing.T) {
-	// Arrange
-	directory := t.TempDir()
-	data := NewPageData(loadRuns(t, 2), 0, "diskbench test", generatedAt)
-
-	// Act
-	err := Write(directory, data)
-
-	// Assert
-	require.NoError(t, err)
-	page, err := os.ReadFile(filepath.Join(directory, htmlFile))
-	require.NoError(t, err)
-	assert.Contains(t, string(page), "<title>Disk benchmark comparison</title>")
-	assert.Contains(t, string(page), `<script type="application/json" id="report-data">`)
-	assert.Contains(t, string(page), `"label":"Fixture disk copy"`)
-
-	content, err := os.ReadFile(filepath.Join(directory, jsonFile))
-	require.NoError(t, err)
-	var decoded PageData
-	require.NoError(t, json.Unmarshal(content, &decoded))
-	assert.Equal(t, data.Baseline, decoded.Baseline)
-	assert.Len(t, decoded.Runs, 2)
-}
-
-func TestWritePageEscapesTitle(t *testing.T) {
-	// Arrange
-	directory := t.TempDir()
-	runs := loadRuns(t, 1)
-	runs[0].Manifest.Label = "</title><script>alert(1)</script>"
-	data := NewPageData(runs, 0, "diskbench test", generatedAt)
-
-	// Act
-	err := Write(directory, data)
-
-	// Assert
-	require.NoError(t, err)
-	page, err := os.ReadFile(filepath.Join(directory, htmlFile))
-	require.NoError(t, err)
-	assert.NotContains(t, string(page), "<script>alert(1)</script>")
-	assert.Contains(t, string(page), "&lt;/title&gt;&lt;script&gt;")
-}
-
-func TestEmbeddedPageHasEachPlaceholderOnce(t *testing.T) {
-	for _, placeholder := range []string{titlePlaceholder, dataPlaceholder} {
-		t.Run(placeholder, func(t *testing.T) {
-			// Act
-			count := strings.Count(page, placeholder)
-
-			// Assert
-			assert.Equal(t, 1, count, "rebuild the frontend with `just frontend-build`")
-		})
-	}
-}
-
-func TestFillPlaceholders(t *testing.T) {
-	// Arrange
-	template := "<title>TITLE</title><script>DATA</script>"
-	values := map[string]string{"TITLE": "a DATA title", "DATA": `{"title":"TITLE"}`}
-
-	// Act
-	filled, err := fillPlaceholders(template, values)
-
-	// Assert
-	require.NoError(t, err)
-	assert.Equal(t, `<title>a DATA title</title><script>{"title":"TITLE"}</script>`, filled,
-		"values that contain placeholder names stay as they are")
-}
-
-func TestFillPlaceholdersRejectsMissingOrRepeatedPlaceholders(t *testing.T) {
-	for name, template := range map[string]string{
-		"missing":  "<title></title>",
-		"repeated": "<title>TITLE</title><h1>TITLE</h1>",
-	} {
-		t.Run(name, func(t *testing.T) {
-			// Act
-			_, err := fillPlaceholders(template, map[string]string{"TITLE": "x"})
-
-			// Assert
-			assert.ErrorContains(t, err, "TITLE placeholders, want 1")
-		})
-	}
+	assert.Equal(t, []string{summaryFile, percentilesFile, timeseriesFile, deviceFile}, names)
 }
 
 func TestFloatEncodesNaNAsNull(t *testing.T) {

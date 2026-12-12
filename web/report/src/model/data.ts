@@ -1,9 +1,6 @@
-// Reads the documents the page shows: the data diskbench embedded in the
-// page, and run documents from archives. Both come from outside the
-// page's code, so they are checked before use.
-import { type PageData, type RunReport, SchemaVersion } from './generated';
-
-const dataElementId = 'report-data';
+// Checks the run documents the page shows. They come from archives,
+// outside the page's code, so they are checked before use.
+import { type RunReport, SchemaVersion } from './generated';
 
 /** A document the page cannot show, with a reason a reader can act on. */
 export class DocumentError extends Error {
@@ -33,27 +30,18 @@ export function checkRunReport(value: unknown): RunReport {
   return value as unknown as RunReport;
 }
 
-export function parsePageData(text: string): PageData {
-  const value: unknown = JSON.parse(text);
-  if (!isObject(value) || value.schemaVersion !== SchemaVersion || !Array.isArray(value.runs)) {
-    throw new DocumentError(`page data of another schema; this page reads schema ${SchemaVersion}`);
-  }
-  value.runs.forEach(checkRunReport);
-  return value as unknown as PageData;
-}
-
 /**
- * Reads the data diskbench embedded in the page. The dev server serves
- * the bare template, so it shows the run document of the Go test
- * fixture twice instead, once relabelled, to exercise comparisons.
+ * The runs the page starts with. A built page starts without runs, and
+ * its reader opens archives. The dev server starts with the run document
+ * of the Go test fixture, twice and once relabelled, to exercise
+ * comparisons without opening an archive after every reload.
  */
-export async function loadPageData(): Promise<PageData> {
-  const text = document.getElementById(dataElementId)?.textContent ?? '';
-  if (import.meta.env.DEV && !text.trimStart().startsWith('{')) {
-    const fixture = await import('../../../../internal/report/testdata/run-report.json.golden?raw');
-    const report = checkRunReport(JSON.parse(fixture.default));
-    const copy = { ...report, run: { ...report.run, label: `${report.run.label} copy` } };
-    return { schemaVersion: SchemaVersion, generatedAt: '', baseline: 0, runs: [report, copy] };
+export async function initialRuns(): Promise<RunReport[]> {
+  if (!import.meta.env.DEV) {
+    return [];
   }
-  return parsePageData(text);
+  const fixture = await import('../../../../internal/report/testdata/run-report.json.golden?raw');
+  const report = checkRunReport(JSON.parse(fixture.default));
+  const copy = { ...report, run: { ...report.run, label: `${report.run.label} copy` } };
+  return [report, copy];
 }

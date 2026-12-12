@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/pkgshed/diskbench/internal/archive"
-	"github.com/pkgshed/diskbench/internal/manifest"
 	"github.com/pkgshed/diskbench/internal/profile"
 	"github.com/pkgshed/diskbench/internal/runner"
 	"github.com/pkgshed/diskbench/internal/target"
@@ -165,7 +164,8 @@ type RunCmd struct {
 	NoHealth bool   `help:"Skip smartctl drive health snapshots."`
 }
 
-// Run executes the plan, writes the report and prints its path.
+// Run executes the plan, archives the run and prints the path of the
+// archive.
 func (c *RunCmd) Run(ctx context.Context, env *environment) error {
 	ready, err := c.prepare()
 	if err != nil {
@@ -190,19 +190,15 @@ func (c *RunCmd) Run(ctx context.Context, env *environment) error {
 		return err
 	}
 
-	reportDir := filepath.Join(runDir, manifest.ReportDir)
-	if err := writeReport([]string{runDir}, 0, reportDir, env.tool); err != nil {
-		return err
-	}
 	archivePath := archive.PathFor(runDir)
 	if err := archiveRun(runDir, archivePath, env.tool); err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(env.stdout, "Report     %s\nArchive    %s\n", filepath.Join(reportDir, reportPage), archivePath); err != nil {
+	if _, err := fmt.Fprintf(env.stdout, "Archive    %s\nView       run \"diskbench serve\" and open the archive in its page\n", archivePath); err != nil {
 		return err
 	}
 	if ctx.Err() != nil {
-		return errors.New("run interrupted; the report and the archive cover the jobs that finished")
+		return errors.New("run interrupted; the archive covers the jobs that finished")
 	}
 	return nil
 }

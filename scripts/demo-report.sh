@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Builds a sample report from a short quick-profile run on tmpfs. It lets
-# you check report changes without wearing a real disk. The numbers it
-# produces measure memory, not storage.
+# Runs a short quick-profile benchmark on tmpfs and writes its archive.
+# It lets you check changes to the viewer page without wearing a real
+# disk: open the archive in the page of "diskbench serve". The numbers
+# measure memory, not storage.
 #
 # DEMO_DIR overrides the working directory, which must be on tmpfs with
 # about 1.5 GiB free: the working set plus the reserve diskbench keeps.

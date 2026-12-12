@@ -1,10 +1,10 @@
 # Run data
 
-This reference describes what a run leaves on disk: its run directory, and the run archive that the report page opens.
+This reference describes what a run leaves on disk: its run directory, and the run archive that the viewer page opens.
 
 ## Run directory
 
-Every run creates a directory that keeps everything needed to rebuild or audit its report:
+Every run creates a directory that keeps everything needed to rebuild or audit its archive:
 
 ```text
 results/20261211T150301Z-LABEL/
@@ -16,22 +16,19 @@ results/20261211T150301Z-LABEL/
   jobs/CATEGORY/NAME/fio.stderr     fio's error output
   jobs/CATEGORY/NAME/monitor.csv    device samples
   jobs/CATEGORY/NAME/logs/          fio bandwidth, IOPS and histogram logs
-  report/                           the report files
 results/20261211T150301Z-LABEL.diskbench.zip
 ```
 
-To rebuild a report, for example after updating `diskbench`, run `diskbench report RUN_DIR`.
-
 ## Run archives
 
-A run archive is a zip file that holds one run, for the report page to open and for you to keep or share. It contains the following entries:
+A run archive is a zip file that holds one run, for the viewer page to open and for you to keep or share. It contains the following entries:
 
 | Entry | Content |
 | --- | --- |
 | `diskbench-archive.json` | The archive format, the version of the run document, the run label and the `diskbench` version that wrote it |
-| `run-report.json` | The run document that the report page reads |
-| `csv/` | The CSV files of the run, as described in [Report files](report.md#report-files) |
-| `raw/` | The run directory without its `report/` directory: manifest, job files, fio output, logs and device samples |
+| `run-report.json` | The run document that the viewer page reads |
+| `csv/` | The CSV files of the run, as described in [CSV files](report.md#csv-files) |
+| `raw/` | The run directory: manifest, job files, fio output, logs and device samples |
 
 The raw run lets a later `diskbench` rebuild the run document after its format changes. The same run always gives the same archive bytes, because entries are sorted and carry the run's start time.
 

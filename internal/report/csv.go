@@ -5,8 +5,6 @@ import (
 	"encoding/csv"
 	"fmt"
 	"math"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -53,20 +51,6 @@ func CSVFiles(reports []RunReport) ([]File, error) {
 		files = append(files, File{Name: table.name, Content: buffer.Bytes()})
 	}
 	return files, nil
-}
-
-// WriteCSVFiles writes the CSV files of the runs into directory.
-func WriteCSVFiles(directory string, reports []RunReport) error {
-	files, err := CSVFiles(reports)
-	if err != nil {
-		return err
-	}
-	for _, file := range files {
-		if err := os.WriteFile(filepath.Join(directory, file.Name), file.Content, 0o644); err != nil {
-			return fmt.Errorf("write %s: %w", file.Name, err)
-		}
-	}
-	return nil
 }
 
 func formatNumber(value Float, scale float64, decimals int) string {

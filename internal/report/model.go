@@ -9,7 +9,6 @@ package report
 import (
 	"math"
 	"slices"
-	"time"
 
 	"github.com/pkgshed/diskbench/internal/catalogue"
 	"github.com/pkgshed/diskbench/internal/headline"
@@ -17,7 +16,7 @@ import (
 	"github.com/pkgshed/diskbench/internal/results"
 )
 
-// SchemaVersion changes when RunReport or PageData change incompatibly.
+// SchemaVersion changes when RunReport changes incompatibly.
 // The page refuses documents of another version.
 const SchemaVersion = 1
 
@@ -31,16 +30,6 @@ const MaxRuns = 8
 var distributionPercentiles = []float64{
 	1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 98, 99,
 	99.5, 99.9, 99.95, 99.99, 99.995, 99.999, 99.9995, 99.9999,
-}
-
-// PageData is the JSON the report page embeds: the runs to show, and the
-// run the others are compared with. Without runs, the page is a viewer
-// that opens run archives.
-type PageData struct {
-	SchemaVersion int         `json:"schemaVersion"`
-	GeneratedAt   string      `json:"generatedAt"`
-	Baseline      int         `json:"baseline"`
-	Runs          []RunReport `json:"runs"`
 }
 
 // RunReport is everything the report page shows about one run. Run
@@ -256,22 +245,6 @@ type MonitorModel struct {
 	ReadAwaitMs    []Float `json:"readAwaitMs"`
 	WriteAwaitMs   []Float `json:"writeAwaitMs"`
 	Temperature    []Float `json:"temperature"`
-}
-
-// NewPageData builds the data of a report page. runs may be empty, for
-// a page that opens archives; baseline indexes the run the others are
-// compared with.
-func NewPageData(runs []results.Run, baseline int, tool string, generatedAt time.Time) PageData {
-	data := PageData{
-		SchemaVersion: SchemaVersion,
-		GeneratedAt:   generatedAt.UTC().Format(time.RFC3339),
-		Baseline:      baseline,
-		Runs:          []RunReport{},
-	}
-	for _, run := range runs {
-		data.Runs = append(data.Runs, NewRunReport(run, tool))
-	}
-	return data
 }
 
 // NewRunReport builds the document of one run. Skipped tests appear only

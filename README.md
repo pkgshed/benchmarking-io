@@ -1,7 +1,7 @@
 <h1 align="center">diskbench</h1>
 
 <p align="center">
-  <strong>See how a disk behaves beyond its peak throughput, in one offline report.</strong>
+  <strong>See how a disk behaves beyond its peak throughput, and compare runs in your browser.</strong>
 </p>
 
 <p align="center">
@@ -10,7 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/pkgshed/diskbench" alt="Licence"></a>
 </p>
 
-`diskbench` runs a suite of [fio](https://github.com/axboe/fio) benchmarks against a disk on Linux and builds one offline HTML report from the results. The number on the box of a drive, its peak sequential throughput, says little about the drive once its write cache is full, under a mixed load, or while a database waits for a flush. `diskbench` measures these cases too, and compares up to eight drives or setups side by side.
+`diskbench` runs a suite of [fio](https://github.com/axboe/fio) benchmarks against a disk on Linux and packs the results of each run into one archive file. The number on the box of a drive, its peak sequential throughput, says little about the drive once its write cache is full, under a mixed load, or while a database waits for a flush. `diskbench` measures these cases too. Its viewer page shows a run as a report with coordinated charts, and compares up to eight drives or setups side by side.
 
 It is for people who choose between NVMe drives, check a RAID or filesystem setup, or look for the point where a drive slows down.
 
@@ -19,8 +19,9 @@ It is for people who choose between NVMe drives, check a RAID or filesystem setu
 - **Ten kinds of tests in one run.** Burst and sustained throughput, random IOPS, mixed workloads, latency percentiles from p50 to p99.99, scaling over queue depth, job count and block size, page cache effects, flush and durability, filesystem metadata, and trim. See [The benchmark suite](docs/suite.md).
 - **The write cache cliff, measured.** Sustained writes run long enough to exhaust the fast write cache of a drive. The report shows where throughput dropped for good, estimates the size of the cache, and shows the speed that remains.
 - **Commit latency as a database sees it.** Appends with `fdatasync`, alone and next to a background write load, show how long a commit waits.
-- **One report, no server.** The report is a single HTML file that works offline. Its charts act as one: a click filters a run everywhere, one selector sets the latency percentile of every chart, and the timelines of a test zoom together. CSV and JSON files hold every value for your own analysis.
-- **Comparison in the browser.** Each run packs into one archive file. Any report page opens up to eight archives and scores them against a baseline, and the archives never leave your computer.
+- **One archive per run.** A run leaves a single file to keep or to share. It holds the report data, CSV files for your own analysis, and the raw fio output.
+- **A report in your browser, without the network.** `diskbench serve` shows archives in a viewer page whose charts act as one: a click filters a run everywhere, one selector sets the latency percentile of every chart, and the timelines of a test zoom together. The page loads nothing from the network, and the archives never leave your computer.
+- **Comparison in the browser.** The viewer page opens up to eight archives and scores them against a baseline.
 - **The drive during the test.** `diskbench` samples the utilization, the queue and the temperature of the device every second, and with `smartctl` it records the drive health before and after a run.
 - **Careful with your data.** `diskbench plan` shows every job and its duration before anything is written. A raw device needs a second confirmation, and a device that is mounted, used as swap, or part of an LVM or RAID stack is refused.
 - **Plain fio job files.** Every test is a fio job file that you can read, run with fio alone, change, or replace with a suite of your own. Each run keeps its exact fio commands and the raw fio output.
@@ -64,14 +65,20 @@ The quick profile takes about seven minutes and writes a working set of 4 GiB to
 
    Replace `LABEL` with a name for this run, for example `990 Pro 2TB, ext4`. Without `--label`, the run is named after the disk model.
 
-3. Open the report. When the run ends, `diskbench` prints its path, for example `results/20261211T150301Z-990-pro-2tb-ext4/report/index.html`, and the path of the run archive next to the run directory.
+3. Look at the run. When the run ends, `diskbench` prints the path of its run archive, for example `results/20261211T150301Z-990-pro-2tb-ext4.diskbench.zip`. Serve the viewer page:
 
-To evaluate a drive in depth, run the `standard` profile, which takes about two hours, or benchmark the raw device, as [Run benchmarks](docs/usage.md) describes. To compare two runs, open both archives in one report page, as [The report](docs/report.md#compare-runs) describes.
+   ```sh
+   diskbench serve
+   ```
+
+   Open the address that it prints, `http://127.0.0.1:8080/`, in your browser, and open the archive there.
+
+To evaluate a drive in depth, run the `standard` profile, which takes about two hours, or benchmark the raw device, as [Run benchmarks](docs/usage.md) describes. To compare two runs, open both archives in the viewer page, as [The report](docs/report.md#compare-runs) describes.
 
 ## Documentation
 
 - [Run benchmarks](docs/usage.md): what a run needs, the profiles, the options that adjust them, raw block devices, and how measurements are taken.
-- [The report](docs/report.md): how to read the report, open run archives, and compare runs.
+- [The report](docs/report.md): how to open run archives, read the report, and compare runs.
 - [The benchmark suite](docs/suite.md): what each category measures, the format of the job files, and how to run a suite of your own.
 - [Run in a container](docs/container.md): the container image, and what differs from a run on the host.
 - [Run data](docs/runs.md): the run directory and the run archive.
@@ -81,4 +88,4 @@ To evaluate a drive in depth, run the `standard` profile, which takes about two 
 
 ## Licence
 
-For the licence of `diskbench`, see [LICENSE](LICENSE). The report page bundles Apache ECharts (Apache License 2.0) and Solid (MIT); each report lists the full licence texts of its bundled packages. The container image also holds fio and smartmontools, both under the GNU General Public License, and the packages of its Alpine Linux base, each under its own licence.
+For the licence of `diskbench`, see [LICENSE](LICENSE). The viewer page bundles Apache ECharts (Apache License 2.0) and Solid (MIT), and lists the full licence texts of its bundled packages. The container image also holds fio and smartmontools, both under the GNU General Public License, and the packages of its Alpine Linux base, each under its own licence.

@@ -7,7 +7,7 @@ import { Controls, Masthead, type Section } from './components/Header';
 import { Overview } from './components/Overview';
 import { RunDetails } from './components/RunDetails';
 import { TestCard } from './components/TestCard';
-import type { CategoryModel, PageData } from './model/generated';
+import type { CategoryModel, RunReport } from './model/generated';
 import type { Model } from './model/view';
 import { thirdPartyNoticesId } from './shared/notices';
 import { createReportState, createWorkspace, ReportContext, useReport, type Workspace } from './state';
@@ -77,11 +77,8 @@ function ReportView(props: { readonly workspace: Workspace; readonly model: Mode
   );
 }
 
-export function App(props: { readonly data: PageData }) {
-  const workspace = createWorkspace(
-    props.data.runs.map((report) => ({ report, source: 'this page' })),
-    props.data.baseline,
-  );
+export function App(props: { readonly runs: readonly RunReport[] }) {
+  const workspace = createWorkspace(props.runs.map((report) => ({ report, source: 'the test fixture' })));
   createEffect(
     () => workspace.view().title,
     (title) => {
