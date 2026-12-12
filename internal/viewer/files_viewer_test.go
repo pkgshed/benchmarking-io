@@ -87,5 +87,8 @@ func TestBuildHoldsTheLicencesOfItsPackages(t *testing.T) {
 	for _, name := range []string{"echarts", "zrender", "solid-js", "Apache License", "MIT License"} {
 		assert.Contains(t, string(text), name)
 	}
-	assert.True(t, strings.HasPrefix(string(module), "export default "), "the page loads the texts as a script module")
+	assert.True(t, strings.HasPrefix(string(module), "export default "), "the page loads the notices as a script module")
+	for _, name := range []string{`"viewerPackages"`, `"echarts"`, `"goModules"`, `"github.com/alecthomas/kong"`} {
+		assert.Contains(t, string(module), name, "the About page lists the packages and the Go modules")
+	}
 }

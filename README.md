@@ -88,4 +88,4 @@ To evaluate a drive in depth, run the `standard` profile, which takes about two 
 
 ## Licence
 
-For the licence of `diskbench`, see [LICENSE](LICENSE). `diskbench` includes third-party software: Go modules in the binary, and Apache ECharts (Apache License 2.0), Solid (MIT) and other packages in the viewer page. To read their full licence texts, run `diskbench licences`. The viewer page shows the texts of its packages in its footer as well. The container image also holds fio and smartmontools, both under the GNU General Public License, and the packages of its Alpine Linux base, each under its own licence.
+For the licence of `diskbench`, see [LICENSE](LICENSE). `diskbench` includes third-party software: Go modules in the binary, and Apache ECharts (Apache License 2.0), Solid (MIT) and other packages in the viewer page. To read their full licence texts, run `diskbench licences`. The About page of the viewer lists the same software, each with its licence notice. The container image also holds fio and smartmontools, both under the GNU General Public License, and the packages of its Alpine Linux base, each under its own licence.

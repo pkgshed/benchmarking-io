@@ -16,6 +16,11 @@ type LicencesCmd struct{}
 // Run prints the licences of the Go modules, and of the packages of the
 // viewer page when this diskbench includes the page.
 func (c *LicencesCmd) Run(env *environment) error {
+	goModules, err := licences.GoModules()
+	if err != nil {
+		return err
+	}
+
 	viewerPackages, err := viewer.Licences()
 	switch {
 	case errors.Is(err, viewer.ErrNotIncluded):
@@ -24,7 +29,7 @@ func (c *LicencesCmd) Run(env *environment) error {
 		return err
 	}
 
-	_, err = io.WriteString(env.stdout, describeLicences(licences.GoModules(), viewerPackages))
+	_, err = io.WriteString(env.stdout, describeLicences(licences.Text(goModules), viewerPackages))
 	return err
 }
 

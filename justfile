@@ -117,7 +117,7 @@ generate-licences:
 
 # Fail when the committed types or licence texts differ from their sources.
 check-generated: generate-types generate-licences
-    git diff --exit-code -- {{frontend}}/src/model/generated.ts internal/licences/go-modules.txt
+    git diff --exit-code -- {{frontend}}/src/model/generated.ts internal/licences/go-modules.json
 
 # Run a short benchmark on tmpfs and write its archive; the numbers measure memory.
 demo-run:

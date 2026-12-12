@@ -152,6 +152,36 @@ main,
 .prose a {
   color: var(--focus);
 }
+/* The dependencies on the About page. Each entry opens to its licence notice. */
+.dependencies {
+  margin-top: 16px;
+}
+.dependencies ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.dependencies li {
+  border-top: 1px solid var(--grid);
+}
+.dependency summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.dependency-name {
+  font-weight: 600;
+}
+.dependency-version,
+.dependency-licence {
+  color: var(--ink-2);
+}
+.dependency-licence {
+  margin-left: auto;
+}
 /* The right side of the masthead: the links between pages and the theme switch. */
 .masthead-tools {
   display: flex;

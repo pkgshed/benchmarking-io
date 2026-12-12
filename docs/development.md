@@ -52,7 +52,7 @@ The [justfile](../justfile) holds the common tasks. Run `just` to list them. The
 | `just fmt` | Formats the Go and frontend code. |
 | `just update-golden` | Rewrites the golden files under `testdata/` after an intended output change. |
 | `just generate-types` | Regenerates the TypeScript types of the report data from `internal/report/model.go`. |
-| `just generate-licences` | Collects the licence texts of the Go modules in `diskbench` into `internal/licences/go-modules.txt`. Run it after a Go dependency changes. |
+| `just generate-licences` | Collects the licence texts of the Go modules in `diskbench` into `internal/licences/go-modules.json`. Run it after a Go dependency changes. It needs `jq`. |
 | `just frontend-dev` | Serves the viewer page with live reload, with the run of the Go test fixture already open. |
 | `just frontend-build` | Builds the viewer page into `internal/viewer/dist`. |
 | `just demo-run` | Runs a short benchmark on tmpfs and writes its archive, so changes to the viewer page can be checked without wearing a disk. |
@@ -99,9 +99,9 @@ The TypeScript types of the report data are generated from the Go model with [ty
 
 The page reads archives with its own small zip reader in `web/viewer/src/archive`, on the browser's `DecompressionStream`. It reads only the entries it needs and checks their size limits and checksums. The Go tests keep the archive of the sample run as the golden file `internal/archive/testdata/fixture.diskbench.zip.golden`, and the frontend tests read the same file, so a format change on either side fails a test.
 
-A build plugin, `web/viewer/build/notices.ts`, collects the licence texts of every package that ends up in the build, including the code that loads on demand. It writes them next to the page, as `third-party-licences.txt` and as a script module with the same text. The footer of the page shows them under **Third-party licences**. It loads the script module for that, because the security policy forbids the page to fetch a file. The build fails when a package has no licence text.
+A build plugin, `web/viewer/build/notices.ts`, collects the licence texts of every package that ends up in the build, including the code that loads on demand. It writes them next to the page in two files. `third-party-licences.txt` holds the notices of the viewer packages as text, for `diskbench licences`. `third-party-licences.js` is a script module with one entry per dependency: the viewer packages, and the Go modules from `internal/licences/go-modules.json`. The About page loads that module and lists the dependencies, each with its notice closed until the reader opens it. It loads a script module because the security policy forbids the page to fetch a file. The build fails when a package has no licence text.
 
-`diskbench licences` prints the licence texts of everything third-party in the binary. The texts of the Go modules, and of the Go standard library and runtime, come from `internal/licences/go-modules.txt`. The file is committed, because a plain `go install` must find it, and `just check` fails when it is out of date. The texts of the viewer packages come from the frontend build, so only a build with the viewer page prints them.
+`diskbench licences` prints the licence texts of everything third-party in the binary. The texts of the Go modules, and of the Go standard library and runtime, come from `internal/licences/go-modules.json`. The file is committed, because a plain `go install` must find it, and `just check` fails when it is out of date. The texts of the viewer packages come from the frontend build, so only a build with the viewer page prints them.
 
 ## Changelog
 

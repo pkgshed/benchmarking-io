@@ -3,10 +3,14 @@
 // redistributes Apache ECharts and Solid, whose licences ask for their
 // notices to travel with the code. The plugin looks at every chunk, so
 // packages in code that loads on demand count as well.
+//
+// The file for the About page also lists the Go modules of the diskbench
+// binary, which the build ships in. Their notices come from the file
+// that scripts/generate-licences.sh writes.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import type { Plugin } from 'vite';
-import { licencesModuleFile, licencesTextFile } from '../src/shared/notices.ts';
+import { type Licences, licencesModuleFile, licencesTextFile, type Notice } from '../src/shared/notices.ts';
 
 const noticeFiles = /^(licen[cs]e|notice)(\.(md|txt))?$/i;
 
@@ -39,13 +43,31 @@ function readNotice(root: string): PackageNotice {
     .filter((file) => noticeFiles.test(file))
     .sort()
     .map((file) => readFileSync(join(root, file), 'utf8').trim());
-  return { name: manifest.name, version: manifest.version, licence: manifest.license ?? 'unknown', texts };
+  return { name: manifest.name, version: manifest.version, licence: manifest.license ?? '', texts };
 }
 
 function noticeText(notices: readonly PackageNotice[]): string {
   return notices
-    .map((notice) => [`${notice.name} ${notice.version} (${notice.licence})`, ...notice.texts].join('\n\n'))
+    .map((notice) =>
+      [`${notice.name} ${notice.version} (${notice.licence || 'no licence declared'})`, ...notice.texts].join('\n\n'),
+    )
     .join(`\n\n${'-'.repeat(72)}\n\n`);
+}
+
+const goModulesFile = new URL('../../../internal/licences/go-modules.json', import.meta.url);
+
+/** Reads the notices of the Go modules. The Go side declares no licence name, only the text. */
+function readGoModules(): Notice[] {
+  const modules: unknown = JSON.parse(readFileSync(goModulesFile, 'utf8'));
+  if (!Array.isArray(modules) || modules.length === 0) {
+    throw new Error(`${goModulesFile.pathname} lists no Go modules; run "just generate-licences"`);
+  }
+  return modules.map((module: { name: string; version: string; text: string }) => ({
+    name: module.name,
+    version: module.version,
+    licence: '',
+    text: module.text,
+  }));
 }
 
 export function thirdPartyNotices(): Plugin {
@@ -83,12 +105,20 @@ export function thirdPartyNotices(): Plugin {
         this.error(`no licence text found for: ${unlicensed.map((notice) => notice.name).join(', ')}`);
       }
 
-      const text = `${noticeText(notices)}\n`;
-      this.emitFile({ type: 'asset', fileName: licencesTextFile, source: text });
+      const licences: Licences = {
+        viewerPackages: notices.map((notice) => ({
+          name: notice.name,
+          version: notice.version,
+          licence: notice.licence,
+          text: notice.texts.join('\n\n'),
+        })),
+        goModules: readGoModules(),
+      };
+      this.emitFile({ type: 'asset', fileName: licencesTextFile, source: `${noticeText(notices)}\n` });
       this.emitFile({
         type: 'asset',
         fileName: licencesModuleFile,
-        source: `export default ${JSON.stringify(text)};\n`,
+        source: `export default ${JSON.stringify(licences)};\n`,
       });
     },
   };
