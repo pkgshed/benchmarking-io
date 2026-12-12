@@ -3,10 +3,11 @@
 # the freigabezeug repository.
 
 # The changelog engine decides the version and writes the release. frz
-# runs it in the project root. The command runs the wlz that the
-# tools/wandelzeug module pins, so releases need no wlz on PATH.
+# runs wandelzeug as the wlz on PATH. The release recipes of the justfile
+# and the release workflows put the wlz there that the tools/wandelzeug
+# module pins.
 engine:
-  command: [go, tool, -modfile=tools/wandelzeug/go.mod, wlz]
+  name: wandelzeug
 
 # The tag helper creates the tag of a release. Without a tagHelper setting,
 # frz creates an annotated git tag, which git signs when tag.gpgSign is on.
