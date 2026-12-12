@@ -1,6 +1,7 @@
 # diskbench:title       = Read latency under a random write load
 # diskbench:category    = mixed
 # diskbench:metric      = read.p99
+# diskbench:reference   = latency/randread-4k-qd1
 # diskbench:description = A QD1 random reader runs next to a 4 KiB random writer at QD32. Random writes drive garbage collection, which is the usual source of read latency spikes.
 
 [global]

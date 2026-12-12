@@ -1,6 +1,7 @@
 # diskbench:title       = Read latency under a sequential write load
 # diskbench:category    = mixed
 # diskbench:metric      = read.p99
+# diskbench:reference   = latency/randread-4k-qd1
 # diskbench:description = A QD1 random reader runs next to a heavy sequential writer. Compare its latency with the idle QD1 read test to see how much writes interfere with reads.
 
 [global]

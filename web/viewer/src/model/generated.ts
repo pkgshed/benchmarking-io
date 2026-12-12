@@ -192,6 +192,12 @@ export interface TestReport {
   metricDirection: 'read' | 'write' | 'trim' | 'sync' | 'total';
   metricPercentile: number /* float64 */;
   sweep: '' | 'iodepth' | 'numjobs' | 'bs';
+  /**
+   * Reference is the ID of the test that this one varies, such as the
+   * same I/O without an added load, or a shorter run of it, and empty
+   * for a test without one. Documents from before the field lack it.
+   */
+  reference: string;
   result: TestResultModel;
 }
 /**

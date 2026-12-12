@@ -1,6 +1,7 @@
 # diskbench:title       = Sustained sequential write, 1 MiB, QD32
 # diskbench:category    = sustained
 # diskbench:metric      = write.bandwidth
+# diskbench:reference   = peak/burst-seq-write-1m-qd32
 # diskbench:description = Long sequential write from a rested drive. The throughput curve shows the SLC cache cliff, the post-cache steady state and any thermal throttling.
 
 [global]

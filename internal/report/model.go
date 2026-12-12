@@ -189,10 +189,14 @@ type TestReport struct {
 	Metric      string `json:"metric"`
 	MetricKind  string `json:"metricKind" tstype:"'iops' | 'bandwidth' | 'latency'"`
 	// MetricDirection is read, write, trim, sync or total.
-	MetricDirection  string          `json:"metricDirection" tstype:"'read' | 'write' | 'trim' | 'sync' | 'total'"`
-	MetricPercentile float64         `json:"metricPercentile"`
-	Sweep            string          `json:"sweep" tstype:"'' | 'iodepth' | 'numjobs' | 'bs'"`
-	Result           TestResultModel `json:"result"`
+	MetricDirection  string  `json:"metricDirection" tstype:"'read' | 'write' | 'trim' | 'sync' | 'total'"`
+	MetricPercentile float64 `json:"metricPercentile"`
+	Sweep            string  `json:"sweep" tstype:"'' | 'iodepth' | 'numjobs' | 'bs'"`
+	// Reference is the ID of the test that this one varies, such as the
+	// same I/O without an added load, or a shorter run of it, and empty
+	// for a test without one. Documents from before the field lack it.
+	Reference string          `json:"reference"`
+	Result    TestResultModel `json:"result"`
 }
 
 // HeadlineModel is one headline number of a run. Throughput is in IOPS
@@ -322,6 +326,7 @@ func testReportOf(test results.Test) TestReport {
 		MetricDirection:  string(job.Metric.Direction),
 		MetricPercentile: job.Metric.Percentile,
 		Sweep:            string(job.Sweep),
+		Reference:        job.Reference,
 		Result:           testResultOf(test),
 	}
 }

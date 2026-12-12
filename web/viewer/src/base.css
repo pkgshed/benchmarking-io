@@ -1,0 +1,183 @@
+/*
+ * The base of the viewer page: the colour tokens of the light and dark
+ * themes, the defaults of plain elements, and the chart tooltips, which
+ * ECharts builds outside the components. Everything else is styled with
+ * UnoCSS utilities in the components, see uno.config.ts.
+ *
+ * Colour roles follow a validated categorical palette: eight run colours
+ * in a fixed order, checked for colour-vision deficiency separation in
+ * light and dark mode. Run colours mark data only; text always uses the
+ * ink roles. Charts read these properties at render time, so a theme
+ * change only has to redraw them.
+ */
+:root {
+  color-scheme: light;
+  /* The chrome around the pages, the app bar and the sidebar, recedes a step behind the page. */
+  --chrome: #f1f1f1;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink-1: #191919;
+  --ink-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.1);
+  --wash: rgba(11, 11, 11, 0.04);
+  --focus: #257de0;
+  --good-ink: #006c10;
+  --critical: #dc3c3d;
+  --warning: #fbb315;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  /* Commit Mono sets every text of the page, code and charts too. main.tsx loads its weights. */
+  --font: "Commit Mono", ui-monospace, monospace;
+  /* The width of the page, and of the sidebar of the viewer in it. */
+  --page-width: 1600px;
+  --sidebar-width: 320px;
+  /* The height of the app bar, which stays at the top of the window. */
+  --bar-height: 56px;
+  /* The gap between the islands of the page, and between them and the edges of the window. */
+  --island-gap: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --chrome: #050505;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink-1: #efefef;
+    --ink-2: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.1);
+    --wash: rgba(255, 255, 255, 0.05);
+    --focus: #338ced;
+    --good-ink: #53c556;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --chrome: #050505;
+  --page: #0b0b0b;
+  --surface: #191919;
+  --ink-1: #efefef;
+  --ink-2: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --border: rgba(255, 255, 255, 0.1);
+  --wash: rgba(255, 255, 255, 0.05);
+  --focus: #338ced;
+  --good-ink: #53c556;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--chrome);
+  color: var(--ink-1);
+  font: 14px / 1.5 var(--font);
+}
+
+button,
+select {
+  font: inherit;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.25;
+}
+h1 {
+  font-size: 1.5rem;
+}
+h2 {
+  font-size: 1.25rem;
+}
+h3 {
+  font-size: 1.05rem;
+}
+h4 {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+p {
+  margin: 0;
+}
+code,
+pre {
+  font-family: var(--font);
+}
+
+code {
+  font-size: 0.92em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A short stroke in a run colour; the chart tooltips key their rows with it. */
+.line-key {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  vertical-align: middle;
+  flex: none;
+}
+
+/* Chart tooltips: the value leads, the run follows. */
+.tip {
+  display: grid;
+  gap: 3px;
+  min-width: 120px;
+}
+.tip-title {
+  color: var(--ink-2);
+  margin-bottom: 2px;
+}
+.tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.tip-row strong {
+  font-weight: 600;
+  color: var(--ink-1);
+}
+.tip-label {
+  color: var(--ink-2);
+}

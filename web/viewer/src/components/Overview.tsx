@@ -1,5 +1,7 @@
-// The overview: notices, one tile per category or per run, the scores of
-// a comparison, and dot plots of every headline number.
+// The overview: notices, one tile per category of a single run, the
+// scores of a comparison, and dot plots of every headline number. The run
+// cards of the sidebar show how each run stands against the baseline.
+import Download from '@lucide/solid/icons/download';
 import type { ECElementEvent } from 'echarts';
 import { For, Show } from 'solid-js';
 import { Chart } from '../charts/Chart';
@@ -9,17 +11,21 @@ import * as format from '../format';
 import { entryLabel, type MetricKind, metricText, type RunIndex, scoredEntries } from '../model/access';
 import type { EntryModel } from '../model/compare';
 import { comparisonRows, csvText, download, scoreRows } from '../model/csv';
+import { withinVariation } from '../model/readings/variation';
 import { useReport } from '../state';
-import { focusHandlers, jumpToTest, Notice, RunCell, Swatch } from './common';
+import { Notice, RunCell, TestLink, useGoToTest } from './common';
+import { RunWarnings } from './Readings';
+import { iconSize } from './ui';
 
 function RunNotices() {
   const report = useReport();
   const prefix = (label: string) => (report.isComparison ? `${label}: ` : '');
   return (
     <For each={report.model.runs}>
-      {(run) => (
+      {(run, index) => (
         <>
           <For each={run.notes}>{(note) => <Notice kind="warning" title={prefix(run.label) + note} />}</For>
+          <RunWarnings run={index() as RunIndex} />
           <Show when={run.status !== 'completed'}>
             <Notice kind="warning" title={`${prefix(run.label)}the run is ${run.status}.`}>
               Only finished jobs are reported.
@@ -43,34 +49,6 @@ function RunNotices() {
   );
 }
 
-function ScoreTiles() {
-  const report = useReport();
-  return (
-    <div class="tiles">
-      <For each={report.visibleRuns()}>
-        {(run) => {
-          const isBaseline = run === report.baseline;
-          const score = report.model.comparison.scores[run];
-          const better = !isBaseline && format.isNumber(score?.overall) && score.overall > 1;
-          return (
-            <div class={['tile', { 'is-focused': report.focusedRun() === run }]} {...focusHandlers(run)}>
-              <div class="tile-label">{isBaseline ? 'Baseline' : 'Overall vs baseline'}</div>
-              <div class={['tile-value', { 'delta-up': better }]}>
-                {isBaseline ? '100%' : format.percent(score?.overall)}
-              </div>
-              <div class="tile-note">{score?.entries ?? 0} tests compared</div>
-              <div class="tile-run">
-                <Swatch run={run} />
-                {report.model.runs[run]?.label}
-              </div>
-            </div>
-          );
-        }}
-      </For>
-    </div>
-  );
-}
-
 /** For a single run: the first headline of each category. */
 function HighlightTiles() {
   const report = useReport();
@@ -86,16 +64,21 @@ function HighlightTiles() {
   };
   const categoryTitle = (id: string) => report.model.categories.find((category) => category.id === id)?.title ?? id;
   return (
-    <div class="tiles">
+    <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
       <For each={firstPerCategory()}>
         {(entry) => (
-          <button type="button" class="tile tile-button" onClick={() => jumpToTest(entry.testId)}>
-            <div class="tile-label">{categoryTitle(entry.category)}</div>
-            <div class="tile-value">{metricText(entry.metricKind, entry.values[0]?.value)}</div>
-            <div class="tile-note">
+          <TestLink
+            testId={entry.testId}
+            class="block min-w-0 rounded-xl border border-solid border-edge bg-surface px-4 py-3.5 text-left text-inherit no-underline hover:bg-wash"
+          >
+            <div class="text-[0.9em] text-ink-2">{categoryTitle(entry.category)}</div>
+            <div class="mt-1 text-[1.6rem] font-semibold leading-[1.2] wrap-anywhere">
+              {metricText(entry.metricKind, entry.values[0]?.value)}
+            </div>
+            <div class="mt-0.5 text-[0.88em] text-ink-2">
               {entryLabel(entry)} ({entry.metric})
             </div>
-          </button>
+          </TestLink>
         )}
       </For>
     </div>
@@ -125,7 +108,7 @@ function CategoryScoreTable() {
   return (
     <div class="table-scroll">
       <h3>Scores by category</h3>
-      <table class="data">
+      <table class="data-table">
         <thead>
           <tr>
             <th>Category</th>
@@ -157,31 +140,47 @@ function CategoryScoreTable() {
 function ComparisonDownloads() {
   const report = useReport();
   return (
-    <p class="downloads">
-      <span class="control-label">Download</span>
-      <button type="button" onClick={() => download('comparison.csv', csvText(comparisonRows(report.model)))}>
+    <p class="mt-3.5 flex items-center gap-2">
+      <span class="text-ink-2">Download</span>
+      <button
+        type="button"
+        class="toolbar-button"
+        onClick={() => download('comparison.csv', csvText(comparisonRows(report.model)))}
+      >
+        <Download size={iconSize} aria-hidden="true" />
         comparison.csv
       </button>
-      <button type="button" onClick={() => download('scores.csv', csvText(scoreRows(report.model)))}>
+      <button
+        type="button"
+        class="toolbar-button"
+        onClick={() => download('scores.csv', csvText(scoreRows(report.model)))}
+      >
+        <Download size={iconSize} aria-hidden="true" />
         scores.csv
       </button>
     </p>
   );
 }
 
-/** Jumps to the test of the dot under the pointer. */
-const jumpToRow = (entries: readonly EntryModel[]) => (params: ECElementEvent) => {
+/** Goes to the test of the dot under the pointer. */
+const goToRow = (entries: readonly EntryModel[], goToTest: (testId: string) => void) => (params: ECElementEvent) => {
   const row = coordinate(params as Parameters<typeof coordinate>[0], 1);
   const testId = row === undefined ? undefined : entries[row]?.testId;
   if (testId) {
-    jumpToTest(testId);
+    goToTest(testId);
   }
 };
 
 function RelativeChart() {
   const report = useReport();
+  const goToTest = useGoToTest();
   const entries = comparableEntries(scoredEntries(report.model), report.baseline);
   const labels = entries.map(entryLabel);
+  const isWithinVariation = (entry: EntryModel, run: RunIndex) => withinVariation(report.model, entry, run) !== null;
+  const anyWithinVariation = () =>
+    entries.some((entry) =>
+      report.visibleRuns().some((run) => run !== report.baseline && isWithinVariation(entry, run)),
+    );
   return (
     <Show
       when={entries.length > 0}
@@ -191,13 +190,17 @@ function RelativeChart() {
         </Notice>
       }
     >
-      <div class="chart-grid single">
+      <div class="chart-grid-single">
         <Chart
           caption="Tests relative to the baseline"
-          note="one dot per run and test that both ran"
+          note={
+            anyWithinVariation()
+              ? 'one dot per run and test that both ran; a hollow dot differs by less than the runs varied from second to second'
+              : 'one dot per run and test that both ran'
+          }
           height={Math.max(220, entries.length * 26 + 80)}
-          option={relativeOption(report.chartInputs(), entries, labels, report.baseline)}
-          onPointClick={jumpToRow(entries)}
+          option={relativeOption(report.chartInputs(), entries, labels, report.baseline, isWithinVariation)}
+          onPointClick={goToRow(entries, goToTest)}
         />
       </div>
     </Show>
@@ -212,15 +215,16 @@ const headlineKinds: readonly { readonly kind: MetricKind; readonly caption: str
 
 function HeadlineCharts() {
   const report = useReport();
+  const goToTest = useGoToTest();
   const entriesOf = (kind: MetricKind) => report.model.comparison.entries.filter((entry) => entry.metricKind === kind);
   return (
     <div class="card">
       <h3>Headline results</h3>
       <p class="card-description">
-        Log scales, so tests of very different speed fit on one axis. Hover for exact values, or click a dot to jump to
+        Log scales, so tests of very different speed fit on one axis. Hover for exact values, or click a dot to go to
         its test.
       </p>
-      <div class="chart-grid single">
+      <div class="chart-grid-single">
         <For each={headlineKinds.filter((item) => entriesOf(item.kind).length > 0)}>
           {(item) => {
             const entries = entriesOf(item.kind);
@@ -230,7 +234,7 @@ function HeadlineCharts() {
                 note={item.note}
                 height={Math.max(160, entries.length * 28 + 48)}
                 option={headlineOption(report.chartInputs(), item.kind, entries)}
-                onPointClick={jumpToRow(entries)}
+                onPointClick={goToRow(entries, goToTest)}
               />
             );
           }}
@@ -243,18 +247,17 @@ function HeadlineCharts() {
 export function Overview() {
   const report = useReport();
   return (
-    <section class="category" id="overview">
+    <section class="page-section" id="overview">
       <div class="section-head">
         <h2>Overview</h2>
         <p>
           {report.isComparison
             ? "Scores are geometric means of each test's headline number relative to the baseline run; above 100 % is better. Latency tests count lower latency as better."
-            : 'Each test reports one headline number, declared in its job file. Click a tile or a point to jump to the test.'}
+            : 'Each test reports one headline number, declared in its job file. Click a tile or a point to go to the test.'}
         </p>
       </div>
       <RunNotices />
       <Show when={report.isComparison} fallback={<HighlightTiles />}>
-        <ScoreTiles />
         <div class="card">
           <CategoryScoreTable />
           <RelativeChart />

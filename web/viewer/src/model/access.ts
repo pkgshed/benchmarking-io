@@ -1,7 +1,7 @@
 // Typed access to the report data, and the measures charts and tables
 // read from it. Everything here is pure, so it is tested without a DOM.
 import * as format from '../format';
-import type { EntryModel } from './compare';
+import { type EntryModel, unscoredCategory } from './compare';
 import type { DirectionModel, Float, GroupModel, TestResultModel, TimelineModel } from './generated';
 import type { Model, TestModel } from './view';
 
@@ -145,7 +145,7 @@ export const entryLabel = (entry: EntryModel): string =>
 
 /** Preparation jobs are shown, but not scored. */
 export const scoredEntries = (model: Model): EntryModel[] =>
-  model.comparison.entries.filter((entry) => entry.category !== 'prepare');
+  model.comparison.entries.filter((entry) => entry.category !== unscoredCategory);
 
 export function firstGroup(test: TestModel): GroupModel | undefined {
   return test.results.find((result) => result && result.groups.length > 0)?.groups[0];

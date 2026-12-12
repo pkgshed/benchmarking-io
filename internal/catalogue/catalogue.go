@@ -44,7 +44,31 @@ func Load(fsys fs.FS) (Suite, error) {
 			}
 		}
 	}
+	if err := checkReferences(jobs); err != nil {
+		return Suite{}, err
+	}
 	return Suite{Jobs: jobs, Profiles: profiles}, nil
+}
+
+// checkReferences makes sure that each reference names another job that
+// measures the same kind of metric, so the report can compare the two.
+func checkReferences(jobs map[string]jobfile.Job) error {
+	for _, id := range slices.Sorted(maps.Keys(jobs)) {
+		job := jobs[id]
+		if job.Reference == "" {
+			continue
+		}
+		reference, known := jobs[job.Reference]
+		switch {
+		case !known:
+			return fmt.Errorf("job %s: reference to unknown job %s", id, job.Reference)
+		case job.Reference == id:
+			return fmt.Errorf("job %s: reference to itself", id)
+		case reference.Metric.Kind != job.Metric.Kind:
+			return fmt.Errorf("job %s: reference %s measures %s, not %s", id, job.Reference, reference.Metric.Kind, job.Metric.Kind)
+		}
+	}
+	return nil
 }
 
 func loadJobs(fsys fs.FS) (map[string]jobfile.Job, error) {

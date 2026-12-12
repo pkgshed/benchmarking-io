@@ -52,6 +52,19 @@ func TestParseReadsHeaderAndSections(t *testing.T) {
 	assert.Equal(t, []string{"POINT_RUNTIME", "RAMP_TIME", "TARGET"}, job.Variables())
 }
 
+func TestParseReadsReference(t *testing.T) {
+	// Arrange
+	source := []byte("# diskbench:title = Under load\n# diskbench:category = mixed\n" +
+		"# diskbench:metric = read.p99\n# diskbench:reference = latency/randread-4k-qd1\n\n[reader]\nrw=randread\n")
+
+	// Act
+	job, err := Parse("mixed/under-load", source)
+
+	// Assert
+	require.NoError(t, err)
+	assert.Equal(t, "latency/randread-4k-qd1", job.Reference)
+}
+
 func TestParseRejectsInvalidFiles(t *testing.T) {
 	paths, err := filepath.Glob(filepath.Join("testdata", "invalid-header", "*.fio"))
 	require.NoError(t, err)

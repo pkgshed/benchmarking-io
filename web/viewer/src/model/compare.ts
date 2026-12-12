@@ -51,7 +51,8 @@ export interface CategoryOrder {
   readonly titleOf: (category: string) => string;
 }
 
-const unscoredCategory = 'prepare';
+/** The category of preparation jobs, which set the target up rather than measure it. */
+export const unscoredCategory = 'prepare';
 
 const entryKey = (headline: HeadlineModel): string => `${headline.testId}#${headline.group}`;
 

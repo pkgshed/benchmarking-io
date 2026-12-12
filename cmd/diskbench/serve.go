@@ -22,7 +22,7 @@ const releasesAddress = "https://github.com/pkgshed/diskbench/releases"
 // Run serves the page and prints its address. A diskbench that was built
 // without the page says where to get one with it.
 func (c *ServeCmd) Run(ctx context.Context, env *environment) error {
-	handler, err := viewer.Handler()
+	handler, err := viewer.Handler(env.version)
 	switch {
 	case errors.Is(err, viewer.ErrNotIncluded):
 		return fmt.Errorf("%w; the releases at %s and the container image include it", err, releasesAddress)

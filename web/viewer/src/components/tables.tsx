@@ -49,7 +49,7 @@ export function SummaryTable(props: { readonly test: TestModel; readonly full: b
 
   return (
     <div class="table-scroll">
-      <table class="data">
+      <table class="data-table">
         <thead>
           <tr>
             <th>Run</th>
@@ -129,7 +129,7 @@ export function SweepSummary(props: { readonly test: TestModel }) {
     <Show when={entry()}>
       {(found) => (
         <div class="table-scroll">
-          <table class="data">
+          <table class="data-table">
             <thead>
               <tr>
                 <th>Run</th>

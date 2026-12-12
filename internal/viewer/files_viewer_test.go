@@ -22,7 +22,7 @@ var scriptTag = regexp.MustCompile(`<script[^>]*>`)
 
 func TestBuildWithTheViewer(t *testing.T) {
 	// Act
-	handler, err := Handler()
+	handler, err := Handler("v1.2.3")
 
 	// Assert
 	require.NoError(t, err)
@@ -33,6 +33,7 @@ func TestBuildWithTheViewer(t *testing.T) {
 	require.Equal(t, http.StatusOK, recorder.Code)
 	page := recorder.Body.String()
 	assert.Contains(t, page, title)
+	assert.Contains(t, page, versionElement("v1.2.3"), "the page names the version of diskbench")
 	assert.NotContains(t, page, "Fixture disk", "the page holds no run")
 }
 

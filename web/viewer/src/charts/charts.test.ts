@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { measures, type RunIndex, sweepLabels } from '../model/access';
 import { findTest, inputsFor, loadFixture } from '../test/fixture';
 import { distributionOption } from './distribution';
-import { comparableEntries, headlineOption } from './overview';
+import { comparableEntries, headlineOption, relativeOption } from './overview';
 import { latencyAxis, runOfSeriesId, runSeriesId } from './parts';
 import { sweepThroughputOption } from './sweep';
 import { latencyTimelineOption, timeAxisOf } from './timeline';
@@ -81,6 +81,25 @@ describe('chart builders', () => {
     // Assert
     expect(reader.xAxis).toEqual(writer.xAxis);
     expect((reader.xAxis as { max?: number }).max).toBe(axis.end);
+  });
+});
+
+describe('relativeOption', () => {
+  it('draws a difference within the variation of the runs as a hollow dot', () => {
+    // Arrange
+    const model = loadFixture();
+    const entries = comparableEntries(model.comparison.entries, first);
+    const labels = entries.map((entry) => entry.title);
+    const [firstEntry] = entries;
+
+    // Act
+    const option = relativeOption(inputsFor(model), entries, labels, first, (entry) => entry === firstEntry);
+
+    // Assert
+    const [series] = option.series as readonly { readonly data: readonly unknown[] }[];
+    const [hollow, plain] = series?.data ?? [];
+    expect(hollow).toMatchObject({ itemStyle: { color: '#ffffff', borderColor: '#f47230' } });
+    expect(Array.isArray(plain)).toBe(true);
   });
 });
 

@@ -1,5 +1,6 @@
 // One card per test: its description, tables and charts. The chart set
 // follows the shape of the test: a sweep, several groups, or one group.
+import Link from '@lucide/solid/icons/link';
 import { createMemo, For, Show } from 'solid-js';
 import { Chart } from '../charts/Chart';
 import { distributionOption, groupHeadlineOption } from '../charts/distribution';
@@ -23,15 +24,16 @@ import {
   groupOf,
   metricName,
   paramsText,
-  runIndices,
   sweepAxisName,
   sweepLabels,
   throughputMeasure,
 } from '../model/access';
 import type { TestModel } from '../model/view';
 import { useReport } from '../state';
-import { cardId, Notice } from './common';
+import { Notice } from './common';
+import { TestReadings } from './Readings';
 import { SummaryTable, SweepSummary } from './tables';
+import { HintedLink, iconButton, iconSize } from './ui';
 
 function SweepCharts(props: { readonly test: TestModel; readonly sweep: SweepContext['sweep'] }) {
   const report = useReport();
@@ -131,11 +133,8 @@ function Timelines(props: { readonly test: TestModel }) {
   const monitored = hasMonitor(props.test);
   return (
     <Show when={rows.length > 0 || monitored}>
-      <h4 class="subhead">
-        Over time
-        <span class="caption-note"> · these charts share their pointer and zoom: drag a slider, or Shift + scroll</span>
-      </h4>
-      <div class="chart-grid pairs">
+      <h4 class="mt-5">Over time</h4>
+      <div class="chart-grid-pairs">
         <For each={rows}>
           {(row) => (
             <>
@@ -182,52 +181,20 @@ function Timelines(props: { readonly test: TestModel }) {
   );
 }
 
-/** A plain-language reading of the timeline analysis. */
-function AnalysisNotes(props: { readonly test: TestModel }) {
+/**
+ * The link to the card itself, whose address leads others to this test.
+ * The router marks a link as the current page when its path matches,
+ * whatever follows the #, so the link states that it isn't.
+ */
+function TestAddress(props: { readonly testId: string }) {
   const report = useReport();
-  const allSentences = createMemo(() =>
-    runIndices(report.model).flatMap((run) =>
-      (props.test.results[run]?.groups ?? []).flatMap((group) =>
-        group.directions.flatMap((direction) => {
-          const analysis = direction.timeline?.analysis;
-          if (!analysis) {
-            return [];
-          }
-          const text = analysis.measure === 'bandwidth' ? format.bandwidth : format.iops;
-          const where = [
-            report.isComparison ? report.model.runs[run]?.label : undefined,
-            props.test.groups.length > 1 ? group.name : undefined,
-            direction.name,
-          ]
-            .filter(Boolean)
-            .join(' · ');
-          const cliff = analysis.cliff
-            ? ` Throughput dropped for good after ${format.duration(analysis.cliff.timeS)}, once ${format.decimalBytes(analysis.cliff.bytesBefore)} had been transferred; for writes this approximates the size of the drive's fast write cache.`
-            : ' No lasting drop.';
-          return [
-            {
-              run,
-              text:
-                `${where}: started at ${text(analysis.initialMedian)} and settled at ${text(analysis.steadyMedian)} (median of the second half). ` +
-                `The slowest 1 % of seconds ran at ${format.percent(analysis.consistency)} of that median.${cliff}`,
-            },
-          ];
-        }),
-      ),
-    ),
-  );
-  // Filtering the sentences built once keeps each list item's identity.
-  const sentences = () => allSentences().filter((sentence) => report.isVisible(sentence.run));
   return (
-    <Show when={sentences().length > 0}>
-      <div class="analysis">
-        <strong>Consistency</strong>
-        <ul>
-          <For each={sentences()}>
-            {(sentence) => <li class={{ 'is-focused': report.focusedRun() === sentence.run }}>{sentence.text}</li>}
-          </For>
-        </ul>
-      </div>
+    <Show when={report.anchors.tests.get(props.testId)}>
+      {(anchor) => (
+        <HintedLink label="Link to this test" href={`#${anchor()}`} class={iconButton} aria-current="false">
+          <Link size={iconSize} aria-hidden="true" />
+        </HintedLink>
+      )}
     </Show>
   );
 }
@@ -237,15 +204,18 @@ export function TestCard(props: { readonly test: TestModel }) {
   const hasData = () => props.test.results.some((result) => result && result.groups.length > 0);
   const params = () => [`Headline ${props.test.metric}`, props.test.sweep ? '' : paramsText(firstGroup(props.test))];
   return (
-    <article class="card" id={cardId(props.test.id)}>
-      <div class="card-head">
-        <h3>{props.test.title || props.test.id}</h3>
-        <span class="card-id">{props.test.id}</span>
+    <article class="card" id={report.anchors.tests.get(props.test.id)}>
+      <div class="flex flex-wrap items-baseline justify-between gap-4">
+        <div class="flex items-center gap-1">
+          <h3>{props.test.title || props.test.id}</h3>
+          <TestAddress testId={props.test.id} />
+        </div>
+        <span class="text-[0.85em] text-ink-2">{props.test.id}</span>
       </div>
       <Show when={props.test.description}>
         <p class="card-description">{props.test.description}</p>
       </Show>
-      <p class="params">{params().filter(Boolean).join(' · ')}</p>
+      <p class="mt-1.5 text-[0.92em] text-ink-2">{params().filter(Boolean).join(' · ')}</p>
 
       <For
         each={props.test.results.flatMap((result, run) =>
@@ -273,7 +243,6 @@ export function TestCard(props: { readonly test: TestModel }) {
                 <DistributionCharts test={props.test} />
               </div>
               <Timelines test={props.test} />
-              <AnalysisNotes test={props.test} />
             </>
           }
         >
@@ -284,6 +253,7 @@ export function TestCard(props: { readonly test: TestModel }) {
             </>
           )}
         </Show>
+        <TestReadings test={props.test} />
         <details class="data-view">
           <summary>Data table: every group, direction and percentile</summary>
           <SummaryTable test={props.test} full={true} />

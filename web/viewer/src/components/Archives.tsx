@@ -1,11 +1,14 @@
 // Opening run archives from the reader's disk: a file picker, dropping
 // files on the page, and the notices of files that could not be opened.
 // The files never leave the browser.
+import FolderOpen from '@lucide/solid/icons/folder-open';
+import type { JSX } from '@solidjs/web';
 import { createSignal, For, onSettled, Show } from 'solid-js';
 import { failureReason, readRunArchive } from '../archive/load';
 import { LazyRunView } from '../runViewLoader';
 import { type LoadError, type RunSource, useReport, type Workspace } from '../state';
 import { Notice } from './common';
+import { iconSize } from './ui';
 
 /** Reads archives in parallel and adds the runs that open. */
 export async function openArchives(workspace: Workspace, files: readonly File[]): Promise<void> {
@@ -28,14 +31,16 @@ export async function openArchives(workspace: Workspace, files: readonly File[])
 
 const archiveTypes = '.zip,application/zip';
 
-export function OpenArchivesButton(props: { readonly label?: string }) {
+/**
+ * A hidden file input that lets its reader choose archives to open, and
+ * the function that opens its dialog. The input must be on the page.
+ */
+export function createArchivePicker(): { readonly input: JSX.Element; readonly choose: () => void } {
   const report = useReport();
   let input: HTMLInputElement | undefined;
-  return (
-    <>
-      <button type="button" class="toolbar-button" onClick={() => input?.click()}>
-        {props.label ?? 'Open archives…'}
-      </button>
+  return {
+    choose: () => input?.click(),
+    input: (
       <input
         ref={(element) => {
           input = element;
@@ -51,6 +56,23 @@ export function OpenArchivesButton(props: { readonly label?: string }) {
           void openArchives(report.workspace, files);
         }}
       />
+    ),
+  };
+}
+
+/** A button that lets its reader choose archives to open. */
+export function OpenArchivesButton(props: {
+  /** The class of the button; a toolbar button when unset. */
+  readonly class?: string;
+  readonly children: JSX.Element;
+}) {
+  const picker = createArchivePicker();
+  return (
+    <>
+      <button type="button" class={props.class ?? 'toolbar-button'} onClick={picker.choose}>
+        {props.children}
+      </button>
+      {picker.input}
     </>
   );
 }
@@ -59,7 +81,7 @@ export function LoadErrors() {
   const report = useReport();
   return (
     <Show when={report.workspace.loadErrors().length > 0}>
-      <div class="load-errors">
+      <div class="mt-3 grid justify-items-start gap-2">
         <For each={report.workspace.loadErrors()}>
           {(error) => (
             <Notice kind="critical" title={`Skipped ${error.source}:`}>
@@ -125,7 +147,10 @@ export function DropTarget(props: { readonly workspace: Workspace }) {
   });
   return (
     <Show when={dragging()}>
-      <div class="drop-overlay" aria-hidden="true">
+      <div
+        class="pointer-events-none fixed inset-3 z-100 grid place-items-center rounded-2xl border-2 border-dashed border-focus bg-page/85 text-[1.2rem] font-semibold"
+        aria-hidden="true"
+      >
         <p>Drop diskbench run archives to add them</p>
       </div>
     </Show>
@@ -134,17 +159,20 @@ export function DropTarget(props: { readonly workspace: Workspace }) {
 
 export function EmptyState() {
   return (
-    <section class="category empty-state">
-      <div class="card">
+    <section class="page-section">
+      <div class="card max-w-[72ch]">
         <h2>Open run archives</h2>
         <p class="card-description">
           Every <code>diskbench run</code> writes a <code>.diskbench.zip</code> archive next to its run directory, and
           <code> diskbench archive</code> builds one for an existing run. Open one archive to view a run, or up to eight
           to compare them. The files stay on this computer: the page reads them in the browser.
         </p>
-        <p class="empty-actions">
-          <OpenArchivesButton label="Choose archives…" />
-          <span class="control-label">or drop them anywhere on this page</span>
+        <p class="mt-3.5 flex flex-wrap items-center gap-3">
+          <OpenArchivesButton>
+            <FolderOpen size={iconSize} aria-hidden="true" />
+            Choose archives…
+          </OpenArchivesButton>
+          <span class="text-ink-2">or drop them anywhere on this page</span>
         </p>
       </div>
     </section>

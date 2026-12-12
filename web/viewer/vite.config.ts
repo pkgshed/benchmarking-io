@@ -1,4 +1,5 @@
 import solid from '@solidjs/vite-plugin';
+import UnoCSS from 'unocss/vite';
 import { defineConfig } from 'vitest/config';
 import { thirdPartyNotices } from './build/notices.ts';
 
@@ -6,7 +7,8 @@ import { thirdPartyNotices } from './build/notices.ts';
 // viewer package. A diskbench that is built with the viewer tag embeds
 // them. The directory is not committed.
 export default defineConfig({
-  plugins: [solid(), thirdPartyNotices()],
+  // UnoCSS reads the classes from the source, so it runs before Solid compiles it.
+  plugins: [UnoCSS(), solid(), thirdPartyNotices()],
   build: {
     outDir: '../../internal/viewer/dist',
     emptyOutDir: true,

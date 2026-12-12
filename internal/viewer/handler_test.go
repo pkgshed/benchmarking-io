@@ -12,11 +12,20 @@ import (
 
 const title = "<title>Disk benchmark viewer</title>"
 
+// fixtureVersion is the version of diskbench that the fixture handler
+// writes into the page.
+const fixtureVersion = "v1.2.3"
+
+// pageFixture is a built page with the given head.
+func pageFixture(head string) []byte {
+	return []byte("<html><head>" + head + "</head></html>")
+}
+
 // buildFixture is a small viewer build: the page, a content-named script
 // and a file with a fixed name.
 func buildFixture() fstest.MapFS {
 	return fstest.MapFS{
-		"index.html":               {Data: []byte("<html>" + title + "</html>")},
+		"index.html":               {Data: pageFixture(versionElement(placeholderVersion) + title)},
 		"assets/index-abc123.js":   {Data: []byte("console.log('viewer')")},
 		"assets/index-abc123.css":  {Data: []byte("body{}")},
 		"third-party-licences.txt": {Data: []byte("licences")},
@@ -27,7 +36,9 @@ func get(t *testing.T, method, target string) *httptest.ResponseRecorder {
 	t.Helper()
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequestWithContext(t.Context(), method, target, nil)
-	newHandler(buildFixture()).ServeHTTP(recorder, request)
+	handler, err := newHandler(buildFixture(), fixtureVersion)
+	require.NoError(t, err)
+	handler.ServeHTTP(recorder, request)
 	return recorder
 }
 
@@ -99,10 +110,83 @@ func TestHandlerServesThePageForItsRoutes(t *testing.T) {
 			// Assert
 			require.Equal(t, http.StatusOK, response.Code)
 			assert.Contains(t, response.Body.String(), title)
+			assert.Contains(t, response.Body.String(), `content="v1.2.3"`)
 			assert.Equal(t, "text/html; charset=utf-8", response.Header().Get("Content-Type"))
 			assert.Equal(t, "no-cache", response.Header().Get("Cache-Control"))
 		})
 	}
+}
+
+func TestHandlerWritesTheVersionIntoThePage(t *testing.T) {
+	tests := map[string]struct {
+		version string
+		want    string
+	}{
+		"release": {
+			version: "v0.2.0",
+			want:    `<meta name="diskbench-version" content="v0.2.0" />`,
+		},
+		"development build": {
+			version: "(devel) 0123456789ab",
+			want:    `<meta name="diskbench-version" content="(devel) 0123456789ab" />`,
+		},
+		"no build information": {
+			version: "",
+			want:    `<meta name="diskbench-version" content="" />`,
+		},
+		"markup stays text": {
+			version: `v1"><script>`,
+			want:    `<meta name="diskbench-version" content="v1&#34;&gt;&lt;script&gt;" />`,
+		},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			handler, err := newHandler(buildFixture(), test.version)
+			require.NoError(t, err)
+			recorder := httptest.NewRecorder()
+
+			// Act
+			handler.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
+
+			// Assert
+			require.Equal(t, http.StatusOK, recorder.Code)
+			assert.Contains(t, recorder.Body.String(), test.want)
+			assert.NotContains(t, recorder.Body.String(), `content="dev"`)
+		})
+	}
+}
+
+func TestHandlerNeedsOneVersionElementInThePage(t *testing.T) {
+	tests := map[string][]byte{
+		"none": pageFixture(title),
+		"two":  pageFixture(versionElement(placeholderVersion) + versionElement(placeholderVersion)),
+	}
+	for name, page := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			files := buildFixture()
+			files["index.html"] = &fstest.MapFile{Data: page}
+
+			// Act
+			_, err := newHandler(files, fixtureVersion)
+
+			// Assert
+			require.ErrorContains(t, err, "version element")
+		})
+	}
+}
+
+func TestHandlerNeedsThePage(t *testing.T) {
+	// Arrange
+	files := buildFixture()
+	delete(files, "index.html")
+
+	// Act
+	_, err := newHandler(files, fixtureVersion)
+
+	// Assert
+	require.ErrorContains(t, err, "read viewer page")
 }
 
 func TestHandlerRefusesEverythingElse(t *testing.T) {

@@ -14,6 +14,14 @@ import { type Licences, licencesModuleFile, licencesTextFile, type Notice } from
 
 const noticeFiles = /^(licen[cs]e|notice)(\.(md|txt))?$/i;
 
+// Copyright lines that a package leaves out of its licence files. The
+// SIL Open Font License asks that the copyright notice of a font travel
+// with the licence. Fontsource ships the bare text of the licence, so the
+// line comes from the name table of the font files of the package.
+const missingCopyrights: Readonly<Record<string, string>> = {
+  '@fontsource/commit-mono': 'Copyright 2023 Commit Mono authors (https://github.com/eigilnikolajsen/commit-mono)',
+};
+
 interface PackageNotice {
   readonly name: string;
   readonly version: string;
@@ -39,10 +47,13 @@ function readNotice(root: string): PackageNotice {
     version: string;
     license?: string;
   };
-  const texts = readdirSync(root)
+  const files = readdirSync(root)
     .filter((file) => noticeFiles.test(file))
     .sort()
     .map((file) => readFileSync(join(root, file), 'utf8').trim());
+  const copyright = missingCopyrights[manifest.name];
+  // Without a licence file, the copyright line alone would hide that the licence is missing.
+  const texts = copyright && files.length > 0 ? [copyright, ...files] : files;
   return { name: manifest.name, version: manifest.version, licence: manifest.license ?? '', texts };
 }
 

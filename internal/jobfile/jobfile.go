@@ -8,6 +8,7 @@
 //	# diskbench:metric      = read.iops
 //	# diskbench:sweep       = iodepth        (optional)
 //	# diskbench:requires    = filesystem     (optional)
+//	# diskbench:reference   = random/other   (optional)
 //	# diskbench:description = What the test tells you.
 //
 // fio ignores the header because it is a comment, so every job file still
@@ -52,6 +53,10 @@ type Job struct {
 	Metric      Metric
 	Sweep       Sweep
 	Requires    Requirement
+	// Reference is the ID of the job that this one varies, such as the
+	// same I/O without an added load, or a shorter run of it. The report
+	// compares the two. It is empty for a job without one.
+	Reference string
 	// Source is the unmodified file content handed to fio.
 	Source   []byte
 	Sections []Section
@@ -59,7 +64,7 @@ type Job struct {
 
 const headerPrefix = "diskbench:"
 
-var headerKeys = []string{"title", "category", "metric", "sweep", "requires", "description"}
+var headerKeys = []string{"title", "category", "metric", "sweep", "requires", "reference", "description"}
 
 var variableReference = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
 
@@ -80,6 +85,7 @@ func Parse(id string, source []byte) (Job, error) {
 		Title:       header["title"],
 		Category:    header["category"],
 		Description: header["description"],
+		Reference:   header["reference"],
 		Source:      source,
 		Sections:    sections,
 	}

@@ -5,7 +5,9 @@
 import { type Accessor, createContext, createMemo, createSignal, onSettled, useContext } from 'solid-js';
 import type { ChartInputs } from './charts/parts';
 import { type RunIndex, runIndices } from './model/access';
+import { type Anchors, anchorsOf } from './model/anchors';
 import { MaxRuns, type RunReport } from './model/generated';
+import { type Reading, readingsOf } from './model/readings';
 import { defaultPercentiles, type LoadedRun, type Model, mergeRuns } from './model/view';
 import { applyTheme, type Chrome, readChrome, type ThemeChoice } from './theme';
 
@@ -31,6 +33,8 @@ export interface Workspace {
   readonly percentileIndex: Accessor<number>;
   readonly themeChoice: Accessor<ThemeChoice>;
   readonly chrome: Accessor<Chrome>;
+  /** Whether the sidebar of the viewer is collapsed to a strip of run colours. */
+  readonly sidebarCollapsed: Accessor<boolean>;
   /** Adds runs up to the palette's eight colours; the rest become errors. */
   readonly addRuns: (sources: readonly RunSource[], errors: readonly LoadError[]) => void;
   readonly dismissErrors: () => void;
@@ -44,6 +48,7 @@ export interface Workspace {
   readonly focus: (key: string | null) => void;
   readonly selectPercentile: (index: number) => void;
   readonly chooseTheme: (choice: ThemeChoice) => void;
+  readonly collapseSidebar: (collapsed: boolean) => void;
 }
 
 const darkSchemeQuery = '(prefers-color-scheme: dark)';
@@ -86,6 +91,7 @@ export function createWorkspace(initial: readonly RunSource[]): Workspace {
   const [hiddenKeys, setHiddenKeys] = createSignal<ReadonlySet<string>>(new Set());
   const [focusedKey, setFocusedKey] = createSignal<string | null>(null);
   const [themeChoice, setThemeChoice] = createSignal<ThemeChoice>('auto');
+  const [sidebarCollapsed, setSidebarCollapsed] = createSignal(false);
   const [systemDark, setSystemDark] = createSignal(window.matchMedia(darkSchemeQuery).matches);
 
   onSettled(() => {
@@ -119,6 +125,7 @@ export function createWorkspace(initial: readonly RunSource[]): Workspace {
     percentileIndex,
     themeChoice,
     chrome,
+    sidebarCollapsed,
     addRuns: (sources, errors) => {
       const result = admit(loaded(), sources, nextKey);
       setLoaded(result.admitted);
@@ -156,6 +163,7 @@ export function createWorkspace(initial: readonly RunSource[]): Workspace {
       applyTheme(choice);
       setThemeChoice(choice);
     },
+    collapseSidebar: setSidebarCollapsed,
   };
 }
 
@@ -172,6 +180,10 @@ export interface ReportState {
   readonly focusedRun: Accessor<RunIndex | null>;
   readonly themeChoice: Accessor<ThemeChoice>;
   readonly chartInputs: Accessor<ChartInputs>;
+  /** What the numbers of the runs likely mean, in plain words. */
+  readonly readings: readonly Reading[];
+  /** The anchors of the categories and test cards, for links to them. */
+  readonly anchors: Anchors;
   readonly toggleRun: (run: RunIndex, solo: boolean) => void;
   readonly focus: (run: RunIndex | null) => void;
   readonly selectPercentile: (index: number) => void;
@@ -222,6 +234,8 @@ export function createReportState(workspace: Workspace, model: Model): ReportSta
     focusedRun,
     themeChoice: workspace.themeChoice,
     chartInputs,
+    readings: readingsOf(model),
+    anchors: anchorsOf(model.categories, model.tests),
     toggleRun: (run, solo) => workspace.toggleRun(keyOf(run), solo),
     focus: (run) => workspace.focus(run === null ? null : keyOf(run)),
     selectPercentile: workspace.selectPercentile,

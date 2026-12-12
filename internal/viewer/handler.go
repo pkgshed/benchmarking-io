@@ -1,11 +1,15 @@
 package viewer
 
 import (
+	"bytes"
+	"fmt"
+	"html"
 	"io/fs"
 	"net/http"
 	"path"
 	"slices"
 	"strings"
+	"time"
 )
 
 // securityPolicy lets the page load scripts, styles, images and fonts
@@ -26,15 +30,46 @@ const (
 	cacheRevalidate = "no-cache"
 )
 
+// placeholderVersion is the version that the source of the page names.
+// The development server of the page keeps it.
+const placeholderVersion = "dev"
+
+// versionElement is the element of the page that names the version of
+// the diskbench that serves it.
+func versionElement(version string) string {
+	return `<meta name="diskbench-version" content="` + html.EscapeString(version) + `" />`
+}
+
+// pageWithVersion reads the built page and writes version into its
+// version element.
+func pageWithVersion(files fs.FS, version string) ([]byte, error) {
+	page, err := fs.ReadFile(files, indexPage)
+	if err != nil {
+		return nil, fmt.Errorf("read viewer page: %w", err)
+	}
+
+	placeholder := []byte(versionElement(placeholderVersion))
+	if count := bytes.Count(page, placeholder); count != 1 {
+		return nil, fmt.Errorf("find version element of viewer page: found %d, want 1", count)
+	}
+	return bytes.Replace(page, placeholder, []byte(versionElement(version)), 1), nil
+}
+
 // handler serves the files of a viewer build, and the page for the
 // routes of the page. It serves nothing else: it has no endpoint that
 // takes data.
 type handler struct {
 	files fs.FS
+	// page is the built page with the version of diskbench in it.
+	page []byte
 }
 
-func newHandler(files fs.FS) http.Handler {
-	return handler{files: files}
+func newHandler(files fs.FS, version string) (http.Handler, error) {
+	page, err := pageWithVersion(files, version)
+	if err != nil {
+		return nil, err
+	}
+	return handler{files: files, page: page}, nil
 }
 
 // ServeHTTP answers GET and HEAD requests for the page, its routes and
@@ -58,6 +93,11 @@ func (h handler) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("Referrer-Policy", "no-referrer")
 	header.Set("Cache-Control", cachePolicy(name))
+	if name == indexPage {
+		// The page has no time of change, so the browser loads it again.
+		http.ServeContent(writer, request, indexPage, time.Time{}, bytes.NewReader(h.page))
+		return
+	}
 	http.ServeFileFS(writer, request, h.files, name)
 }
 

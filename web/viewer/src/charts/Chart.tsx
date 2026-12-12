@@ -92,8 +92,8 @@ export function Chart(props: ChartProps) {
   );
 
   return (
-    <figure class="chart">
-      <figcaption>
+    <figure class="m-0 min-w-0">
+      <figcaption class="text-[0.92rem] font-semibold">
         {props.caption}
         <Show when={props.note}>{(note) => <span class="caption-note"> · {note()}</span>}</Show>
       </figcaption>
@@ -101,7 +101,7 @@ export function Chart(props: ChartProps) {
         ref={(element) => {
           container = element;
         }}
-        class="chart-canvas"
+        class="mt-1.5 h-[260px] w-full"
         style={props.height ? { height: `${props.height}px` } : undefined}
         role="img"
         aria-label={`${props.caption}. The data table lists the same values.`}

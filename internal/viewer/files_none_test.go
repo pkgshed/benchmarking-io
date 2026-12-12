@@ -11,7 +11,7 @@ import (
 
 func TestBuildWithoutTheViewer(t *testing.T) {
 	// Act
-	handler, err := Handler()
+	handler, err := Handler("v1.2.3")
 
 	// Assert
 	require.ErrorIs(t, err, ErrNotIncluded)

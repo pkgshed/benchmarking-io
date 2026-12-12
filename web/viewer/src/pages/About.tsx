@@ -1,7 +1,8 @@
 // What the viewer is, and what diskbench is built from, with the licence
 // notice of each dependency.
+import ExternalLink from '@lucide/solid/icons/external-link';
 import { createEffect, createSignal, For, onSettled, Show } from 'solid-js';
-import { PageHeader } from '../components/Header';
+import { PageTitle } from '../components/Header';
 import { type Licences, licencesModuleFile, type Notice } from '../shared/notices';
 
 const projectAddress = 'https://github.com/pkgshed/diskbench';
@@ -31,18 +32,18 @@ async function loadLicences(): Promise<Loaded> {
 /** One dependency. Its notice stays closed until its reader opens it. */
 function Dependency(props: { readonly notice: Notice }) {
   return (
-    <li>
-      <details class="dependency">
-        <summary>
-          <span class="dependency-name">{props.notice.name}</span>
+    <li class="border-t border-t-solid border-t-grid">
+      <details>
+        <summary class="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1 px-0 py-1.5">
+          <span class="font-semibold">{props.notice.name}</span>
           <Show when={props.notice.version}>
-            <span class="dependency-version">{props.notice.version}</span>
+            <span class="text-ink-2">{props.notice.version}</span>
           </Show>
           <Show when={props.notice.licence}>
-            <span class="dependency-licence">{props.notice.licence}</span>
+            <span class="ml-auto text-ink-2">{props.notice.licence}</span>
           </Show>
         </summary>
-        <pre class="notices">{props.notice.text}</pre>
+        <pre class="max-h-[24rem] overflow-auto whitespace-pre-wrap text-[0.8rem] text-ink-2">{props.notice.text}</pre>
       </details>
     </li>
   );
@@ -54,10 +55,10 @@ function DependencyList(props: {
   readonly notices: readonly Notice[];
 }) {
   return (
-    <section class="dependencies">
+    <section class="mt-4">
       <h3>{props.title}</h3>
       <p>{props.description}</p>
-      <ul>
+      <ul class="mx-0 mt-2 mb-0 list-none p-0">
         <For each={props.notices}>{(notice) => <Dependency notice={notice} />}</For>
       </ul>
     </section>
@@ -74,7 +75,7 @@ function Dependencies() {
     return current.state === 'loaded' ? current.licences : null;
   };
   return (
-    <div class="card prose">
+    <div class="card prose max-w-[960px]">
       <h2>Dependencies</h2>
       <p>diskbench includes the following third-party software. Open an entry to read its licence notice.</p>
       <Show when={loaded().state === 'loading'}>
@@ -111,28 +112,31 @@ export function About() {
     },
   );
   return (
-    <>
-      <PageHeader title="About" subtitle="The viewer page of diskbench." />
-      <main id="about">
-        <section class="category">
-          <div class="card prose">
-            <h2>The viewer</h2>
-            <p>
-              This page shows the run archives that <code>diskbench run</code> writes. It reads an archive in your
-              browser, and it sends nothing anywhere: the server that it comes from accepts no data, and the page may
-              open no connection.
-            </p>
-            <p>
-              diskbench runs a suite of fio benchmarks against a disk. Its source and its documentation are at{' '}
-              <a href={projectAddress} rel="noreferrer">
-                {projectAddress}
-              </a>
-              .
-            </p>
-          </div>
-          <Dependencies />
-        </section>
-      </main>
-    </>
+    <div class="page-frame">
+      <div class="panel">
+        <main id="about" class="pb-10">
+          <PageTitle title="About" subtitle="The viewer page of diskbench." />
+          <section class="page-section">
+            <div class="card prose max-w-[960px]">
+              <h2>The viewer</h2>
+              <p>
+                This page shows the run archives that <code>diskbench run</code> writes. It reads an archive in your
+                browser, and it sends nothing anywhere: the server that it comes from accepts no data, and the page may
+                open no connection.
+              </p>
+              <p>
+                diskbench runs a suite of fio benchmarks against a disk. Its source and its documentation are at{' '}
+                <a href={projectAddress} rel="noreferrer">
+                  {projectAddress}
+                  <ExternalLink size={13} class="ml-0.5 inline align-[-0.1em]" aria-hidden="true" />
+                </a>
+                .
+              </p>
+            </div>
+            <Dependencies />
+          </section>
+        </main>
+      </div>
+    </div>
   );
 }

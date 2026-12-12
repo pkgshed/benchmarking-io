@@ -21,6 +21,10 @@ function upgradeLabel(document: Record<string, unknown>): Record<string, unknown
   return { ...document, schemaVersion: SchemaVersion, run: { ...run, name: label, labels: {} } };
 }
 
+/** Fills in the reference of tests from documents written before tests had one: they name none. */
+const withReferences = (tests: readonly unknown[]): unknown[] =>
+  tests.map((test) => (isObject(test) && typeof test.reference !== 'string' ? { ...test, reference: '' } : test));
+
 /** Checks the schema version and the shape the page relies on. */
 export function checkRunReport(document: unknown): RunReport {
   if (!isObject(document) || typeof document.schemaVersion !== 'number') {
@@ -46,7 +50,7 @@ export function checkRunReport(document: unknown): RunReport {
   if (!Object.values(value.run.labels).every((label) => typeof label === 'string')) {
     throw new DocumentError('run document has a label that is not text');
   }
-  return value as unknown as RunReport;
+  return { ...value, tests: withReferences(value.tests) } as unknown as RunReport;
 }
 
 /**
