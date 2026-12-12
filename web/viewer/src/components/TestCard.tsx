@@ -131,10 +131,7 @@ function Timelines(props: { readonly test: TestModel }) {
   const monitored = hasMonitor(props.test);
   return (
     <Show when={rows.length > 0 || monitored}>
-      <h4 class="mt-5">
-        Over time
-        <span class="caption-note"> · these charts share their pointer and zoom: drag a slider, or Shift + scroll</span>
-      </h4>
+      <h4 class="mt-5">Over time</h4>
       <div class="chart-grid-pairs">
         <For each={rows}>
           {(row) => (
