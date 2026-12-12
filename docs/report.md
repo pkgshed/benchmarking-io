@@ -66,6 +66,13 @@ Throughput uses decimal units, as drive specifications do: 1 MB/s is 10^6 bytes 
 
 To compare runs, open their archives in one viewer page, as described in [Open run archives](#open-run-archives). The first run you open is the baseline. To choose another, use the **Baseline** menu next to the run chips.
 
+The page calls each run by its name. When the runs differ in a setting, in something that `diskbench` detected, or in a label, the **Name runs by** menu next to **Baseline** lists what they differ in. Choose an entry to call the runs by it everywhere on the page, for example `libaio` and `io_uring` for two runs of one drive with different I/O engines. The following rules apply:
+
+- A run is called by its label when it has one for the entry, and otherwise by what `diskbench` recorded.
+- Runs that share a value add their name in brackets, and a run without a value keeps its name.
+- The run details then list the names of the runs in a row of their own.
+- The choice lasts while the page is open, and no file keeps it. The `comparison.csv` and `scores.csv` downloads always use the names of the runs.
+
 The page computes the comparison itself, from each run's headline numbers. For each test, the comparison takes its headline metric: the best point of a sweep, one value per group for tests with several groups, and one value otherwise. Each value becomes a ratio to the baseline, oriented so that above 1 is better: throughput ratios divide the run by the baseline, latency ratios the baseline by the run. A run's score is the geometric mean of its ratios, overall and per category, so one extreme test can't dominate. Preparation jobs don't count.
 
 The overview of a comparison offers two downloads: `comparison.csv`, with every headline number per run and its ratio to the baseline, and `scores.csv`, with the overall and per-category scores.

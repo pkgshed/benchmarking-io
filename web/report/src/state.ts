@@ -36,6 +36,8 @@ export interface Workspace {
   readonly dismissErrors: () => void;
   readonly removeRun: (key: string) => void;
   readonly setBaseline: (key: string) => void;
+  /** Names the runs by an attribute, or by their names when id is null. */
+  readonly chooseNameBy: (id: string | null) => void;
   /** Shows or hides a run everywhere; solo shows only this run. */
   readonly toggleRun: (key: string, solo: boolean) => void;
   /** Highlights a run in every chart and table on screen. */
@@ -93,7 +95,8 @@ export function createWorkspace(initial: readonly RunSource[]): Workspace {
     return () => query.removeEventListener('change', listener);
   });
 
-  const view = createMemo(() => mergeRuns(loaded(), baselineKey()));
+  const [nameBy, setNameBy] = createSignal<string | null>(null);
+  const view = createMemo(() => mergeRuns(loaded(), { baselineKey: baselineKey(), nameBy: nameBy() }));
   const percentiles = start.admitted[0]?.report.percentiles ?? defaultPercentiles;
   const [percentileIndex, setPercentileIndex] = createSignal(Math.max(0, percentiles.indexOf(99)));
 
@@ -134,6 +137,7 @@ export function createWorkspace(initial: readonly RunSource[]): Workspace {
       }
     },
     setBaseline: setBaselineKey,
+    chooseNameBy: setNameBy,
     toggleRun: (key, solo) =>
       setHiddenKeys((current) => {
         if (solo) {

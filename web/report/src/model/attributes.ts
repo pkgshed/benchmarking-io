@@ -168,3 +168,25 @@ export const nameInText = (attribute: Attribute): string =>
 /** The attributes that the given runs differ in. */
 export const differencesAmong = (attributes: readonly Attribute[], runs: readonly RunIndex[]): Attribute[] =>
   attributes.filter((attribute) => differsAmong(attribute, runs));
+
+/** Identifies an attribute among those of a page. A fact and a label may share a key, so the kind is part of it. */
+export const attributeId = (attribute: Attribute): string =>
+  `${attribute.kind === 'label' ? 'label' : 'fact'}:${attribute.key}`;
+
+/**
+ * What the page calls each run when it names runs by an attribute. A run
+ * is called by what its label says, else by what diskbench recorded. A
+ * run without either keeps its name. Runs that share a value add their
+ * name in brackets, so that two runs never look the same.
+ */
+export function namesBy(attribute: Attribute, names: readonly string[]): string[] {
+  const texts = names.map((_, run) => attribute.stated[run] || attribute.values[run] || '');
+  return names.map((name, run) => {
+    const text = texts[run];
+    if (!text) {
+      return name;
+    }
+    const isShared = texts.filter((other) => other === text).length > 1;
+    return isShared ? `${text} (${name})` : text;
+  });
+}

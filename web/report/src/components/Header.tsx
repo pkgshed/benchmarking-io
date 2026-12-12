@@ -105,6 +105,29 @@ function BaselineSelect() {
   );
 }
 
+/**
+ * Chooses what the page calls its runs: their names, or an attribute in
+ * which they differ, such as the I/O engine. The menu is absent while
+ * the runs differ in nothing.
+ */
+function NameBySelect() {
+  const report = useReport();
+  return (
+    <Show when={report.isComparison && report.model.nameOptions.length > 0}>
+      <label class="control">
+        <span class="control-label">Name runs by</span>
+        <select
+          value={report.model.nameBy ?? ''}
+          onChange={(event) => report.workspace.chooseNameBy(event.currentTarget.value || null)}
+        >
+          <option value="">Name</option>
+          <For each={report.model.nameOptions}>{(option) => <option value={option.id}>{option.title}</option>}</For>
+        </select>
+      </label>
+    </Show>
+  );
+}
+
 export interface Section {
   readonly id: string;
   readonly title: string;
@@ -124,6 +147,7 @@ export function Controls(props: { readonly sections: readonly Section[] }) {
         <OpenArchivesButton />
       </fieldset>
       <BaselineSelect />
+      <NameBySelect />
       <Show when={report.model.runs.length > 0}>
         <label class="control">
           <span class="control-label">Latency percentile</span>

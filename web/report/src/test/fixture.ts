@@ -24,7 +24,7 @@ export function twoRuns(): LoadedRun[] {
 }
 
 /** The page model of the two runs, compared with the first. */
-export const loadFixture = (): Model => mergeRuns(twoRuns(), 'run-0');
+export const loadFixture = (): Model => mergeRuns(twoRuns(), { baselineKey: 'run-0', nameBy: null });
 
 export function findTest(model: Model, id: string): TestModel {
   const test = model.tests.find((candidate) => candidate.id === id);

@@ -8,7 +8,7 @@ describe('mergeRuns', () => {
     const runs = twoRuns();
 
     // Act
-    const model = mergeRuns(runs, 'run-0');
+    const model = mergeRuns(runs, { baselineKey: 'run-0', nameBy: null });
 
     // Assert
     const report = loadRunReport();
@@ -29,7 +29,7 @@ describe('mergeRuns', () => {
     const trimmed = { ...second, report: { ...second.report, tests: second.report.tests.slice(1) } };
 
     // Act
-    const model = mergeRuns([first, trimmed], 'run-0');
+    const model = mergeRuns([first, trimmed], { baselineKey: 'run-0', nameBy: null });
 
     // Assert
     const onlyFirst = model.tests.find((test) => test.id === first.report.tests[0]?.id);
@@ -42,7 +42,7 @@ describe('mergeRuns', () => {
     const runs = twoRuns();
 
     // Act
-    const model = mergeRuns(runs, 'run-0');
+    const model = mergeRuns(runs, { baselineKey: 'run-0', nameBy: null });
 
     // Assert
     const ranks = model.categories.map((category) => category.rank);
@@ -55,8 +55,8 @@ describe('mergeRuns', () => {
     const runs = twoRuns();
 
     // Act
-    const chosen = mergeRuns(runs, 'run-1');
-    const unknown = mergeRuns(runs, 'run-9');
+    const chosen = mergeRuns(runs, { baselineKey: 'run-1', nameBy: null });
+    const unknown = mergeRuns(runs, { baselineKey: 'run-9', nameBy: null });
 
     // Assert
     expect(chosen.comparison.baseline).toBe(1);
@@ -64,6 +64,40 @@ describe('mergeRuns', () => {
     expect(chosen.comparison.entries.flatMap((entry) => entry.ratios)).toEqual(
       chosen.comparison.entries.flatMap(() => [1, 1]),
     );
+  });
+
+  it('names runs by their names unless an attribute is chosen', () => {
+    // Arrange
+    const [first, second] = twoRuns();
+    if (!first || !second) {
+      throw new Error('fixture lacks runs');
+    }
+    const other = { ...second, report: { ...second.report, run: { ...second.report.run, ioengine: 'io_uring' } } };
+
+    // Act
+    const byName = mergeRuns([first, other], { baselineKey: 'run-0', nameBy: null });
+    const byEngine = mergeRuns([first, other], { baselineKey: 'run-0', nameBy: 'fact:ioengine' });
+
+    // Assert
+    expect(byName.nameOptions).toEqual([{ id: 'fact:ioengine', title: 'I/O engine' }]);
+    expect(byName.nameBy).toBeNull();
+    expect(byName.runs.map((run) => run.label)).toEqual(['Fixture disk', 'Fixture disk copy']);
+    expect(byEngine.nameBy).toBe('fact:ioengine');
+    expect(byEngine.runs.map((run) => run.label)).toEqual(['libaio', 'io_uring']);
+    expect(byEngine.runs.map((run) => run.name)).toEqual(['Fixture disk', 'Fixture disk copy']);
+  });
+
+  it('falls back to the names when the runs do not differ in the chosen attribute', () => {
+    // Arrange
+    const runs = twoRuns();
+
+    // Act
+    const model = mergeRuns(runs, { baselineKey: 'run-0', nameBy: 'fact:ioengine' });
+
+    // Assert
+    expect(model.nameOptions).toEqual([]);
+    expect(model.nameBy).toBeNull();
+    expect(model.runs.map((run) => run.label)).toEqual(['Fixture disk', 'Fixture disk copy']);
   });
 
   it('names the page by its runs', () => {

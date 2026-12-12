@@ -133,6 +133,13 @@ export function RunDetails() {
               </tr>
             </thead>
             <tbody>
+              {/* While an attribute names the runs, their names show nowhere else. */}
+              <Show when={report.model.nameBy !== null}>
+                <tr>
+                  <th>Name</th>
+                  <For each={report.visibleRuns()}>{(run) => <td>{runOf(run)?.name}</td>}</For>
+                </tr>
+              </Show>
               <For each={facts}>
                 {(attribute) => (
                   <AttributeRow attribute={attribute} runs={report.visibleRuns()} differs={differs(attribute)} />

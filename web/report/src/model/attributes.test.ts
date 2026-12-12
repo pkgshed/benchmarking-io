@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { loadRunReport } from '../test/fixture';
 import type { RunIndex } from './access';
-import { type Attribute, attributesOf, differencesAmong, differsAmong, nameInText } from './attributes';
+import {
+  type Attribute,
+  attributeId,
+  attributesOf,
+  differencesAmong,
+  differsAmong,
+  nameInText,
+  namesBy,
+} from './attributes';
 import type { RunModel } from './generated';
 
 // The fixture run has the labels cooling=heatsink and os=Debian 14 host.
@@ -161,5 +169,63 @@ describe('differsAmong', () => {
     // Assert
     expect(amongTheFirstTwo).toEqual([]);
     expect(amongAll.map(nameInText)).toEqual(['I/O engine']);
+  });
+});
+
+describe('namesBy', () => {
+  const names = ['Run A', 'Run B', 'Run C'];
+
+  it('calls each run by its value of the attribute', () => {
+    // Arrange
+    const base = fixture();
+    const attributes = attributesOf([base, { ...base, ioengine: 'io_uring' }]);
+
+    // Act
+    const labels = namesBy(find(attributes, 'I/O engine'), ['Run A', 'Run B']);
+
+    // Assert
+    expect(labels).toEqual(['libaio', 'io_uring']);
+  });
+
+  it('adds the name where runs share a value, and keeps the name where a run has none', () => {
+    // Arrange
+    const base = fixture();
+    const attributes = attributesOf([
+      { ...base, labels: { raid: 'raid10' } },
+      { ...base, labels: { raid: 'raid10' } },
+      { ...base, labels: {} },
+    ]);
+
+    // Act
+    const labels = namesBy(find(attributes, 'raid'), names);
+
+    // Assert
+    expect(labels).toEqual(['raid10 (Run A)', 'raid10 (Run B)', 'Run C']);
+  });
+
+  it('prefers what a label says over what diskbench detected', () => {
+    // Arrange
+    const base = fixture();
+    const attributes = attributesOf([base, { ...base, labels: {} }]);
+
+    // Act
+    const labels = namesBy(find(attributes, 'Operating system'), ['Run A', 'Run B']);
+
+    // Assert
+    expect(labels).toEqual(['Debian 14 host', 'Debian GNU/Linux forky/sid']);
+  });
+});
+
+describe('attributeId', () => {
+  it('tells a fact from a label with the same key', () => {
+    // Arrange
+    const base = fixture();
+    const attributes = attributesOf([{ ...base, labels: { ioengine: 'written by hand' } }]);
+
+    // Act
+    const ids = attributes.filter((attribute) => attribute.key === 'ioengine').map(attributeId);
+
+    // Assert
+    expect(ids).toEqual(['fact:ioengine', 'label:ioengine']);
   });
 });

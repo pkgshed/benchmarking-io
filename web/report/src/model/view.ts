@@ -1,5 +1,7 @@
 // The model the page renders: any number of run documents merged into
 // one, with tests aligned by ID and every run compared with a baseline.
+import type { RunIndex } from './access';
+import { attributeId, attributesOf, differencesAmong, nameInText, namesBy } from './attributes';
 import { type ComparisonModel, compareRuns } from './compare';
 import type { CategoryModel, RunModel, RunReport, TestReport, TestResultModel } from './generated';
 
@@ -15,7 +17,10 @@ export interface LoadedRun {
 }
 
 export interface ViewRun extends RunModel {
-  /** What the page calls the run in legends, chips and tables. */
+  /**
+   * What the page calls the run in legends, chips and tables: its name,
+   * or its value of the attribute that the page names runs by.
+   */
   readonly label: string;
   readonly key: string;
   readonly slot: number;
@@ -30,11 +35,29 @@ export interface TestModel extends Omit<TestReport, 'result'> {
   readonly results: readonly (TestResultModel | null)[];
 }
 
+/** An attribute that the page can name its runs by. */
+export interface NameOption {
+  readonly id: string;
+  readonly title: string;
+}
+
+/** What the reader of the page chose about how runs are compared and named. */
+export interface ViewChoices {
+  /** The key of the run that the others are compared with; the first run when unknown. */
+  readonly baselineKey: string | null;
+  /** The id of the attribute that names the runs; their names when null or unknown. */
+  readonly nameBy: string | null;
+}
+
 export interface Model {
   readonly title: string;
   readonly tools: readonly string[];
   readonly percentiles: readonly number[];
   readonly runs: readonly ViewRun[];
+  /** The attributes in which the runs differ. Only these tell runs apart, so only these can name them. */
+  readonly nameOptions: readonly NameOption[];
+  /** The id of the attribute that names the runs, or null when their names do. */
+  readonly nameBy: string | null;
   readonly categories: readonly CategoryModel[];
   readonly tests: readonly TestModel[];
   readonly comparison: ComparisonModel;
@@ -99,19 +122,29 @@ function mergeCategories(reports: readonly RunReport[]): CategoryModel[] {
 }
 
 /**
- * Merges loaded runs into the page model and compares them with the run
- * whose key is baselineKey, or the first run when that key is unknown.
+ * Merges loaded runs into the page model, compares them with the chosen
+ * baseline, and names them by the chosen attribute. A choice that no
+ * longer fits the runs, such as an attribute in which they no longer
+ * differ, falls back to its default.
  */
-export function mergeRuns(loaded: readonly LoadedRun[], baselineKey: string | null): Model {
+export function mergeRuns(loaded: readonly LoadedRun[], choices: ViewChoices): Model {
   const reports = loaded.map((run) => run.report);
   const categories = mergeCategories(reports);
   const baseline = Math.max(
     0,
-    loaded.findIndex((run) => run.key === baselineKey),
+    loaded.findIndex((run) => run.key === choices.baselineKey),
   );
-  const runs = loaded.map((run) => ({
+
+  const attributes = attributesOf(reports.map((report) => report.run));
+  const everyRun = loaded.map((_, run) => run as RunIndex);
+  const differences = differencesAmong(attributes, everyRun);
+  const namedBy = differences.find((attribute) => attributeId(attribute) === choices.nameBy);
+  const names = reports.map((report) => report.run.name);
+  const labels = namedBy ? namesBy(namedBy, names) : names;
+
+  const runs = loaded.map((run, position) => ({
     ...run.report.run,
-    label: run.report.run.name,
+    label: labels[position] ?? run.report.run.name,
     key: run.key,
     slot: run.slot,
     source: run.source,
@@ -121,6 +154,8 @@ export function mergeRuns(loaded: readonly LoadedRun[], baselineKey: string | nu
     tools: [...new Set(reports.map((report) => report.tool))],
     percentiles: reports[0]?.percentiles ?? defaultPercentiles,
     runs,
+    nameOptions: differences.map((attribute) => ({ id: attributeId(attribute), title: nameInText(attribute) })),
+    nameBy: namedBy ? attributeId(namedBy) : null,
     categories,
     tests: mergeTests(reports),
     comparison: compareRuns(
