@@ -89,6 +89,7 @@ export function test(
     metricDirection: metricDirection as TestReport['metricDirection'],
     metricPercentile: metricKind === 'latency' ? Number(measure.slice(1)) : 0,
     sweep: '',
+    reference: '',
     ...fields,
     result: { status: 'completed', reason: '', groups: [...groups], monitor: null },
   };

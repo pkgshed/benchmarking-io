@@ -1,6 +1,7 @@
 # diskbench:title       = 4 KiB append with fdatasync under a sequential write load
 # diskbench:category    = durability
 # diskbench:metric      = sync.p99
+# diskbench:reference   = durability/write-4k-fdatasync
 # diskbench:description = The write-ahead-log pattern of the idle fdatasync test, next to a heavy sequential writer, as during a database checkpoint. Compare its latency with the idle test to see how much background writes delay commits.
 
 [global]

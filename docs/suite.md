@@ -62,6 +62,9 @@ The header has these keys:
 `requires`
 : Optional. Restricts the job to a `filesystem` or a `block-device` target.
 
+`reference`
+: Optional. Names the job that this one varies, by its ID such as `latency/randread-4k-qd1`: the same I/O without an added load, or a shorter run of it. Both jobs must measure the same kind of metric. The viewer page compares their headlines in a reading on the test card.
+
 `description`
 : Optional. Explains what the test tells you.
 

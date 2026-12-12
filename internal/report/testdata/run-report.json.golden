@@ -163,6 +163,7 @@
       "metricDirection": "read",
       "metricPercentile": 0,
       "sweep": "",
+      "reference": "",
       "result": {
         "status": "completed",
         "reason": "",
@@ -346,6 +347,7 @@
       "metricDirection": "read",
       "metricPercentile": 99,
       "sweep": "",
+      "reference": "latency/randread-4k-qd1",
       "result": {
         "status": "completed",
         "reason": "",
@@ -678,6 +680,7 @@
       "metricDirection": "read",
       "metricPercentile": 0,
       "sweep": "iodepth",
+      "reference": "",
       "result": {
         "status": "completed",
         "reason": "",
@@ -1695,6 +1698,7 @@
       "metricDirection": "read",
       "metricPercentile": 0,
       "sweep": "",
+      "reference": "",
       "result": {
         "status": "completed",
         "reason": "",
@@ -2010,6 +2014,7 @@
       "metricDirection": "sync",
       "metricPercentile": 99,
       "sweep": "",
+      "reference": "",
       "result": {
         "status": "completed",
         "reason": "",

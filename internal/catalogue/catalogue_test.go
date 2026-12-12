@@ -2,6 +2,7 @@ package catalogue
 
 import (
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -100,6 +101,50 @@ func TestLoadRejectsUnknownProfileJob(t *testing.T) {
 
 	// Assert
 	assert.ErrorContains(t, err, "unknown job random/b")
+}
+
+func TestLoadRejectsBadReferences(t *testing.T) {
+	tests := map[string]string{
+		"unknown-reference":    "job random/a: reference to unknown job random/c",
+		"self-reference":       "job random/a: reference to itself",
+		"mismatched-reference": "job random/a: reference random/b measures latency, not iops",
+	}
+	for name, want := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			fsys := os.DirFS(filepath.Join("testdata", name))
+
+			// Act
+			_, err := Load(fsys)
+
+			// Assert
+			assert.ErrorContains(t, err, want)
+		})
+	}
+}
+
+func TestBuiltinReferencesNameTheirTwins(t *testing.T) {
+	// Arrange
+	loaded := loadBuiltin(t)
+
+	// Act
+	references := map[string]string{}
+	for _, id := range loaded.SortedJobIDs() {
+		if reference := loaded.Jobs[id].Reference; reference != "" {
+			references[id] = reference
+		}
+	}
+
+	// Assert
+	assert.Equal(t, map[string]string{
+		"durability/fdatasync-under-seq-write": "durability/write-4k-fdatasync",
+		"mixed/read-under-randwrite":           "latency/randread-4k-qd1",
+		"mixed/read-under-seq-write":           "latency/randread-4k-qd1",
+		"sustained/randwrite-4k-qd32":          "random/randwrite-4k-qd32",
+		"sustained/seq-read-1m-qd32":           "peak/burst-seq-read-1m-qd32",
+		"sustained/seq-write-1m-qd32":          "peak/burst-seq-write-1m-qd32",
+		"sustained/seq-write-1m-qd32-medium":   "peak/burst-seq-write-1m-qd32",
+	}, references)
 }
 
 func TestLookupCategory(t *testing.T) {

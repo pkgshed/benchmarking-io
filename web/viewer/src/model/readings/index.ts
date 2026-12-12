@@ -8,6 +8,7 @@ import { durabilityReadings } from './durability';
 import { asymmetryReadings, tailReadings } from './latency';
 import { cpuReadings, linkReadings } from './plausibility';
 import { byImportance, type Reading } from './reading';
+import { referenceReadings } from './reference';
 import { saturationReadings } from './sweep';
 import { consistencyReadings, spikeReadings } from './timeline';
 
@@ -17,6 +18,7 @@ export type { Reading, Severity } from './reading';
 const readers: readonly ((model: Model) => Reading[])[] = [
   comparisonReadings,
   linkReadings,
+  referenceReadings,
   saturationReadings,
   pageCacheReadings,
   durabilityReadings,
