@@ -12,6 +12,7 @@
     "lint": "biome check ."
   },
   "dependencies": {
+    "@solidjs/router": "2.0.1",
     "@solidjs/web": "2.0.5",
     "echarts": "6.1.0",
     "solid-js": "2.0.5"

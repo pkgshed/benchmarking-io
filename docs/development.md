@@ -89,7 +89,9 @@ The viewer page, which `diskbench serve` serves, lives in [`web/viewer`](../web/
 
 The build writes the page and its assets into `internal/viewer/dist`, which is not committed. The `internal/viewer` package embeds that directory when the `viewer` build tag is set, and reports that the page is missing otherwise. The page holds no run: its reader opens run archives in it.
 
-`diskbench serve` serves the files of the build and nothing else. The assets carry a hash of their content in their names, so browsers may keep them, and the page itself is always checked again. The content security policy of the server allows scripts and styles only from the server and forbids the page every connection, so an opened archive can't leave the browser. The page therefore has no inline scripts or styles.
+The page has routes, which [Solid Router](https://github.com/solidjs/solid-router) shows: the viewer at `/`, the About page at `/about`, and a not-found page for every other address. `web/viewer/src/router.ts` lists them. The root layout in `web/viewer/src/App.tsx` stays mounted while the reader moves between routes, and it holds the open runs, so they stay open.
+
+`diskbench serve` serves the files of the build, and the page for every address that could be a route. A path that looks like a file, with an extension or below `assets`, is not found when the build lacks it. It serves nothing else. The assets carry a hash of their content in their names, so browsers may keep them, and the page itself is always checked again. The content security policy of the server allows scripts and styles only from the server and forbids the page every connection, so an opened archive can't leave the browser. The page therefore has no inline scripts or styles.
 
 The page starts with a small script: its shell, with the empty state and the archive reader. Everything that shows runs, in `web/viewer/src/RunView.tsx`, loads when the reader opens the first archive. The chart library is part of that module, so code that the shell imports must not import a chart.
 

@@ -88,6 +88,23 @@ func TestHandlerSendsTheSecurityPolicyWithEveryFile(t *testing.T) {
 	}
 }
 
+// The router of the page shows its routes, so a reload of a route, or a
+// link to one, must get the page.
+func TestHandlerServesThePageForItsRoutes(t *testing.T) {
+	for _, target := range []string{"/about", "/about/", "/a/route/the/page/may/not/know"} {
+		t.Run(target, func(t *testing.T) {
+			// Act
+			response := get(t, http.MethodGet, target)
+
+			// Assert
+			require.Equal(t, http.StatusOK, response.Code)
+			assert.Contains(t, response.Body.String(), title)
+			assert.Equal(t, "text/html; charset=utf-8", response.Header().Get("Content-Type"))
+			assert.Equal(t, "no-cache", response.Header().Get("Cache-Control"))
+		})
+	}
+}
+
 func TestHandlerRefusesEverythingElse(t *testing.T) {
 	tests := map[string]struct {
 		method string
@@ -95,7 +112,9 @@ func TestHandlerRefusesEverythingElse(t *testing.T) {
 		want   int
 	}{
 		"head of the page":         {http.MethodHead, "/", http.StatusOK},
-		"an unknown path":          {http.MethodGet, "/run.diskbench.zip", http.StatusNotFound},
+		"a missing file":           {http.MethodGet, "/run.diskbench.zip", http.StatusNotFound},
+		"a missing asset":          {http.MethodGet, "/assets/index-missing.js", http.StatusNotFound},
+		"a missing asset route":    {http.MethodGet, "/assets/route", http.StatusNotFound},
 		"the page by its file":     {http.MethodGet, "/index.html", http.StatusNotFound},
 		"a directory":              {http.MethodGet, "/assets/", http.StatusNotFound},
 		"a directory without dash": {http.MethodGet, "/assets", http.StatusNotFound},

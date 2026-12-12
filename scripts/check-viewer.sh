@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks that a diskbench binary includes a working viewer page. It
-# starts "diskbench serve", fetches the page and every script and style
-# that the page names, and checks that the server takes no data. It also
+# starts "diskbench serve", fetches the page, one of its routes, and
+# every script and style that the page names, and checks that the server
+# takes no data. It also
 # checks that "diskbench licences" prints the licences of the viewer
 # packages. The release rehearsal runs it on the binary that GoReleaser
 # built, so a release never ships without the viewer.
@@ -47,6 +48,11 @@ done
 
 if [[ "${page}" != *"<title>Disk benchmark viewer</title>"* ]]; then
   fail "${address}/ is not the viewer page"
+fi
+
+# A route of the page gets the page too, so a reload of it works.
+if [[ "$(curl --silent --fail "${address}/about")" != "${page}" ]]; then
+  fail "${address}/about is not the viewer page"
 fi
 
 assets="$(grep --only-matching --extended-regexp '/assets/[^"]+' <<<"${page}" || true)"

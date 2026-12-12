@@ -144,6 +144,39 @@ main,
   margin-top: 4px;
 }
 
+/* Running text on the pages that show no runs. */
+.prose p {
+  max-width: 80ch;
+  margin-top: 8px;
+}
+.prose a {
+  color: var(--focus);
+}
+/* The right side of the masthead: the links between pages and the theme switch. */
+.masthead-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.page-nav {
+  display: flex;
+  gap: 12px;
+}
+.page-nav a {
+  color: var(--ink-2);
+  text-decoration: none;
+  padding: 4px 2px;
+  border-bottom: 2px solid transparent;
+}
+.page-nav a:hover {
+  color: var(--ink-1);
+}
+/* The router marks the link of the open page. */
+.page-nav a[aria-current="page"] {
+  color: var(--ink-1);
+  border-bottom-color: var(--focus);
+}
+
 .theme-switch {
   display: flex;
   border: 1px solid var(--border);

@@ -178,6 +178,14 @@ export interface ReportState {
   readonly chooseTheme: (choice: ThemeChoice) => void;
 }
 
+/**
+ * The workspace of the page. The root layout creates it once and keeps
+ * it while its reader moves between pages, so open runs stay open.
+ */
+export const WorkspaceContext = createContext<Workspace>();
+
+export const useWorkspace = (): Workspace => useContext(WorkspaceContext);
+
 export const ReportContext = createContext<ReportState>();
 
 export const useReport = (): ReportState => useContext(ReportContext);

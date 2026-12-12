@@ -2,6 +2,7 @@ import { render } from '@solidjs/web';
 import './styles.css';
 import { App } from './App';
 import { initialRuns } from './model/data';
+import { Router } from './router';
 
 const root = document.getElementById('app');
 if (!root) {
@@ -10,4 +11,4 @@ if (!root) {
 
 const runs = await initialRuns();
 root.replaceChildren();
-render(() => <App runs={runs} />, root);
+render(() => <Router>{(route) => <App runs={runs}>{route.children}</App>}</Router>, root);

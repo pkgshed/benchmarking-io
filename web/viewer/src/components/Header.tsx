@@ -3,7 +3,8 @@
 import { For, Show } from 'solid-js';
 import * as format from '../format';
 import { type RunIndex, runIndices } from '../model/access';
-import { useReport } from '../state';
+import { aboutPath, viewerPath } from '../routes';
+import { useReport, useWorkspace } from '../state';
 import type { ThemeChoice } from '../theme';
 import { OpenArchivesButton } from './Archives';
 import { Swatch } from './common';
@@ -11,7 +12,7 @@ import { Swatch } from './common';
 const themeChoices: readonly ThemeChoice[] = ['auto', 'light', 'dark'];
 
 function ThemeSwitch() {
-  const report = useReport();
+  const workspace = useWorkspace();
   return (
     <fieldset class="theme-switch">
       <legend class="visually-hidden">Colour theme</legend>
@@ -19,14 +20,40 @@ function ThemeSwitch() {
         {(choice) => (
           <button
             type="button"
-            aria-pressed={report.themeChoice() === choice ? 'true' : 'false'}
-            onClick={() => report.chooseTheme(choice)}
+            aria-pressed={workspace.themeChoice() === choice ? 'true' : 'false'}
+            onClick={() => workspace.chooseTheme(choice)}
           >
             {format.sentence(choice)}
           </button>
         )}
       </For>
     </fieldset>
+  );
+}
+
+/** The links between the pages. The router marks the link of the open page. */
+function PageNav() {
+  return (
+    <nav class="page-nav" aria-label="Pages">
+      <a href={viewerPath}>Viewer</a>
+      <a href={aboutPath}>About</a>
+    </nav>
+  );
+}
+
+/** The header of a page: its title, the links between the pages, and the theme switch. */
+export function PageHeader(props: { readonly title: string; readonly subtitle: string }) {
+  return (
+    <header class="masthead">
+      <div class="masthead-text">
+        <h1>{props.title}</h1>
+        <p class="subtitle">{props.subtitle}</p>
+      </div>
+      <div class="masthead-tools">
+        <PageNav />
+        <ThemeSwitch />
+      </div>
+    </header>
   );
 }
 
@@ -41,15 +68,7 @@ export function Masthead() {
       ? `${model.runs.length} runs, compared with ${model.runs[report.baseline]?.label ?? ''}`
       : `${model.runs[0]?.profile.name ?? ''} profile on ${model.runs[0]?.target.path ?? ''}`;
   };
-  return (
-    <header class="masthead">
-      <div class="masthead-text">
-        <h1>{report.model.title}</h1>
-        <p class="subtitle">{subtitle()}</p>
-      </div>
-      <ThemeSwitch />
-    </header>
-  );
+  return <PageHeader title={report.model.title} subtitle={subtitle()} />;
 }
 
 function RunChip(props: { readonly run: RunIndex }) {
