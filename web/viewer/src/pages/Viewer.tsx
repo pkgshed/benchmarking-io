@@ -36,9 +36,9 @@ function ReportView(props: { readonly workspace: Workspace; readonly model: Mode
     <ReportContext value={state}>
       <div
         class={[
-          'page-frame grid items-start gap-x-7',
+          'page-frame grid items-start gap-[var(--island-gap)]',
           props.workspace.sidebarCollapsed()
-            ? 'grid-cols-[40px_minmax(0,1fr)]'
+            ? 'grid-cols-[48px_minmax(0,1fr)]'
             : 'grid-cols-[var(--sidebar-width)_minmax(0,1fr)]',
           // A narrow window and a printout show the report alone.
           'max-[900px]:grid-cols-[minmax(0,1fr)] print:grid-cols-[minmax(0,1fr)]',

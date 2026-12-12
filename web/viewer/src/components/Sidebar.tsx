@@ -357,15 +357,20 @@ export function Sidebar(props: { readonly sections: readonly Section[] }) {
   const collapsed = () => report.workspace.sidebarCollapsed();
   return (
     <aside
-      // The sidebar stays below the app bar, level with the top of the panel.
-      class="sticky top-[calc(var(--bar-height)+16px)] grid max-h-[calc(100vh-var(--bar-height)-16px)] gap-3 overflow-y-auto px-0.5 pt-1.5 pb-6 max-[900px]:static max-[900px]:max-h-none max-[900px]:overflow-visible print:hidden"
+      // An island that stays below the app bar and reaches down to the gap above the bottom of the window.
+      class={[
+        'island sticky top-[var(--bar-height)] grid h-[calc(100vh-var(--bar-height)-var(--island-gap))] content-start gap-3 overflow-y-auto pt-3 pb-4',
+        // Collapsed, the strip of run colours fills the narrow island.
+        collapsed() ? 'px-2' : 'px-3',
+        'max-[900px]:static max-[900px]:h-auto max-[900px]:overflow-visible print:hidden',
+      ]}
       aria-label="Runs and view settings"
     >
       <HintedButton
         label={collapsed() ? 'Expand the sidebar' : 'Collapse the sidebar'}
         side={collapsed() ? 'right' : 'bottom'}
         // Open, the button sits on the line of the first heading; collapsed, above the run colours.
-        class={[iconButton, 'max-[900px]:hidden', collapsed() ? 'justify-self-center' : 'absolute top-0 right-0.5']}
+        class={[iconButton, 'max-[900px]:hidden', collapsed() ? 'justify-self-center' : 'absolute top-1.5 right-2']}
         aria-expanded={collapsed() ? 'false' : 'true'}
         aria-controls="sidebar-content"
         onClick={() => report.workspace.collapseSidebar(!collapsed())}

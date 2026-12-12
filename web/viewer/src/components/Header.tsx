@@ -87,7 +87,7 @@ function ProgramName(props: { readonly version: BuildVersion }) {
 /** The bar at the top of every page. It stays in view while the page scrolls. */
 export function AppBar(props: { readonly version: BuildVersion }) {
   return (
-    <header class="sticky top-0 z-20 h-[var(--bar-height)] border-b border-b-solid border-b-edge bg-chrome print:static">
+    <header class="sticky top-0 z-20 h-[var(--bar-height)] bg-chrome print:static">
       <div class="mx-auto flex h-full max-w-[var(--page-width)] items-center justify-between gap-4 px-6 max-[640px]:px-3.5">
         <ProgramName version={props.version} />
         <div class="flex items-center gap-4">

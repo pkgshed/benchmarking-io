@@ -37,9 +37,11 @@
   --font: system-ui, -apple-system, "Segoe UI", sans-serif;
   /* The width of the page, and of the sidebar of the viewer in it. */
   --page-width: 1600px;
-  --sidebar-width: 272px;
+  --sidebar-width: 296px;
   /* The height of the app bar, which stays at the top of the window. */
   --bar-height: 56px;
+  /* The gap between the islands of the page, and between them and the edges of the window. */
+  --island-gap: 10px;
 }
 
 @media (prefers-color-scheme: dark) {

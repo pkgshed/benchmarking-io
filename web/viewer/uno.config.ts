@@ -49,11 +49,13 @@ export default defineConfig({
     font: { mono: 'ui-monospace, monospace' },
   },
   shortcuts: {
-    // The area below the app bar, and the framed panel in it that holds
-    // the content of a page. In the viewer, the sidebar sits beside it.
-    'page-frame': 'mx-auto max-w-[var(--page-width)] px-6 pt-4 pb-8 max-[640px]:px-3.5',
-    panel:
-      'min-w-0 rounded-xl border border-solid border-edge bg-page px-7 pt-6 pb-2 max-[640px]:px-4 print:border-0 print:p-0',
+    // The area below the app bar holds islands: framed panels on the
+    // chrome, with small even gaps between them. The panel holds the
+    // content of a page, and in the viewer the sidebar is an island
+    // beside it.
+    'page-frame': 'mx-auto max-w-[var(--page-width)] px-[var(--island-gap)] pb-[var(--island-gap)]',
+    island: 'rounded-xl border border-solid border-edge bg-page',
+    panel: 'island min-w-0 px-7 pt-6 pb-2 max-[640px]:px-4 print:border-0 print:p-0',
     // What a link scrolls to stays clear of the app bar.
     'below-bar': 'scroll-mt-[calc(var(--bar-height)+16px)]',
     // A section of a page, and its heading with a description below it.
