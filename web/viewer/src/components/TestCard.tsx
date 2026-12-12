@@ -1,5 +1,6 @@
 // One card per test: its description, tables and charts. The chart set
 // follows the shape of the test: a sweep, several groups, or one group.
+import Link from '@lucide/solid/icons/link';
 import { createMemo, For, Show } from 'solid-js';
 import { Chart } from '../charts/Chart';
 import { distributionOption, groupHeadlineOption } from '../charts/distribution';
@@ -29,9 +30,10 @@ import {
 } from '../model/access';
 import type { TestModel } from '../model/view';
 import { useReport } from '../state';
-import { cardId, Notice } from './common';
+import { Notice } from './common';
 import { TestReadings } from './Readings';
 import { SummaryTable, SweepSummary } from './tables';
+import { HintedLink, iconButton, iconSize } from './ui';
 
 function SweepCharts(props: { readonly test: TestModel; readonly sweep: SweepContext['sweep'] }) {
   const report = useReport();
@@ -179,14 +181,35 @@ function Timelines(props: { readonly test: TestModel }) {
   );
 }
 
+/**
+ * The link to the card itself, whose address leads others to this test.
+ * The router marks a link as the current page when its path matches,
+ * whatever follows the #, so the link states that it isn't.
+ */
+function TestAddress(props: { readonly testId: string }) {
+  const report = useReport();
+  return (
+    <Show when={report.anchors.tests.get(props.testId)}>
+      {(anchor) => (
+        <HintedLink label="Link to this test" href={`#${anchor()}`} class={iconButton} aria-current="false">
+          <Link size={iconSize} aria-hidden="true" />
+        </HintedLink>
+      )}
+    </Show>
+  );
+}
+
 export function TestCard(props: { readonly test: TestModel }) {
   const report = useReport();
   const hasData = () => props.test.results.some((result) => result && result.groups.length > 0);
   const params = () => [`Headline ${props.test.metric}`, props.test.sweep ? '' : paramsText(firstGroup(props.test))];
   return (
-    <article class="card" id={cardId(props.test.id)}>
+    <article class="card" id={report.anchors.tests.get(props.test.id)}>
       <div class="flex flex-wrap items-baseline justify-between gap-4">
-        <h3>{props.test.title || props.test.id}</h3>
+        <div class="flex items-center gap-1">
+          <h3>{props.test.title || props.test.id}</h3>
+          <TestAddress testId={props.test.id} />
+        </div>
         <span class="text-[0.85em] text-ink-2">{props.test.id}</span>
       </div>
       <Show when={props.test.description}>

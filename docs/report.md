@@ -1,6 +1,6 @@
 # The report
 
-This guide is for people who look at `diskbench` runs in the viewer page. It shows how to open run archives, read the report, and compare runs, and it lists the readings of the report and the CSV files of a run.
+This guide is for people who look at `diskbench` runs in the viewer page. It shows how to open run archives, read the report, link to a test, and compare runs, and it lists the readings of the report and the CSV files of a run.
 
 ## Open run archives
 
@@ -94,6 +94,15 @@ The run details at the end of the report list, for each run, what `diskbench` re
 - A label with the key of something that `diskbench` detects shows next to the detected value, after `label:`. It never replaces that value. For example, a run in a container shows the operating system of the image, and below it your label with the operating system of the host.
 - The other labels follow in a group of their own, one row per key. A run without the label shows a dash.
 - With two or more runs on the page, a sentence above the table names the rows in which the runs differ, and each of those rows carries a `≠` sign. How a run went, such as its start time, doesn't count as a difference. A hidden run doesn't count either.
+
+## Link to a test
+
+Each section and test card of the report has an address of its own: the address of the page, followed by `#` and the names of the section and the test, such as `http://127.0.0.1:8080/#random-performance--4-kib-random-write-qd32`. To link to a test, follow these steps:
+
+1. Click the link button next to the title of its test card. The address bar shows the address of the card.
+2. Copy the address from the address bar.
+
+The page holds no runs until its reader opens archives, so the link leads to its test once the reader opens an archive that holds the test. The links in the sidebar, the conclusion, and the overview change the address as well, so the Back button of your browser returns to where you were.
 
 ## CSV files
 

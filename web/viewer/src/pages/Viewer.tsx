@@ -1,9 +1,9 @@
 // The viewer: the sidebar with the open runs, and beside it a panel with
 // the title, the view of the runs and the colophon. The view of the runs
 // loads on demand.
-import { createEffect, Loading, Show } from 'solid-js';
+import { createEffect, Loading, onSettled, Show } from 'solid-js';
+import { completePageLinks } from '../address';
 import { DropTarget, EmptyState, LoadErrors } from '../components/Archives';
-import { categoryId } from '../components/common';
 import { ReportTitle } from '../components/Header';
 import { type Section, Sidebar } from '../components/Sidebar';
 import type { Model } from '../model/view';
@@ -24,12 +24,16 @@ function Colophon() {
 /** One merged view of the loaded runs; rebuilt when runs come or go. */
 function ReportView(props: { readonly workspace: Workspace; readonly model: Model }) {
   const state = createReportState(props.workspace, props.model);
+  onSettled(() => completePageLinks(state.anchors.cards));
   const sections = (): Section[] =>
     props.model.runs.length === 0
       ? []
       : [
           { id: 'overview', title: 'Overview' },
-          ...props.model.categories.map((category) => ({ id: categoryId(category.id), title: category.title })),
+          ...props.model.categories.map((category) => ({
+            id: state.anchors.categories.get(category.id) ?? category.id,
+            title: category.title,
+          })),
           { id: 'conclusion', title: 'Conclusion' },
           { id: 'run-details', title: 'Run details' },
         ];

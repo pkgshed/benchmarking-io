@@ -108,6 +108,8 @@ The page has routes, which [Solid Router](https://github.com/solidjs/solid-route
 
 The root layout in `web/viewer/src/App.tsx` stays mounted while the reader moves between routes, and it holds the open runs, so that they stay open.
 
+Within the viewer, the part of the address after `#` names a section or a test card of the report by its anchor, such as `#random-performance--4-kib-random-write-qd32`. `web/viewer/src/model/anchors.ts` makes the anchors from the titles on the page. The router follows the links to them, so Back returns to where the reader was. `web/viewer/src/address.ts` adds what the router leaves out: a link to the address that the page is at already scrolls there again, and a shared address leads to its part once the report first shows. The router marks a link as the current page whatever follows its `#`, so a link within the page sets `aria-current` itself.
+
 ### Styles, controls, and font
 
 The page takes its styles from [UnoCSS](https://unocss.dev) and its wind4 preset, which follows the class names of Tailwind CSS 4. The components carry the utility classes. `web/viewer/uno.config.ts` names the colours of the theme and the shortcuts that several components share, such as `card` and `data-table`. `web/viewer/src/base.css` holds what utilities can't carry: the colour tokens of the light and dark themes, which the charts read as well, the defaults of plain elements, and the chart tooltips, which ECharts builds outside the components. UnoCSS finds the classes in the source files, so a class name must appear there in full, and not be put together at runtime.

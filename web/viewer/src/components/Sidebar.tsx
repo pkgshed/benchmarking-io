@@ -248,8 +248,6 @@ function ViewSettings() {
   );
 }
 
-const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
 /** Whether the window shows the end of the page, give or take a pixel of rounding. */
 const isAtEnd = (): boolean => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
 
@@ -294,18 +292,20 @@ function SectionList(props: { readonly sections: readonly Section[] }) {
         <For each={props.sections}>
           {(section, index) => (
             <li>
-              <button
-                type="button"
+              {/* The router marks a link as the current page when its
+                  path matches, whatever follows the #, so each link
+                  states whether it is the current location itself. */}
+              <a
+                href={`#${section.id}`}
                 class={[
-                  'block w-full cursor-pointer border-y-0 border-r-0 border-l-2 border-l-solid border-l-grid bg-transparent px-2.5 py-0.75 text-left text-ink-2 hover:text-ink-1',
+                  'block border-y-0 border-r-0 border-l-2 border-l-solid border-l-grid px-2.5 py-0.75 text-ink-2 no-underline hover:text-ink-1',
                   'aria-[current=location]:border-l-focus aria-[current=location]:font-semibold aria-[current=location]:text-ink-1',
                   narrow.sectionLink,
                 ]}
-                aria-current={current() === index() ? 'location' : undefined}
-                onClick={() => scrollTo(section.id)}
+                aria-current={current() === index() ? 'location' : 'false'}
               >
                 {section.title}
-              </button>
+              </a>
             </li>
           )}
         </For>

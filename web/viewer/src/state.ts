@@ -5,6 +5,7 @@
 import { type Accessor, createContext, createMemo, createSignal, onSettled, useContext } from 'solid-js';
 import type { ChartInputs } from './charts/parts';
 import { type RunIndex, runIndices } from './model/access';
+import { type Anchors, anchorsOf } from './model/anchors';
 import { MaxRuns, type RunReport } from './model/generated';
 import { type Reading, readingsOf } from './model/readings';
 import { defaultPercentiles, type LoadedRun, type Model, mergeRuns } from './model/view';
@@ -181,6 +182,8 @@ export interface ReportState {
   readonly chartInputs: Accessor<ChartInputs>;
   /** What the numbers of the runs likely mean, in plain words. */
   readonly readings: readonly Reading[];
+  /** The anchors of the categories and test cards, for links to them. */
+  readonly anchors: Anchors;
   readonly toggleRun: (run: RunIndex, solo: boolean) => void;
   readonly focus: (run: RunIndex | null) => void;
   readonly selectPercentile: (index: number) => void;
@@ -232,6 +235,7 @@ export function createReportState(workspace: Workspace, model: Model): ReportSta
     themeChoice: workspace.themeChoice,
     chartInputs,
     readings: readingsOf(model),
+    anchors: anchorsOf(model.categories, model.tests),
     toggleRun: (run, solo) => workspace.toggleRun(keyOf(run), solo),
     focus: (run) => workspace.focus(run === null ? null : keyOf(run)),
     selectPercentile: workspace.selectPercentile,

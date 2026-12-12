@@ -7,7 +7,7 @@ import type { RunIndex } from '../model/access';
 import { findingsOf, type Reading, runReadingsOf, runWarningsOf } from '../model/readings';
 import type { TestModel } from '../model/view';
 import { useReport } from '../state';
-import { jumpToTest, Notice } from './common';
+import { Notice, TestLink } from './common';
 import { iconSize } from './ui';
 
 /** The facts of a reading, then what they likely mean, after the run and scope it is about. */
@@ -100,13 +100,9 @@ export function Conclusion() {
                 <li class={['rounded-sm', focusClass(report, finding.run)]}>
                   <Show when={finding.testId}>
                     {(testId) => (
-                      <button
-                        type="button"
-                        class="block cursor-pointer border-0 bg-transparent p-0 text-left font-semibold text-focus underline"
-                        onClick={() => jumpToTest(testId())}
-                      >
+                      <TestLink testId={testId()} class="block font-semibold text-focus underline">
                         {titleOf(testId())}
-                      </button>
+                      </TestLink>
                     )}
                   </Show>
                   <ReadingText reading={finding} />

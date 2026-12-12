@@ -1,6 +1,7 @@
-// The controls that the page builds from Kobalte: hints for buttons that
-// show only an icon, menus of actions, and selects. The other components
-// use these and never Kobalte itself, so the library stays replaceable.
+// The controls that the page builds from Kobalte: hints for buttons and
+// links that show only an icon, menus of actions, and selects. The other
+// components use these and never Kobalte itself, so the library stays
+// replaceable.
 
 import { DropdownMenu } from '@kobalte/core/dropdown-menu';
 import { Select } from '@kobalte/core/select';
@@ -73,6 +74,22 @@ export function HintedButton(
   return (
     <Tooltip {...hintTiming} placement={props.side ?? 'bottom'}>
       <Tooltip.Trigger {...button} type="button" aria-label={props.label} />
+      <HintContent label={props.label} />
+    </Tooltip>
+  );
+}
+
+/**
+ * A link that shows only an icon. label names it, as its hint and for
+ * assistive technology. The hint appears below it.
+ */
+export function HintedLink(
+  props: { readonly label: string } & Omit<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, 'aria-label'>,
+) {
+  const link = omit(props, 'label');
+  return (
+    <Tooltip {...hintTiming} placement="bottom">
+      <Tooltip.Trigger as="a" {...link} aria-label={props.label} />
       <HintContent label={props.label} />
     </Tooltip>
   );

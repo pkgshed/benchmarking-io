@@ -13,7 +13,7 @@ import type { EntryModel } from '../model/compare';
 import { comparisonRows, csvText, download, scoreRows } from '../model/csv';
 import { withinVariation } from '../model/readings/variation';
 import { useReport } from '../state';
-import { jumpToTest, Notice, RunCell } from './common';
+import { Notice, RunCell, TestLink, useGoToTest } from './common';
 import { RunWarnings } from './Readings';
 import { iconSize } from './ui';
 
@@ -67,10 +67,9 @@ function HighlightTiles() {
     <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
       <For each={firstPerCategory()}>
         {(entry) => (
-          <button
-            type="button"
-            class="min-w-0 cursor-pointer rounded-xl border border-solid border-edge bg-surface px-4 py-3.5 text-left text-inherit hover:bg-wash"
-            onClick={() => jumpToTest(entry.testId)}
+          <TestLink
+            testId={entry.testId}
+            class="block min-w-0 rounded-xl border border-solid border-edge bg-surface px-4 py-3.5 text-left text-inherit no-underline hover:bg-wash"
           >
             <div class="text-[0.9em] text-ink-2">{categoryTitle(entry.category)}</div>
             <div class="mt-1 text-[1.6rem] font-semibold leading-[1.2] wrap-anywhere">
@@ -79,7 +78,7 @@ function HighlightTiles() {
             <div class="mt-0.5 text-[0.88em] text-ink-2">
               {entryLabel(entry)} ({entry.metric})
             </div>
-          </button>
+          </TestLink>
         )}
       </For>
     </div>
@@ -163,17 +162,18 @@ function ComparisonDownloads() {
   );
 }
 
-/** Jumps to the test of the dot under the pointer. */
-const jumpToRow = (entries: readonly EntryModel[]) => (params: ECElementEvent) => {
+/** Goes to the test of the dot under the pointer. */
+const goToRow = (entries: readonly EntryModel[], goToTest: (testId: string) => void) => (params: ECElementEvent) => {
   const row = coordinate(params as Parameters<typeof coordinate>[0], 1);
   const testId = row === undefined ? undefined : entries[row]?.testId;
   if (testId) {
-    jumpToTest(testId);
+    goToTest(testId);
   }
 };
 
 function RelativeChart() {
   const report = useReport();
+  const goToTest = useGoToTest();
   const entries = comparableEntries(scoredEntries(report.model), report.baseline);
   const labels = entries.map(entryLabel);
   const isWithinVariation = (entry: EntryModel, run: RunIndex) => withinVariation(report.model, entry, run) !== null;
@@ -200,7 +200,7 @@ function RelativeChart() {
           }
           height={Math.max(220, entries.length * 26 + 80)}
           option={relativeOption(report.chartInputs(), entries, labels, report.baseline, isWithinVariation)}
-          onPointClick={jumpToRow(entries)}
+          onPointClick={goToRow(entries, goToTest)}
         />
       </div>
     </Show>
@@ -215,12 +215,13 @@ const headlineKinds: readonly { readonly kind: MetricKind; readonly caption: str
 
 function HeadlineCharts() {
   const report = useReport();
+  const goToTest = useGoToTest();
   const entriesOf = (kind: MetricKind) => report.model.comparison.entries.filter((entry) => entry.metricKind === kind);
   return (
     <div class="card">
       <h3>Headline results</h3>
       <p class="card-description">
-        Log scales, so tests of very different speed fit on one axis. Hover for exact values, or click a dot to jump to
+        Log scales, so tests of very different speed fit on one axis. Hover for exact values, or click a dot to go to
         its test.
       </p>
       <div class="chart-grid-single">
@@ -233,7 +234,7 @@ function HeadlineCharts() {
                 note={item.note}
                 height={Math.max(160, entries.length * 28 + 48)}
                 option={headlineOption(report.chartInputs(), item.kind, entries)}
-                onPointClick={jumpToRow(entries)}
+                onPointClick={goToRow(entries, goToTest)}
               />
             );
           }}
@@ -252,7 +253,7 @@ export function Overview() {
         <p>
           {report.isComparison
             ? "Scores are geometric means of each test's headline number relative to the baseline run; above 100 % is better. Latency tests count lower latency as better."
-            : 'Each test reports one headline number, declared in its job file. Click a tile or a point to jump to the test.'}
+            : 'Each test reports one headline number, declared in its job file. Click a tile or a point to go to the test.'}
         </p>
       </div>
       <RunNotices />
