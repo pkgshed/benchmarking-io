@@ -41,6 +41,13 @@ Each test card holds a summary table and, depending on the test, these charts:
 
 Every chart has a data table in the card, and the CSV files hold all values.
 
+The run details at the end of the report list, for each run, what `diskbench` recorded and the labels that the run got:
+
+- The rows start with how the run went, its settings, and what `diskbench` detected on the host, such as the disks and the kernel.
+- A label with the key of something that `diskbench` detects shows next to the detected value, after `label:`. It never replaces that value. For example, a run in a container shows the operating system of the image, and below it your label with the operating system of the host.
+- The other labels follow in a group of their own, one row per key. A run without the label shows a dash.
+- With two or more runs on the page, a sentence above the table names the rows in which the runs differ, and each of those rows carries a `≠` sign. How a run went, such as its start time, doesn't count as a difference. A hidden run doesn't count either.
+
 ## CSV files
 
 Every run archive holds the values of its run as CSV files, in its `csv` directory. A run archive is a zip file, so any unzip tool gets them out, for example `unzip ARCHIVE 'csv/*'`. The directory contains the following files:
@@ -63,4 +70,4 @@ The page computes the comparison itself, from each run's headline numbers. For e
 
 The overview of a comparison offers two downloads: `comparison.csv`, with every headline number per run and its ratio to the baseline, and `scores.csv`, with the overall and per-category scores.
 
-Compare runs only when their profiles, working sets and hosts match what you want to compare. The run details section of the report lists them side by side.
+Compare runs only when their profiles, working sets and hosts match what you want to compare. The run details list them side by side and mark every row in which the runs differ.

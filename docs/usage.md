@@ -68,7 +68,7 @@ diskbench run --target TARGET_DIR --name "990 Pro, ext4" --label raid=raid10 --l
 - A value is one line of text with at most 256 characters.
 - A run takes at most 32 labels, and each key only once.
 - A key that names a setting of the run is refused, because the setting has a flag of its own: `name`, `profile`, `size`, `ioengine`, `target`, `runtime`, `ramp-time` and `settle-time`.
-- A key that names something `diskbench` detects is allowed: `host`, `os`, `kernel`, `cpu`, `memory`, `filesystem`, `device`, `disk` and `fio`. Use one where you know better, such as the drive behind a virtual disk or the host of a container. `diskbench` still records what it detected.
+- A key that names something `diskbench` detects is allowed: `host`, `os`, `kernel`, `cpu`, `memory`, `filesystem`, `device`, `disk` and `fio`. Use one where you know better, such as the drive behind a virtual disk or the host of a container. `diskbench` still records what it detected, and the viewer page shows your label next to it, as [Read the report](report.md#read-the-report) describes.
 
 The labels of a run can't change after the run.
 

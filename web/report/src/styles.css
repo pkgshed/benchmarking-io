@@ -411,6 +411,31 @@ table.data .is-selected-percentile {
 table.data tr.is-focused td {
   background: var(--wash);
 }
+/* A row of the run details in which the compared runs differ. */
+table.data tr.differs th,
+table.data tr.differs td {
+  background: var(--wash);
+}
+table.data tr.differs th {
+  color: var(--ink-1);
+}
+.differs-mark {
+  margin-left: 0.4em;
+  font-weight: 700;
+}
+/* What a label says about something that diskbench detected. */
+table.data .stated {
+  display: block;
+  color: var(--ink-2);
+}
+table.data tr.group-head th {
+  padding-top: 14px;
+  color: var(--ink-1);
+}
+.differences {
+  color: var(--ink-2);
+  max-width: 80ch;
+}
 .table-scroll {
   overflow-x: auto;
   margin-top: 12px;

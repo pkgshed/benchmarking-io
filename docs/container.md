@@ -17,7 +17,7 @@ Replace `TARGET_DIR` with the absolute path of a directory on the filesystem tha
 A run in a container differs from a run on the host in the following points:
 
 - Mount both directories. Without the mount at `/target`, the run measures the storage of the container engine. Without the mount at `/work/results`, the results are gone when the container exits.
-- `--hostname` gives the run the name of the host. Without it, the report shows the ID of the container. The report names the Alpine Linux release of the image as the operating system, next to the kernel of the host.
+- `--hostname` gives the run the name of the host. Without it, the report shows the ID of the container. The report names the Alpine Linux release of the image as the operating system, next to the kernel of the host. To record the operating system of the host as well, add a label such as `--label os="Debian 14"`, which the report shows next to the detected one.
 - Drive health snapshots need direct access to the drive, which `--privileged` grants. Without it, the run logs a warning and records no drive health.
 - A filesystem that reports no device number of its own, such as btrfs, needs `--privileged` as well, because `diskbench` then finds the disk through its device file. Without it, the run records no device samples and no drive temperature.
 

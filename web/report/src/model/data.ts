@@ -43,6 +43,9 @@ export function checkRunReport(document: unknown): RunReport {
   if (typeof value.run.name !== 'string' || !isObject(value.run.labels)) {
     throw new DocumentError('run document lacks the name or the labels of its run');
   }
+  if (!Object.values(value.run.labels).every((label) => typeof label === 'string')) {
+    throw new DocumentError('run document has a label that is not text');
+  }
   return value as unknown as RunReport;
 }
 
