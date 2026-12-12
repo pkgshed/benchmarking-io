@@ -46,7 +46,6 @@ export default defineConfig({
       critical: 'var(--critical)',
       warning: 'var(--warning)',
     },
-    font: { mono: 'ui-monospace, monospace' },
   },
   shortcuts: {
     // The area below the app bar holds islands: framed panels on the

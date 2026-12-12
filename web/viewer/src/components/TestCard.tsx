@@ -242,7 +242,7 @@ export function TestCard(props: { readonly test: TestModel }) {
     <article class="card" id={cardId(props.test.id)}>
       <div class="flex flex-wrap items-baseline justify-between gap-4">
         <h3>{props.test.title || props.test.id}</h3>
-        <span class="font-mono text-[0.85em] text-ink-2">{props.test.id}</span>
+        <span class="text-[0.85em] text-ink-2">{props.test.id}</span>
       </div>
       <Show when={props.test.description}>
         <p class="card-description">{props.test.description}</p>

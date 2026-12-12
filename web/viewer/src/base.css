@@ -34,10 +34,11 @@
   --series-6: #008a17;
   --series-7: #6a4ce2;
   --series-8: #ec4647;
-  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Commit Mono sets every text of the page, code and charts too. main.tsx loads its weights. */
+  --font: "Commit Mono", ui-monospace, monospace;
   /* The width of the page, and of the sidebar of the viewer in it. */
   --page-width: 1600px;
-  --sidebar-width: 296px;
+  --sidebar-width: 320px;
   /* The height of the app bar, which stays at the top of the window. */
   --bar-height: 56px;
   /* The gap between the islands of the page, and between them and the edges of the window. */
@@ -133,6 +134,11 @@ h4 {
 p {
   margin: 0;
 }
+code,
+pre {
+  font-family: var(--font);
+}
+
 code {
   font-size: 0.92em;
 }
