@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "diskbench-report",
+      "name": "diskbench-viewer",
       "dependencies": {
         "@solidjs/web": "2.0.5",
         "echarts": "6.1.0",

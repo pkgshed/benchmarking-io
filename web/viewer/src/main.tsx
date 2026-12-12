@@ -5,7 +5,7 @@ import { initialRuns } from './model/data';
 
 const root = document.getElementById('app');
 if (!root) {
-  throw new Error('report page lacks its #app element');
+  throw new Error('viewer page lacks its #app element');
 }
 
 const runs = await initialRuns();

@@ -12,7 +12,7 @@ workspace="${DEMO_DIR:-/dev/shm/diskbench-demo}"
 mkdir -p "${workspace}/target" "${workspace}/results"
 
 if [[ "$(stat -f -c %T "${workspace}")" != "tmpfs" ]]; then
-  echo "demo-report: ${workspace} is not on tmpfs; set DEMO_DIR to a tmpfs directory" >&2
+  echo "demo-run: ${workspace} is not on tmpfs; set DEMO_DIR to a tmpfs directory" >&2
   exit 1
 fi
 

@@ -75,15 +75,6 @@ func TestRunReportJSON(t *testing.T) {
 	golden.AssertBytes(t, append(content, '\n'), "run-report.json.golden")
 }
 
-func TestViewerPage(t *testing.T) {
-	// Act
-	page := ViewerPage()
-
-	// Assert
-	assert.Contains(t, page, "<title>Disk benchmark viewer</title>", "rebuild the frontend with `just frontend-build`")
-	assert.NotContains(t, page, "Fixture disk", "the page holds no run")
-}
-
 func TestCSVFiles(t *testing.T) {
 	// Arrange
 	var reports []RunReport

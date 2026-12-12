@@ -45,8 +45,8 @@ The [justfile](../justfile) holds the common tasks. Run `just` to list them. The
 | `just update-golden` | Rewrites the golden files under `testdata/` after an intended output change. |
 | `just generate-types` | Regenerates the TypeScript types of the report data from `internal/report/model.go`. |
 | `just frontend-dev` | Serves the viewer page with live reload, with the run of the Go test fixture already open. |
-| `just frontend-build` | Builds the viewer page into `internal/report/frontend/index.html`. |
-| `just demo-report` | Runs a short benchmark on tmpfs and writes its archive, so changes to the viewer page can be checked without wearing a disk. |
+| `just frontend-build` | Builds the viewer page into `internal/viewer/dist/index.html`. |
+| `just demo-run` | Runs a short benchmark on tmpfs and writes its archive, so changes to the viewer page can be checked without wearing a disk. |
 | `just change` | Records a change for the changelog, see [Changelog](#changelog). |
 | `just changes` | Checks the change files and the changelog. |
 
@@ -68,7 +68,7 @@ The code is organized as follows:
 | `internal/results`, `internal/headline` | Loading runs, timeline analysis, and the headline number of each test |
 | `internal/report` | The run document, its CSV files, and the embedded viewer page |
 | `internal/archive` | Run archives |
-| `web/report` | The viewer page: a Solid and TypeScript app built into one HTML file |
+| `web/viewer` | The viewer page: a Solid and TypeScript app built into one HTML file |
 
 ## Tests
 
@@ -76,13 +76,13 @@ The tests use recorded fio output and need neither fio nor a disk. They follow t
 
 ## Viewer page
 
-The viewer page, which `diskbench serve` serves, lives in [`web/report`](../web/report): a [Solid](https://www.solidjs.com) app in TypeScript, built with Vite and `vite-plugin-singlefile` into one self-contained HTML file. It draws its charts with a tree-shaken build of [Apache ECharts](https://echarts.apache.org). The frontend tools need [bun](https://bun.sh) and [Node.js](https://nodejs.org), which runs Vite and vitest. The `packageManager` field of `web/report/package.json` names the bun version, `web/report/.nvmrc` names the Node.js version, and the lockfile pins every package.
+The viewer page, which `diskbench serve` serves, lives in [`web/viewer`](../web/viewer): a [Solid](https://www.solidjs.com) app in TypeScript, built with Vite and `vite-plugin-singlefile` into one self-contained HTML file. It draws its charts with a tree-shaken build of [Apache ECharts](https://echarts.apache.org). The frontend tools need [bun](https://bun.sh) and [Node.js](https://nodejs.org), which runs Vite and vitest. The `packageManager` field of `web/viewer/package.json` names the bun version, `web/viewer/.nvmrc` names the Node.js version, and the lockfile pins every package.
 
-The build writes `internal/report/frontend/index.html`, which is committed and embedded into the Go binary, so building or installing `diskbench` needs Go only. The page holds no run: its reader opens run archives in it. `just check` rebuilds the page and fails when the committed file is out of date.
+The build writes `internal/viewer/dist/index.html`, which is committed and embedded into the Go binary, so building or installing `diskbench` needs Go only. The page holds no run: its reader opens run archives in it. `just check` rebuilds the page and fails when the committed file is out of date.
 
-The TypeScript types of the report data are generated from the Go model with [tygo](https://github.com/gzuidhof/tygo), so both sides change together. The Go tests keep the document of a sample run as the golden file `internal/report/testdata/run-report.json.golden`; the frontend tests and the development server use it as their data. Merging runs and comparing them happen only in the page, in `web/report/src/model`.
+The TypeScript types of the report data are generated from the Go model with [tygo](https://github.com/gzuidhof/tygo), so both sides change together. The Go tests keep the document of a sample run as the golden file `internal/report/testdata/run-report.json.golden`; the frontend tests and the development server use it as their data. Merging runs and comparing them happen only in the page, in `web/viewer/src/model`.
 
-The page reads archives with its own small zip reader in `web/report/src/archive`, on the browser's `DecompressionStream`. It reads only the entries it needs and checks their size limits and checksums. The Go tests keep the archive of the sample run as the golden file `internal/archive/testdata/fixture.diskbench.zip.golden`, and the frontend tests read the same file, so a format change on either side fails a test.
+The page reads archives with its own small zip reader in `web/viewer/src/archive`, on the browser's `DecompressionStream`. It reads only the entries it needs and checks their size limits and checksums. The Go tests keep the archive of the sample run as the golden file `internal/archive/testdata/fixture.diskbench.zip.golden`, and the frontend tests read the same file, so a format change on either side fails a test.
 
 A build plugin collects the licences of the bundled packages into the page, where the footer shows them under **Third-party licences**.
 

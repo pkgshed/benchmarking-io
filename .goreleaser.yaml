@@ -90,7 +90,7 @@ dockers_v2:
     # multi-platform image, where the package page reads the description.
     labels: &image_metadata
       org.opencontainers.image.title: diskbench
-      org.opencontainers.image.description: Evaluates a disk with a suite of fio jobs and builds an offline HTML report.
+      org.opencontainers.image.description: Evaluates a disk with a suite of fio jobs and shows the runs in a viewer page.
       org.opencontainers.image.source: https://github.com/pkgshed/diskbench
       org.opencontainers.image.version: "{{ .Version }}"
       org.opencontainers.image.revision: "{{ .FullCommit }}"

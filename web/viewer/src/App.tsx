@@ -1,4 +1,4 @@
-// The report page: masthead, controls, overview, one section per test
+// The viewer page: masthead, controls, overview, one section per test
 // category, run details and the colophon.
 import { createEffect, For, Show } from 'solid-js';
 import { DropTarget, EmptyState, LoadErrors } from './components/Archives';

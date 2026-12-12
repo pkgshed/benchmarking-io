@@ -1,5 +1,5 @@
-// Command diskbench runs a fio-based storage benchmark suite and turns
-// the results into an offline HTML report with CSV and JSON exports.
+// Command diskbench runs a fio-based storage benchmark suite, packs each
+// run into an archive, and serves a viewer page that shows archives.
 //
 // Run diskbench --help for the commands and their flags.
 package main

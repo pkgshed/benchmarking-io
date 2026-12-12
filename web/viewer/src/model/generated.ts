@@ -7,8 +7,8 @@ export type CurvePoint = [percentile: number, latencyNs: Float];
 //////////
 // source: model.go
 /*
-Package report turns loaded runs into the documents the report page
-reads, the page itself, and CSV files.
+Package report turns loaded runs into the run documents that the
+viewer page reads, and into CSV files.
 
 Each run becomes one RunReport. The page shows any number of them and
 compares them itself, so a report written by diskbench and run
@@ -58,7 +58,7 @@ export const FactFio = "fio";
  */
 export const MaxRuns = 8;
 /**
- * RunReport is everything the report page shows about one run. Run
+ * RunReport is everything the viewer page shows about one run. Run
  * archives carry it as run-report.json.
  */
 export interface RunReport {

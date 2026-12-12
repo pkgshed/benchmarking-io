@@ -5,7 +5,7 @@
 /results/
 
 # Frontend dependencies
-/web/report/node_modules/
+/web/viewer/node_modules/
 
 # GoReleaser output
 /dist/

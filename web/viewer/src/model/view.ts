@@ -11,7 +11,7 @@ export interface LoadedRun {
   readonly key: string;
   /** The colour slot, kept while the run stays loaded, so colours follow runs. */
   readonly slot: number;
-  /** Where the run came from: the page itself, or an archive's file name. */
+  /** Where the run came from: the file name of its archive, or the test fixture. */
   readonly source: string;
   readonly report: RunReport;
 }

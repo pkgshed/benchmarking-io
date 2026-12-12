@@ -4,7 +4,7 @@ golangci_lint := "go tool -modfile=tools/golangci-lint/go.mod golangci-lint"
 tygo := "go tool -modfile=tools/tygo/go.mod tygo"
 wlz := "go tool -modfile=tools/wandelzeug/go.mod wlz"
 frz := "go tool -modfile=tools/freigabezeug/go.mod frz"
-frontend := "web/report"
+frontend := "web/viewer"
 
 # frz runs the wlz on PATH as its changelog engine. The recipes that run
 # frz build the pinned wlz into this directory and put it first on PATH,
@@ -86,7 +86,7 @@ generate-types:
 frontend-install:
     cd {{frontend}} && bun install --frozen-lockfile
 
-# Build the report page into the Go report package, which embeds it.
+# Build the viewer page into the Go viewer package, which embeds it.
 frontend-build: frontend-install
     cd {{frontend}} && bun run build
 
@@ -94,17 +94,17 @@ frontend-build: frontend-install
 frontend-check: frontend-install
     cd {{frontend}} && bun run lint && bun run typecheck && bun run test
 
-# Serve the report page with live reload, on the data of the Go test fixture.
+# Serve the viewer page with live reload, on the data of the Go test fixture.
 frontend-dev: frontend-install
     cd {{frontend}} && bun run dev
 
 # Fail when the committed types or frontend build differ from their sources.
 check-generated: generate-types frontend-build
-    git diff --exit-code -- {{frontend}}/src/model/generated.ts internal/report/frontend/index.html
+    git diff --exit-code -- {{frontend}}/src/model/generated.ts internal/viewer/dist/index.html
 
 # Run a short benchmark on tmpfs and write its archive; the numbers measure memory.
-demo-report:
-    scripts/demo-report.sh
+demo-run:
+    scripts/demo-run.sh
 
 # Remove the built binary.
 clean:
