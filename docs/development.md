@@ -6,19 +6,26 @@ This guide is for people who change `diskbench`. It covers how to build it, how 
 
 - Go 1.27 or later. The Go tools of the project, such as the linter, are pinned in the repository and need no installation.
 - [just](https://just.systems), which runs the tasks of the project.
-- Only for changes to the viewer page: [bun](https://bun.sh) and [Node.js](https://nodejs.org), in the versions that [Viewer page](#viewer-page) names.
+- To build `diskbench` with the viewer page, and for changes to the page: [bun](https://bun.sh) and [Node.js](https://nodejs.org), in the versions that [Viewer page](#viewer-page) names.
 
 The tests need neither fio nor a disk.
 
 ## Build, test and check
 
-To build `diskbench` into the repository root, run the following command:
+`diskbench` comes in two builds:
+
+- With the viewer page: the build tag `viewer` embeds the built frontend. The releases and the container image are this build.
+- Without the viewer page: a plain `go build` or `go install`, which needs only Go. It runs benchmarks and writes archives, and its `serve` command fails with a message.
+
+To build `diskbench` with the viewer page into the repository root, run the following command:
 
 ```sh
 just build
 ```
 
-To run the Go tests, run the following command:
+`just build` builds the frontend first. With the `viewer` tag and without a built frontend, the Go build fails, so a build never leaves the page out by accident. To build without the viewer page, run `go build ./cmd/diskbench`.
+
+To run the Go tests of the build without the viewer page, run the following command:
 
 ```sh
 just test
@@ -30,7 +37,7 @@ Before you send a change, run every check that CI runs:
 just check
 ```
 
-`just check` lints and tests the Go code and the viewer page, validates the change files, and fails when a generated file is out of date. It needs bun and Node.js. A change that users notice also needs a change file, see [Changelog](#changelog).
+`just check` lints and tests the Go code in both builds, lints and tests the viewer page, validates the change files, and fails when a generated file is out of date. It needs bun and Node.js. A change that users notice also needs a change file, see [Changelog](#changelog).
 
 ## Tasks
 
@@ -38,14 +45,15 @@ The [justfile](../justfile) holds the common tasks. Run `just` to list them. The
 
 | Recipe | Effect |
 | --- | --- |
-| `just build` | Builds `diskbench` into the repository root. |
-| `just check` | Runs every check: Go lint and tests, the change files, frontend lint, types and tests, and the freshness of generated files. |
-| `just lint` | Runs golangci-lint with the rules in [`.golangci.yml`](../.golangci.yml). |
+| `just build` | Builds the frontend, then `diskbench` with the viewer page into the repository root. |
+| `just check` | Runs every check: Go lint and tests in both builds, the change files, frontend lint, types and tests, and the freshness of generated files. |
+| `just lint`, `just test` | Lint with the rules in [`.golangci.yml`](../.golangci.yml), and test, the build without the viewer page. They need only Go. |
+| `just lint-viewer`, `just test-viewer` | Lint and test the build with the viewer page, after building the frontend. |
 | `just fmt` | Formats the Go and frontend code. |
 | `just update-golden` | Rewrites the golden files under `testdata/` after an intended output change. |
 | `just generate-types` | Regenerates the TypeScript types of the report data from `internal/report/model.go`. |
 | `just frontend-dev` | Serves the viewer page with live reload, with the run of the Go test fixture already open. |
-| `just frontend-build` | Builds the viewer page into `internal/viewer/dist/index.html`. |
+| `just frontend-build` | Builds the viewer page into `internal/viewer/dist`. |
 | `just demo-run` | Runs a short benchmark on tmpfs and writes its archive, so changes to the viewer page can be checked without wearing a disk. |
 | `just change` | Records a change for the changelog, see [Changelog](#changelog). |
 | `just changes` | Checks the change files and the changelog. |
@@ -76,9 +84,11 @@ The tests use recorded fio output and need neither fio nor a disk. They follow t
 
 ## Viewer page
 
-The viewer page, which `diskbench serve` serves, lives in [`web/viewer`](../web/viewer): a [Solid](https://www.solidjs.com) app in TypeScript, built with Vite and `vite-plugin-singlefile` into one self-contained HTML file. It draws its charts with a tree-shaken build of [Apache ECharts](https://echarts.apache.org). The frontend tools need [bun](https://bun.sh) and [Node.js](https://nodejs.org), which runs Vite and vitest. The `packageManager` field of `web/viewer/package.json` names the bun version, `web/viewer/.nvmrc` names the Node.js version, and the lockfile pins every package.
+The viewer page, which `diskbench serve` serves, lives in [`web/viewer`](../web/viewer): a [Solid](https://www.solidjs.com) app in TypeScript, built with Vite into a page with separate script and style files. It draws its charts with a tree-shaken build of [Apache ECharts](https://echarts.apache.org). The frontend tools need [bun](https://bun.sh) and [Node.js](https://nodejs.org), which runs Vite and vitest. The `packageManager` field of `web/viewer/package.json` names the bun version, `web/viewer/.nvmrc` names the Node.js version, and the lockfile pins every package.
 
-The build writes `internal/viewer/dist/index.html`, which is committed and embedded into the Go binary, so building or installing `diskbench` needs Go only. The page holds no run: its reader opens run archives in it. `just check` rebuilds the page and fails when the committed file is out of date.
+The build writes the page and its assets into `internal/viewer/dist`, which is not committed. The `internal/viewer` package embeds that directory when the `viewer` build tag is set, and reports that the page is missing otherwise. The page holds no run: its reader opens run archives in it.
+
+`diskbench serve` serves the files of the build and nothing else. The assets carry a hash of their content in their names, so browsers may keep them, and the page itself is always checked again. The content security policy of the server allows scripts and styles only from the server and forbids the page every connection, so an opened archive can't leave the browser. The page therefore has no inline scripts or styles.
 
 The TypeScript types of the report data are generated from the Go model with [tygo](https://github.com/gzuidhof/tygo), so both sides change together. The Go tests keep the document of a sample run as the golden file `internal/report/testdata/run-report.json.golden`; the frontend tests and the development server use it as their data. Merging runs and comparing them happen only in the page, in `web/viewer/src/model`.
 

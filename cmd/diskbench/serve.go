@@ -16,8 +16,20 @@ type ServeCmd struct {
 	Listen string `default:"127.0.0.1:8080" placeholder:"HOST:PORT" help:"Address to listen on. Port 0 picks a free port."`
 }
 
-// Run serves the page and prints its address.
+// releasesAddress is where a diskbench with the viewer page comes from.
+const releasesAddress = "https://github.com/pkgshed/diskbench/releases"
+
+// Run serves the page and prints its address. A diskbench that was built
+// without the page says where to get one with it.
 func (c *ServeCmd) Run(ctx context.Context, env *environment) error {
+	handler, err := viewer.Handler()
+	switch {
+	case errors.Is(err, viewer.ErrNotIncluded):
+		return fmt.Errorf("%w; the releases at %s and the container image include it", err, releasesAddress)
+	case err != nil:
+		return err
+	}
+
 	var config net.ListenConfig
 	listener, err := config.Listen(ctx, "tcp", c.Listen)
 	if err != nil {
@@ -28,7 +40,7 @@ func (c *ServeCmd) Run(ctx context.Context, env *environment) error {
 		return err
 	}
 	env.logger.Info("serving the viewer; press Ctrl-C to stop")
-	return serve(ctx, listener, viewer.Handler())
+	return serve(ctx, listener, handler)
 }
 
 // shutdownGrace is how long open requests may take to finish after an

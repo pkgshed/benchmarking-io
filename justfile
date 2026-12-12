@@ -15,29 +15,42 @@ tool_bin := justfile_directory() / "bin"
 default:
     @just --list
 
-# Build the diskbench binary into the repository root.
-build:
-    go build -o diskbench ./cmd/diskbench
+# diskbench comes in two builds. The "viewer" build tag includes the
+# viewer page, whose frontend build needs bun and Node.js. Without the
+# tag, as "go install" builds it, diskbench needs only Go and has no
+# serve command that works.
 
-# Run all Go tests.
+# Build diskbench with the viewer page into the repository root.
+build: frontend-build
+    go build -tags viewer -o diskbench ./cmd/diskbench
+
+# Run the Go tests of the build without the viewer page.
 test:
     go test ./...
+
+# Run the Go tests of the build with the viewer page.
+test-viewer: frontend-build
+    go test -tags viewer ./...
 
 # Rewrite the golden files of the packages that use them.
 update-golden:
     go test $(grep -rl --include='*_test.go' --exclude-dir=node_modules 'gotest.tools/v3/golden' . | xargs -n1 dirname | sort -u) -update
 
-# Run the static checks of the Go code.
+# Run the static checks of the Go code of the build without the viewer page.
 lint:
     {{golangci_lint}} run ./...
+
+# Run the static checks of the Go code of the build with the viewer page.
+lint-viewer: frontend-build
+    {{golangci_lint}} run --build-tags viewer ./...
 
 # Format the Go and frontend code.
 fmt: frontend-install
     {{golangci_lint}} fmt ./...
     cd {{frontend}} && bun run lint --write
 
-# Run every check: Go, change files, frontend, and the freshness of generated files.
-check: lint test changes frontend-check check-generated
+# Run every check: Go in both builds, change files, frontend, and the freshness of generated files.
+check: lint test changes frontend-check lint-viewer test-viewer check-generated
 
 # Tidy the main module and the tool modules.
 tidy:
@@ -86,7 +99,7 @@ generate-types:
 frontend-install:
     cd {{frontend}} && bun install --frozen-lockfile
 
-# Build the viewer page into the Go viewer package, which embeds it.
+# Build the viewer page into the Go viewer package, where a build with the viewer tag embeds it.
 frontend-build: frontend-install
     cd {{frontend}} && bun run build
 
@@ -98,9 +111,9 @@ frontend-check: frontend-install
 frontend-dev: frontend-install
     cd {{frontend}} && bun run dev
 
-# Fail when the committed types or frontend build differ from their sources.
-check-generated: generate-types frontend-build
-    git diff --exit-code -- {{frontend}}/src/model/generated.ts internal/viewer/dist/index.html
+# Fail when the committed types differ from their source.
+check-generated: generate-types
+    git diff --exit-code -- {{frontend}}/src/model/generated.ts
 
 # Run a short benchmark on tmpfs and write its archive; the numbers measure memory.
 demo-run:

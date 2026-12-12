@@ -4,7 +4,7 @@ This guide covers how to open a run in the viewer page, how to read its report, 
 
 ## Open run archives
 
-`diskbench run` packs each run into a run archive, a `.diskbench.zip` file next to the run directory. To look at a run, open its archive in the viewer page that `diskbench` serves. The page reads archives in the browser, so the files stay on your computer.
+`diskbench run` packs each run into a run archive, a `.diskbench.zip` file next to the run directory. To look at a run, open its archive in the viewer page that `diskbench` serves. The page reads archives in the browser, so the files stay on your computer. The viewer page is part of the release archives and of the container image. A `diskbench` that `go install` built has none, and its `serve` command says so.
 
 1. Serve the viewer, and open the address it prints:
 

@@ -142,6 +142,25 @@ func TestRunFlagsRejectInvalidValues(t *testing.T) {
 	}
 }
 
+func TestViewHint(t *testing.T) {
+	tests := map[string]struct {
+		hasViewer bool
+		want      string
+	}{
+		"with the viewer":    {true, `run "diskbench serve"`},
+		"without the viewer": {false, "this build has no viewer"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Act
+			hint := viewHint(test.hasViewer)
+
+			// Assert
+			assert.Contains(t, hint, test.want)
+		})
+	}
+}
+
 func TestArchiveWritesTheRunArchive(t *testing.T) {
 	// Arrange
 	output := filepath.Join(t.TempDir(), "fixture"+archive.Extension)

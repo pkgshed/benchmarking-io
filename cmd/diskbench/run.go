@@ -19,6 +19,7 @@ import (
 	"github.com/pkgshed/diskbench/internal/runner"
 	"github.com/pkgshed/diskbench/internal/target"
 	"github.com/pkgshed/diskbench/internal/units"
+	"github.com/pkgshed/diskbench/internal/viewer"
 )
 
 // selection holds the flags that choose what a run does. plan and run
@@ -258,13 +259,22 @@ func (c *RunCmd) Run(ctx context.Context, env *environment) error {
 	if err := archiveRun(runDir, archivePath, env.tool); err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(env.stdout, "Archive    %s\nView       run \"diskbench serve\" and open the archive in its page\n", archivePath); err != nil {
+	if _, err := fmt.Fprintf(env.stdout, "Archive    %s\nView       %s\n", archivePath, viewHint(viewer.Included())); err != nil {
 		return err
 	}
 	if ctx.Err() != nil {
 		return errors.New("run interrupted; the archive covers the jobs that finished")
 	}
 	return nil
+}
+
+// viewHint says how to look at a run. A diskbench without the viewer
+// page cannot point to its own serve command.
+func viewHint(hasViewer bool) string {
+	if hasViewer {
+		return `run "diskbench serve" and open the archive in its page`
+	}
+	return "open the archive in the viewer page of a diskbench release; this build has no viewer"
 }
 
 // smartctlPath returns the smartctl executable, or an empty string when

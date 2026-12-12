@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/fstest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -11,52 +12,112 @@ import (
 
 const title = "<title>Disk benchmark viewer</title>"
 
-func TestPage(t *testing.T) {
-	// Act
-	content := Page()
+// buildFixture is a small viewer build: the page, a content-named script
+// and a file with a fixed name.
+func buildFixture() fstest.MapFS {
+	return fstest.MapFS{
+		"index.html":               {Data: []byte("<html>" + title + "</html>")},
+		"assets/index-abc123.js":   {Data: []byte("console.log('viewer')")},
+		"assets/index-abc123.css":  {Data: []byte("body{}")},
+		"third-party-licences.txt": {Data: []byte("licences")},
+	}
+}
 
-	// Assert
-	assert.Contains(t, content, title, "rebuild the frontend with `just frontend-build`")
-	assert.NotContains(t, content, "Fixture disk", "the page holds no run")
+func get(t *testing.T, method, target string) *httptest.ResponseRecorder {
+	t.Helper()
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequestWithContext(t.Context(), method, target, nil)
+	newHandler(buildFixture()).ServeHTTP(recorder, request)
+	return recorder
 }
 
 func TestHandlerServesThePage(t *testing.T) {
-	// Arrange
-	handler := newHandler("<html>" + title + "</html>")
-	recorder := httptest.NewRecorder()
-
 	// Act
-	handler.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
+	response := get(t, http.MethodGet, "/")
 
 	// Assert
-	require.Equal(t, http.StatusOK, recorder.Code)
-	assert.Contains(t, recorder.Body.String(), title)
-	assert.Equal(t, "text/html; charset=utf-8", recorder.Header().Get("Content-Type"))
-	assert.Contains(t, recorder.Header().Get("Content-Security-Policy"), "connect-src 'none'")
+	require.Equal(t, http.StatusOK, response.Code)
+	assert.Contains(t, response.Body.String(), title)
+	assert.Equal(t, "text/html; charset=utf-8", response.Header().Get("Content-Type"))
+	assert.Equal(t, "no-cache", response.Header().Get("Cache-Control"), "the page changes with the build")
 }
 
-func TestHandlerAnswersOnlyTheRoot(t *testing.T) {
-	tests := map[string]struct {
-		method string
-		path   string
-		want   int
-	}{
-		"head of the page":  {http.MethodHead, "/", http.StatusOK},
-		"another path":      {http.MethodGet, "/run.diskbench.zip", http.StatusNotFound},
-		"a path below root": {http.MethodGet, "/index.html", http.StatusNotFound},
-		"another method":    {http.MethodPost, "/", http.StatusMethodNotAllowed},
+func TestHandlerServesContentNamedAssetsForCaching(t *testing.T) {
+	tests := map[string]string{
+		"/assets/index-abc123.js":  "text/javascript; charset=utf-8",
+		"/assets/index-abc123.css": "text/css; charset=utf-8",
 	}
-	handler := newHandler("<html></html>")
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Arrange
-			recorder := httptest.NewRecorder()
-
+	for target, contentType := range tests {
+		t.Run(target, func(t *testing.T) {
 			// Act
-			handler.ServeHTTP(recorder, httptest.NewRequestWithContext(t.Context(), test.method, test.path, nil))
+			response := get(t, http.MethodGet, target)
 
 			// Assert
-			assert.Equal(t, test.want, recorder.Code)
+			require.Equal(t, http.StatusOK, response.Code)
+			assert.Equal(t, contentType, response.Header().Get("Content-Type"))
+			assert.Equal(t, "public, max-age=31536000, immutable", response.Header().Get("Cache-Control"))
 		})
 	}
+}
+
+func TestHandlerRevalidatesFilesWithFixedNames(t *testing.T) {
+	// Act
+	response := get(t, http.MethodGet, "/third-party-licences.txt")
+
+	// Assert
+	require.Equal(t, http.StatusOK, response.Code)
+	assert.Equal(t, "licences", response.Body.String())
+	assert.Equal(t, "no-cache", response.Header().Get("Cache-Control"))
+}
+
+// The policy keeps opened archives in the browser, and it holds for
+// every file, because a script file can be opened as a page too.
+func TestHandlerSendsTheSecurityPolicyWithEveryFile(t *testing.T) {
+	for _, target := range []string{"/", "/assets/index-abc123.js", "/third-party-licences.txt"} {
+		t.Run(target, func(t *testing.T) {
+			// Act
+			header := get(t, http.MethodGet, target).Header()
+
+			// Assert
+			policy := header.Get("Content-Security-Policy")
+			assert.Contains(t, policy, "connect-src 'none'")
+			assert.Contains(t, policy, "script-src 'self'")
+			assert.NotContains(t, policy, "unsafe-inline")
+			assert.Equal(t, "nosniff", header.Get("X-Content-Type-Options"))
+		})
+	}
+}
+
+func TestHandlerRefusesEverythingElse(t *testing.T) {
+	tests := map[string]struct {
+		method string
+		target string
+		want   int
+	}{
+		"head of the page":         {http.MethodHead, "/", http.StatusOK},
+		"an unknown path":          {http.MethodGet, "/run.diskbench.zip", http.StatusNotFound},
+		"the page by its file":     {http.MethodGet, "/index.html", http.StatusNotFound},
+		"a directory":              {http.MethodGet, "/assets/", http.StatusNotFound},
+		"a directory without dash": {http.MethodGet, "/assets", http.StatusNotFound},
+		"a path out of the build":  {http.MethodGet, "/assets/../../etc/passwd", http.StatusNotFound},
+		"a post to the page":       {http.MethodPost, "/", http.StatusMethodNotAllowed},
+		"a put of an asset":        {http.MethodPut, "/assets/index-abc123.js", http.StatusMethodNotAllowed},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Act
+			response := get(t, test.method, test.target)
+
+			// Assert
+			assert.Equal(t, test.want, response.Code)
+		})
+	}
+}
+
+func TestHandlerNamesTheAllowedMethods(t *testing.T) {
+	// Act
+	response := get(t, http.MethodDelete, "/")
+
+	// Assert
+	assert.Equal(t, "GET, HEAD", response.Header().Get("Allow"))
 }

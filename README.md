@@ -41,7 +41,7 @@ Install `diskbench` in one of the following ways:
   go install github.com/pkgshed/diskbench/cmd/diskbench@latest
   ```
 
-  Go puts `diskbench` into the `bin` directory of `go env GOPATH`, which must be on your `PATH`.
+  Go puts `diskbench` into the `bin` directory of `go env GOPATH`, which must be on your `PATH`. This build runs benchmarks and writes archives, but it has no viewer page: `diskbench serve` fails in it. To look at runs, use a release archive or the container image.
 
 To confirm the installation, run `diskbench --version`.
 
