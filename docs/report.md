@@ -41,6 +41,13 @@ Each test card holds a summary table and, depending on the test, these charts:
 
 Every chart has a data table in the card, and the CSV files hold all values.
 
+The run details at the end of the report list, for each run, what `diskbench` recorded and the labels that the run got:
+
+- The rows start with how the run went, its settings, and what `diskbench` detected on the host, such as the disks and the kernel.
+- A label with the key of something that `diskbench` detects shows next to the detected value, after `label:`. It never replaces that value. For example, a run in a container shows the operating system of the image, and below it your label with the operating system of the host.
+- The other labels follow in a group of their own, one row per key. A run without the label shows a dash.
+- With two or more runs on the page, a sentence above the table names the rows in which the runs differ, and each of those rows carries a `≠` sign. How a run went, such as its start time, doesn't count as a difference. A hidden run doesn't count either.
+
 ## CSV files
 
 Every run archive holds the values of its run as CSV files, in its `csv` directory. A run archive is a zip file, so any unzip tool gets them out, for example `unzip ARCHIVE 'csv/*'`. The directory contains the following files:
@@ -51,6 +58,7 @@ Every run archive holds the values of its run as CSV files, in its `csv` directo
 | `latency-percentiles.csv` | Latency distributions, one row per percentile |
 | `timeseries.csv` | Per-second IOPS, MB/s and latency percentiles |
 | `device-timeseries.csv` | Per-second device utilization, queue size, IOPS, MB/s, await and temperature |
+| `labels.csv` | The labels of the run, one row per label: run, key and value |
 
 Throughput uses decimal units, as drive specifications do: 1 MB/s is 10^6 bytes per second. Latencies in CSV files are in microseconds.
 
@@ -58,8 +66,15 @@ Throughput uses decimal units, as drive specifications do: 1 MB/s is 10^6 bytes 
 
 To compare runs, open their archives in one viewer page, as described in [Open run archives](#open-run-archives). The first run you open is the baseline. To choose another, use the **Baseline** menu next to the run chips.
 
+The page calls each run by its name. When the runs differ in a setting, in something that `diskbench` detected, or in a label, the **Name runs by** menu next to **Baseline** lists what they differ in. Choose an entry to call the runs by it everywhere on the page, for example `libaio` and `io_uring` for two runs of one drive with different I/O engines. The following rules apply:
+
+- A run is called by its label when it has one for the entry, and otherwise by what `diskbench` recorded.
+- Runs that share a value add their name in brackets, and a run without a value keeps its name.
+- The run details then list the names of the runs in a row of their own.
+- The choice lasts while the page is open, and no file keeps it. The `comparison.csv` and `scores.csv` downloads always use the names of the runs.
+
 The page computes the comparison itself, from each run's headline numbers. For each test, the comparison takes its headline metric: the best point of a sweep, one value per group for tests with several groups, and one value otherwise. Each value becomes a ratio to the baseline, oriented so that above 1 is better: throughput ratios divide the run by the baseline, latency ratios the baseline by the run. A run's score is the geometric mean of its ratios, overall and per category, so one extreme test can't dominate. Preparation jobs don't count.
 
 The overview of a comparison offers two downloads: `comparison.csv`, with every headline number per run and its ratio to the baseline, and `scores.csv`, with the overall and per-category scores.
 
-Compare runs only when their profiles, working sets and hosts match what you want to compare. The run details section of the report lists them side by side.
+Compare runs only when their profiles, working sets and hosts match what you want to compare. The run details list them side by side and mark every row in which the runs differ.

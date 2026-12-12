@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"encoding/csv"
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -20,6 +22,7 @@ const (
 	percentilesFile = "latency-percentiles.csv"
 	timeseriesFile  = "timeseries.csv"
 	deviceFile      = "device-timeseries.csv"
+	labelsFile      = "labels.csv"
 )
 
 // File is a named file held in memory.
@@ -40,6 +43,7 @@ func CSVFiles(reports []RunReport) ([]File, error) {
 		{percentilesFile, percentileRows},
 		{timeseriesFile, timeseriesRows},
 		{deviceFile, deviceRows},
+		{labelsFile, labelRows},
 	}
 
 	files := make([]File, 0, len(tables))
@@ -96,7 +100,7 @@ func summaryRows(reports []RunReport) [][]string {
 	rows := [][]string{header}
 	eachDirection(reports, func(run RunModel, test TestReport, group GroupModel, direction DirectionModel) {
 		row := []string{
-			run.Label, test.ID, test.Title, test.Category, group.Name, group.SweepValue, direction.Name,
+			run.Name, test.ID, test.Title, test.Category, group.Name, group.SweepValue, direction.Name,
 			group.Params["rw"], group.Params["bs"], group.Params["iodepth"], group.Params["numjobs"],
 			group.Params["ioengine"], group.Params["direct"], group.Params["rwmixread"], group.Params["sync"],
 		}
@@ -128,7 +132,7 @@ func percentileRows(reports []RunReport) [][]string {
 	eachDirection(reports, func(run RunModel, test TestReport, group GroupModel, direction DirectionModel) {
 		for _, point := range direction.Latency.Curve {
 			rows = append(rows, []string{
-				run.Label, test.ID, group.Name, direction.Name,
+				run.Name, test.ID, group.Name, direction.Name,
 				strconv.FormatFloat(float64(point[0]), 'f', -1, 64),
 				formatNumber(point[1], toMicroseconds, 3),
 			})
@@ -151,7 +155,7 @@ func timeseriesRows(reports []RunReport) [][]string {
 		}
 		for index, timeS := range timeline.Time {
 			row := []string{
-				run.Label, test.ID, group.Name, direction.Name,
+				run.Name, test.ID, group.Name, direction.Name,
 				formatNumber(timeS, 1, 3),
 				formatNumber(timeline.IOPS[index], 1, 1),
 				formatNumber(timeline.Bandwidth[index], toMegabytes, 3),
@@ -178,7 +182,7 @@ func deviceRows(reports []RunReport) [][]string {
 			}
 			for index, timeS := range samples.Time {
 				rows = append(rows, []string{
-					report.Run.Label, test.ID,
+					report.Run.Name, test.ID,
 					formatNumber(timeS, 1, 1),
 					formatNumber(samples.Util[index], 1, 1),
 					formatNumber(samples.QueueSize[index], 1, 2),
@@ -191,6 +195,17 @@ func deviceRows(reports []RunReport) [][]string {
 					formatNumber(samples.Temperature[index], 1, 1),
 				})
 			}
+		}
+	}
+	return rows
+}
+
+// labelRows lists the labels of every run, sorted by key.
+func labelRows(reports []RunReport) [][]string {
+	rows := [][]string{{"run", "key", "value"}}
+	for _, report := range reports {
+		for _, key := range slices.Sorted(maps.Keys(report.Run.Labels)) {
+			rows = append(rows, []string{report.Run.Name, key, report.Run.Labels[key]})
 		}
 	}
 	return rows

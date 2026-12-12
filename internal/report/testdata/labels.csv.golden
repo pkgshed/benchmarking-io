@@ -1,0 +1,5 @@
+run,key,value
+Fixture disk,cooling,heatsink
+Fixture disk,os,Debian 14 host
+Fixture disk copy,cooling,heatsink
+Fixture disk copy,os,Debian 14 host

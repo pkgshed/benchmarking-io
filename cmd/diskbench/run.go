@@ -8,10 +8,14 @@ import (
 	"maps"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/pkgshed/diskbench/internal/archive"
+	"github.com/pkgshed/diskbench/internal/labels"
 	"github.com/pkgshed/diskbench/internal/profile"
+	"github.com/pkgshed/diskbench/internal/report"
 	"github.com/pkgshed/diskbench/internal/runner"
 	"github.com/pkgshed/diskbench/internal/target"
 	"github.com/pkgshed/diskbench/internal/units"
@@ -23,7 +27,8 @@ type selection struct {
 	Target      string                                 `required:"" type:"path" placeholder:"DIR|DEVICE" help:"Directory on the filesystem under test, or a block device."`
 	Profile     string                                 `default:"standard" help:"Profile to run: quick, standard, full, or one from --suite."`
 	Suite       string                                 `type:"existingdir" placeholder:"DIR" help:"Suite directory with jobs/ and profiles/; the built-in suite when unset."`
-	Label       string                                 `help:"Name of the run in reports; the disk model or directory name when unset."`
+	Name        string                                 `placeholder:"TEXT" help:"Name of the run in the viewer; the disk model or directory name when unset."`
+	Label       []string                               `sep:"none" placeholder:"KEY=VALUE" help:"Attach a free-text label to the run, for example raid=raid10. Repeatable."`
 	Size        *units.Bytes                           `placeholder:"SIZE" help:"Working set size, for example 32GiB; from the profile when unset."`
 	RampTime    *time.Duration                         `placeholder:"DURATION" help:"Ramp-up before measuring, for example 5s; from the profile when unset."`
 	SettleTime  *time.Duration                         `placeholder:"DURATION" help:"Idle pause between jobs, for example 30s; from the profile when unset."`
@@ -34,9 +39,43 @@ type selection struct {
 	Fio         string                                 `default:"fio" help:"fio executable."`
 }
 
-// Validate rejects runtime values that fio cannot take. kong calls it
-// after parsing.
+// settingFlags names the flag of each setting of a run. A label may not
+// use the key of a setting, because a run has one value for it: the one
+// that its flag set.
+var settingFlags = map[string]string{
+	report.FactName:       "--name",
+	report.FactProfile:    "--profile",
+	report.FactSize:       "--size",
+	report.FactIOEngine:   "--ioengine",
+	report.FactTarget:     "--target",
+	report.FactRuntime:    "--runtime",
+	report.FactRampTime:   "--ramp-time",
+	report.FactSettleTime: "--settle-time",
+}
+
+// parseLabels reads the --label flags.
+func parseLabels(pairs []string) (map[string]string, error) {
+	parsed, err := labels.Parse(pairs)
+	switch {
+	case errors.Is(err, labels.ErrNoSeparator):
+		return nil, fmt.Errorf("--label: %w; to name the run, use --name", err)
+	case err != nil:
+		return nil, fmt.Errorf("--label: %w", err)
+	}
+	for key := range parsed {
+		if flag, isSetting := settingFlags[key]; isSetting {
+			return nil, fmt.Errorf("--label %s: %q is a setting of the run; set it with %s", key, key, flag)
+		}
+	}
+	return parsed, nil
+}
+
+// Validate rejects labels that diskbench cannot record, and runtime
+// values that fio cannot take. kong calls it after parsing.
 func (s *selection) Validate() error {
+	if _, err := parseLabels(s.Label); err != nil {
+		return err
+	}
 	for class, runtime := range s.Runtime {
 		if _, err := profile.ParseRuntimeClass(string(class)); err != nil {
 			return fmt.Errorf("--runtime: %w", err)
@@ -72,7 +111,8 @@ func checkWholeSeconds(duration time.Duration, positive bool) error {
 // prepared is everything a run needs, resolved from the flags.
 type prepared struct {
 	plan    runner.Plan
-	label   string
+	name    string
+	labels  map[string]string
 	fioPath string
 }
 
@@ -104,7 +144,17 @@ func (s *selection) prepare() (prepared, error) {
 	if err != nil {
 		return prepared{}, err
 	}
-	return prepared{plan: plan, label: labelFor(s.Label, inspected), fioPath: fioPath}, nil
+	// Validate has accepted the labels already.
+	parsedLabels, err := parseLabels(s.Label)
+	if err != nil {
+		return prepared{}, err
+	}
+	return prepared{
+		plan:    plan,
+		name:    nameFor(s.Name, inspected),
+		labels:  parsedLabels,
+		fioPath: fioPath,
+	}, nil
 }
 
 func (s *selection) applyOverrides(chosen profile.Profile) profile.Profile {
@@ -123,11 +173,11 @@ func (s *selection) applyOverrides(chosen profile.Profile) profile.Profile {
 	return chosen
 }
 
-// labelFor picks the run's name: the flag, else the model of the first
+// nameFor picks the run's name: the flag, else the model of the first
 // disk, else the target's directory name.
-func labelFor(label string, inspected target.Target) string {
-	if label != "" {
-		return label
+func nameFor(name string, inspected target.Target) string {
+	if name != "" {
+		return name
 	}
 	if inspected.Device != nil && len(inspected.Device.Disks) > 0 && inspected.Device.Disks[0].Model != "" {
 		return inspected.Device.Disks[0].Model
@@ -135,9 +185,22 @@ func labelFor(label string, inspected target.Target) string {
 	return filepath.Base(inspected.Path)
 }
 
-// describePlan renders the run name and plan for the terminal.
+// describePlan renders the name, the labels and the plan of a run for
+// the terminal.
 func describePlan(ready prepared) string {
-	return fmt.Sprintf("Label      %s\n%s", ready.label, ready.plan.Describe())
+	return fmt.Sprintf("Name       %s\nLabels     %s\n%s", ready.name, describeLabels(ready.labels), ready.plan.Describe())
+}
+
+// describeLabels lists labels as KEY=VALUE, sorted by key.
+func describeLabels(parsed map[string]string) string {
+	if len(parsed) == 0 {
+		return "none"
+	}
+	pairs := make([]string, 0, len(parsed))
+	for _, key := range slices.Sorted(maps.Keys(parsed)) {
+		pairs = append(pairs, key+"="+parsed[key])
+	}
+	return strings.Join(pairs, ", ")
 }
 
 // PlanCmd shows what a run would do.
@@ -177,7 +240,8 @@ func (c *RunCmd) Run(ctx context.Context, env *environment) error {
 
 	runDir, err := runner.Execute(ctx, runner.Options{
 		Plan:         ready.plan,
-		Label:        ready.label,
+		Name:         ready.name,
+		Labels:       ready.labels,
 		ResultsDir:   c.Results,
 		FioPath:      ready.fioPath,
 		SmartctlPath: c.smartctlPath(),

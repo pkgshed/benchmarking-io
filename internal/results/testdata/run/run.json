@@ -1,7 +1,11 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "tool": "diskbench v0.0.0-20261211134001-8035d3a7c613+dirty",
-  "label": "Fixture disk",
+  "name": "Fixture disk",
+  "labels": {
+    "cooling": "heatsink",
+    "os": "Debian 14 host"
+  },
   "status": "completed",
   "started_at": "2026-12-11T15:32:46.403204005+01:00",
   "finished_at": "2026-12-11T15:33:07.174079996+01:00",

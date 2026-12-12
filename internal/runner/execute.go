@@ -21,8 +21,12 @@ import (
 
 // Options configure a run.
 type Options struct {
-	Plan       Plan
-	Label      string
+	Plan Plan
+	// Name is what the viewer calls the run. The run directory is named
+	// after it.
+	Name string
+	// Labels are the free-text labels of the run.
+	Labels     map[string]string
 	ResultsDir string
 	FioPath    string
 	// SmartctlPath enables health snapshots when set.
@@ -44,7 +48,7 @@ type Options struct {
 // the run itself impossible, such as an unwritable results directory.
 func Execute(ctx context.Context, options Options) (string, error) {
 	startedAt := time.Now()
-	runDir, err := createRunDir(options.ResultsDir, options.Label, startedAt)
+	runDir, err := createRunDir(options.ResultsDir, options.Name, startedAt)
 	if err != nil {
 		return "", err
 	}
@@ -158,7 +162,8 @@ func newManifest(ctx context.Context, options Options, startedAt time.Time) mani
 	run := manifest.Run{
 		SchemaVersion: manifest.SchemaVersion,
 		Tool:          options.Tool,
-		Label:         options.Label,
+		Name:          options.Name,
+		Labels:        options.Labels,
 		Status:        manifest.RunRunning,
 		StartedAt:     startedAt,
 		Profile:       profileRecord(plan),
@@ -197,12 +202,12 @@ func profileRecord(plan Plan) manifest.Profile {
 	}
 }
 
-var unsafeLabelCharacters = regexp.MustCompile(`[^a-z0-9]+`)
+var unsafeNameCharacters = regexp.MustCompile(`[^a-z0-9]+`)
 
-// createRunDir makes results/<UTC time>-<label>, for example
+// createRunDir makes results/<UTC time>-<name>, for example
 // results/20261211T150301Z-example-nvme-2tb.
-func createRunDir(resultsDir, label string, startedAt time.Time) (string, error) {
-	slug := strings.Trim(unsafeLabelCharacters.ReplaceAllString(strings.ToLower(label), "-"), "-")
+func createRunDir(resultsDir, name string, startedAt time.Time) (string, error) {
+	slug := strings.Trim(unsafeNameCharacters.ReplaceAllString(strings.ToLower(name), "-"), "-")
 	if slug == "" {
 		slug = "run"
 	}

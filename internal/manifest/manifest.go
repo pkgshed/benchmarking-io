@@ -25,8 +25,13 @@ import (
 	"github.com/pkgshed/diskbench/internal/target"
 )
 
-// SchemaVersion changes when run.json changes incompatibly.
-const SchemaVersion = 1
+// SchemaVersion changes when run.json changes incompatibly. Version 2
+// renamed the label of a run to its name and added the labels.
+const SchemaVersion = 2
+
+// labelSchemaVersion is the version that diskbench 0.1.0 wrote. It kept
+// the name of a run in the label field and had no labels.
+const labelSchemaVersion = 1
 
 // File names inside a run directory.
 const (
@@ -72,20 +77,25 @@ const (
 
 // Run is the content of run.json.
 type Run struct {
-	SchemaVersion int               `json:"schema_version"`
-	Tool          string            `json:"tool"`
-	Label         string            `json:"label"`
-	Status        RunStatus         `json:"status"`
-	StartedAt     time.Time         `json:"started_at"`
-	FinishedAt    time.Time         `json:"finished_at,omitzero"`
-	Profile       Profile           `json:"profile"`
-	IOEngine      string            `json:"ioengine"`
-	Target        target.Target     `json:"target"`
-	System        sysinfo.System    `json:"system"`
-	Variables     map[string]string `json:"variables"`
-	Jobs          []Job             `json:"jobs"`
-	Health        []Health          `json:"health,omitempty"`
-	Notes         []string          `json:"notes,omitempty"`
+	SchemaVersion int    `json:"schema_version"`
+	Tool          string `json:"tool"`
+	// Name is what the viewer calls the run. The run directory and the
+	// archive are named after it.
+	Name string `json:"name"`
+	// Labels are the free-text labels that the user gave the run.
+	// diskbench sets none itself.
+	Labels     map[string]string `json:"labels,omitempty"`
+	Status     RunStatus         `json:"status"`
+	StartedAt  time.Time         `json:"started_at"`
+	FinishedAt time.Time         `json:"finished_at,omitzero"`
+	Profile    Profile           `json:"profile"`
+	IOEngine   string            `json:"ioengine"`
+	Target     target.Target     `json:"target"`
+	System     sysinfo.System    `json:"system"`
+	Variables  map[string]string `json:"variables"`
+	Jobs       []Job             `json:"jobs"`
+	Health     []Health          `json:"health,omitempty"`
+	Notes      []string          `json:"notes,omitempty"`
 }
 
 // Profile records the profile settings a run used, overrides included.
@@ -146,8 +156,26 @@ func Read(runDir string) (Run, error) {
 	if err := json.Unmarshal(data, &run); err != nil {
 		return Run{}, fmt.Errorf("decode manifest %s: %w", runDir, err)
 	}
-	if run.SchemaVersion != SchemaVersion {
+	switch run.SchemaVersion {
+	case SchemaVersion:
+		return run, nil
+	case labelSchemaVersion:
+		return upgradeLabel(run, data, runDir)
+	default:
 		return Run{}, fmt.Errorf("decode manifest %s: schema version %d, want %d", runDir, run.SchemaVersion, SchemaVersion)
 	}
+}
+
+// upgradeLabel reads the name of a run from the label field, where
+// diskbench 0.1.0 kept it.
+func upgradeLabel(run Run, data []byte, runDir string) (Run, error) {
+	var old struct {
+		Label string `json:"label"`
+	}
+	if err := json.Unmarshal(data, &old); err != nil {
+		return Run{}, fmt.Errorf("decode manifest %s: %w", runDir, err)
+	}
+	run.Name = old.Label
+	run.SchemaVersion = SchemaVersion
 	return run, nil
 }

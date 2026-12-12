@@ -1,6 +1,6 @@
 # Run benchmarks
 
-This guide covers what a run needs, the profiles and the options that adjust them, raw block device targets, and how `diskbench` takes its measurements. For a first run, see [Get started](../README.md#get-started). For a run in a container, see [Run in a container](container.md).
+This guide covers what a run needs, the profiles and the options that adjust them, the name and the labels of a run, raw block device targets, and how `diskbench` takes its measurements. For a first run, see [Get started](../README.md#get-started). For a run in a container, see [Run in a container](container.md).
 
 The guide assumes that you can run fio and read its basic options. `diskbench` doesn't run on Windows or macOS, and it doesn't implement a formal qualification standard such as the SNIA Solid State Storage Performance Test Specification.
 
@@ -38,6 +38,8 @@ The following flags of `run` and `plan` adjust a profile:
 | `--runtime CLASS=DURATION` | Overrides one runtime class: `burst`, `point` (one step of a sweep), `standard`, `medium` or `sustained`. Repeat the flag for several classes, for example `--runtime sustained=60m`. |
 | `--ramp-time DURATION` | Sets the ramp-up that steady tests exclude from their statistics. |
 | `--settle-time DURATION` | Sets the idle pause between jobs, which gives the drive time to flush its write cache. |
+| `--name TEXT` | Names the run, see [Name and label a run](#name-and-label-a-run). |
+| `--label KEY=VALUE` | Attaches a label to the run. Repeat the flag for several labels. |
 | `--only LIST` | Runs only the listed job IDs or categories of the profile, for example `--only random,latency/randread-4k-qd1`. |
 | `--ioengine ENGINE` | Selects `libaio` (default) or `io_uring` for the queue depth tests. |
 | `--results DIR` | Sets where run directories go. Keep it off the disk under test. |
@@ -49,6 +51,26 @@ The following flags of `run` and `plan` adjust a profile:
 `diskbench` writes the plan and the path of the run archive to standard output, and logs the progress of every job to standard error: one line when a job starts and one per reporting group when it ends, with its IOPS, throughput and p99 latency. Log lines are coloured on a terminal unless the `NO_COLOR` environment variable is set. Run `diskbench --help` or `diskbench COMMAND --help` for every flag.
 
 Press Ctrl+C once to stop a run cleanly: fio stops the current job and still writes its results, and `diskbench` writes the archive of the finished jobs. Press it again to quit immediately.
+
+## Name and label a run
+
+`--name TEXT` names the run. The viewer page shows the name in every legend and table, and the run directory and the run archive are named after it. Without `--name`, the run is named after the model of the disk, or after the target directory when `diskbench` finds no disk.
+
+`--label KEY=VALUE` attaches a label to the run, for what `diskbench` can't know, such as the RAID level or the cooling of the drive. Repeat the flag for several labels:
+
+```sh
+diskbench run --target TARGET_DIR --name "990 Pro, ext4" --label raid=raid10 --label cooling=heatsink
+```
+
+`diskbench` records the labels as you give them and sets none itself. `diskbench plan` shows the name and the labels that a run would get. The following rules apply:
+
+- A key holds lowercase letters, digits, dots, dashes and underscores. It starts and ends with a letter or a digit, and it has at most 63 characters.
+- A value is one line of text with at most 256 characters.
+- A run takes at most 32 labels, and each key only once.
+- A key that names a setting of the run is refused, because the setting has a flag of its own: `name`, `profile`, `size`, `ioengine`, `target`, `runtime`, `ramp-time` and `settle-time`.
+- A key that names something `diskbench` detects is allowed: `host`, `os`, `kernel`, `cpu`, `memory`, `filesystem`, `device`, `disk` and `fio`. Use one where you know better, such as the drive behind a virtual disk or the host of a container. `diskbench` still records what it detected, and the viewer page shows your label next to it, as [Read the report](report.md#read-the-report) describes.
+
+The labels of a run can't change after the run.
 
 ## Benchmark a raw block device
 

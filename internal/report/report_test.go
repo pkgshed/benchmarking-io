@@ -16,7 +16,7 @@ import (
 const fixtureRun = "../results/testdata/run"
 
 // loadRuns loads the fixture count times. Copies after the first get
-// their own label, as a comparison of different runs would.
+// their own name, as a comparison of different runs would.
 func loadRuns(t *testing.T, count int) []results.Run {
 	t.Helper()
 	runs := make([]results.Run, count)
@@ -24,7 +24,7 @@ func loadRuns(t *testing.T, count int) []results.Run {
 		run, err := results.Load(fixtureRun)
 		require.NoError(t, err)
 		if index > 0 {
-			run.Manifest.Label += " copy"
+			run.Manifest.Name += " copy"
 		}
 		runs[index] = run
 	}
@@ -40,7 +40,8 @@ func TestNewRunReport(t *testing.T) {
 
 	// Assert
 	assert.Equal(t, SchemaVersion, report.SchemaVersion)
-	assert.Equal(t, "Fixture disk", report.Run.Label)
+	assert.Equal(t, "Fixture disk", report.Run.Name)
+	assert.Equal(t, map[string]string{"cooling": "heatsink", "os": "Debian 14 host"}, report.Run.Labels)
 	assert.Len(t, report.Tests, 5, "the skipped job has no test")
 	assert.Equal(t, []SkippedModel{{ID: "trim/randtrim-1m", Reason: "needs a block device target"}}, report.Run.Skipped)
 
@@ -102,7 +103,7 @@ func TestCSVFiles(t *testing.T) {
 			golden.AssertBytes(t, file.Content, file.Name+".golden")
 		})
 	}
-	assert.Equal(t, []string{summaryFile, percentilesFile, timeseriesFile, deviceFile}, names)
+	assert.Equal(t, []string{summaryFile, percentilesFile, timeseriesFile, deviceFile, labelsFile}, names)
 }
 
 func TestFloatEncodesNaNAsNull(t *testing.T) {

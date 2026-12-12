@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { loadFixture } from '../test/fixture';
+import { loadFixture, twoRuns } from '../test/fixture';
 import { comparisonRows, csvText, scoreRows } from './csv';
+import { mergeRuns } from './view';
 
 describe('comparison CSV', () => {
   it('quotes fields that hold commas, quotes or line breaks', () => {
@@ -55,5 +56,29 @@ describe('comparison CSV', () => {
     expect(rows[0]).toEqual(['run', 'category', 'score_vs_baseline', 'entries']);
     expect(rows[1]).toEqual(['Fixture disk', 'overall', '1.0000', '6']);
     expect(rows.filter((row) => row[1] === 'overall')).toHaveLength(2);
+  });
+
+  it('names runs by their names, whatever the page names them by', () => {
+    // Arrange
+    const [first, second] = twoRuns();
+    if (!first || !second) {
+      throw new Error('fixture lacks runs');
+    }
+    const other = { ...second, report: { ...second.report, run: { ...second.report.run, ioengine: 'io_uring' } } };
+    const model = mergeRuns([first, other], { baselineKey: 'run-0', nameBy: 'fact:ioengine' });
+
+    // Act
+    const header = comparisonRows(model)[0];
+    const scores = scoreRows(model);
+
+    // Assert
+    expect(model.runs.map((run) => run.label)).toEqual(['libaio', 'io_uring']);
+    expect(header?.slice(6)).toEqual([
+      'Fixture disk',
+      'Fixture disk vs baseline',
+      'Fixture disk copy',
+      'Fixture disk copy vs baseline',
+    ]);
+    expect(scores[1]?.[0]).toBe('Fixture disk');
   });
 });

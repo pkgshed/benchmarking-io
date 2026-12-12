@@ -36,6 +36,8 @@ export interface Workspace {
   readonly dismissErrors: () => void;
   readonly removeRun: (key: string) => void;
   readonly setBaseline: (key: string) => void;
+  /** Names the runs by an attribute, or by their names when id is null. */
+  readonly chooseNameBy: (id: string | null) => void;
   /** Shows or hides a run everywhere; solo shows only this run. */
   readonly toggleRun: (key: string, solo: boolean) => void;
   /** Highlights a run in every chart and table on screen. */
@@ -47,7 +49,7 @@ export interface Workspace {
 const darkSchemeQuery = '(prefers-color-scheme: dark)';
 
 const sameRun = (a: RunReport, b: RunReport): boolean =>
-  a.run.label === b.run.label && a.run.startedAt === b.run.startedAt;
+  a.run.name === b.run.name && a.run.startedAt === b.run.startedAt;
 
 /**
  * Admits new runs while colour slots last, each into the first free
@@ -58,7 +60,7 @@ function admit(loaded: readonly LoadedRun[], sources: readonly RunSource[], next
   const errors: LoadError[] = [];
   for (const { report, source } of sources) {
     if (admitted.some((run) => sameRun(run.report, report))) {
-      errors.push({ source, reason: `the run ${report.run.label} is already open` });
+      errors.push({ source, reason: `the run ${report.run.name} is already open` });
       continue;
     }
     const used = new Set(admitted.map((run) => run.slot));
@@ -93,7 +95,8 @@ export function createWorkspace(initial: readonly RunSource[]): Workspace {
     return () => query.removeEventListener('change', listener);
   });
 
-  const view = createMemo(() => mergeRuns(loaded(), baselineKey()));
+  const [nameBy, setNameBy] = createSignal<string | null>(null);
+  const view = createMemo(() => mergeRuns(loaded(), { baselineKey: baselineKey(), nameBy: nameBy() }));
   const percentiles = start.admitted[0]?.report.percentiles ?? defaultPercentiles;
   const [percentileIndex, setPercentileIndex] = createSignal(Math.max(0, percentiles.indexOf(99)));
 
@@ -134,6 +137,7 @@ export function createWorkspace(initial: readonly RunSource[]): Workspace {
       }
     },
     setBaseline: setBaselineKey,
+    chooseNameBy: setNameBy,
     toggleRun: (key, solo) =>
       setHiddenKeys((current) => {
         if (solo) {

@@ -16,10 +16,41 @@ archives opened in the browser go through the same code.
 */
 
 /**
- * SchemaVersion changes when RunReport changes incompatibly.
- * The page refuses documents of another version.
+ * SchemaVersion changes when RunReport changes incompatibly. The page
+ * refuses documents of a version that it cannot read. Version 2 renamed
+ * the label of a run to its name and added the labels.
  */
-export const SchemaVersion = 1;
+export const SchemaVersion = 2;
+/**
+ * LabelSchemaVersion is the version that diskbench 0.1.0 wrote. It kept
+ * the name of a run in the label field and had no labels. The page
+ * still reads it.
+ */
+export const LabelSchemaVersion = 1;
+/**
+ * Settings of a run. Each has a flag of its own.
+ */
+export const FactName = "name";
+export const FactProfile = "profile";
+export const FactSize = "size";
+export const FactIOEngine = "ioengine";
+export const FactTarget = "target";
+export const FactRuntime = "runtime";
+export const FactRampTime = "ramp-time";
+export const FactSettleTime = "settle-time";
+/**
+ * What diskbench detected. Its user may know better, for example the
+ * drive behind a virtual disk or the host of a container.
+ */
+export const FactHost = "host";
+export const FactOS = "os";
+export const FactKernel = "kernel";
+export const FactCPU = "cpu";
+export const FactMemory = "memory";
+export const FactFilesystem = "filesystem";
+export const FactDevice = "device";
+export const FactDisk = "disk";
+export const FactFio = "fio";
 /**
  * MaxRuns caps a comparison at the eight colours of the report palette.
  * A ninth run would need a ninth hue, which colour-blind readers could
@@ -54,7 +85,14 @@ export interface RunReport {
  * RunModel describes one run and its setup.
  */
 export interface RunModel {
-  label: string;
+  /**
+   * Name is what the page calls the run.
+   */
+  name: string;
+  /**
+   * Labels are the free-text labels that the user gave the run.
+   */
+  labels: { [key: string]: string};
   /**
    * Tool names the diskbench that ran the benchmark.
    */

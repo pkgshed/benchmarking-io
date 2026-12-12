@@ -7,8 +7,8 @@ This reference describes what a run leaves on disk: its run directory, and the r
 Every run creates a directory that keeps everything needed to rebuild or audit its archive:
 
 ```text
-results/20261211T150301Z-LABEL/
-  run.json                          manifest: target, host, profile, variables, job status
+results/20261211T150301Z-NAME/
+  run.json                          manifest: name, labels, target, host, profile, variables, job status
   smart/DISK.before.json            smartctl snapshots, when available
   jobs/CATEGORY/NAME/job.fio        the job file as run
   jobs/CATEGORY/NAME/command.txt    the exact fio command and variables
@@ -16,7 +16,7 @@ results/20261211T150301Z-LABEL/
   jobs/CATEGORY/NAME/fio.stderr     fio's error output
   jobs/CATEGORY/NAME/monitor.csv    device samples
   jobs/CATEGORY/NAME/logs/          fio bandwidth, IOPS and histogram logs
-results/20261211T150301Z-LABEL.diskbench.zip
+results/20261211T150301Z-NAME.diskbench.zip
 ```
 
 ## Run archives
@@ -25,7 +25,7 @@ A run archive is a zip file that holds one run, for the viewer page to open and 
 
 | Entry | Content |
 | --- | --- |
-| `diskbench-archive.json` | The archive format, the version of the run document, the run label and the `diskbench` version that wrote it |
+| `diskbench-archive.json` | The archive format, the version of the run document, the name of the run and the `diskbench` version that wrote it |
 | `run-report.json` | The run document that the viewer page reads |
 | `csv/` | The CSV files of the run, as described in [CSV files](report.md#csv-files) |
 | `raw/` | The run directory: manifest, job files, fio output, logs and device samples |

@@ -1,56 +1,52 @@
-// Where and how each run was measured, and the drive health it recorded.
-import { For, Show } from 'solid-js';
+// Where and how each run was measured, the labels its user gave it, and
+// the drive health it recorded.
+import { createMemo, For, Show } from 'solid-js';
 import * as format from '../format';
 import type { RunIndex } from '../model/access';
-import type { HealthModel, RunModel } from '../model/generated';
+import { type Attribute, attributesOf, differencesAmong, differsAmong, nameInText } from '../model/attributes';
+import type { HealthModel } from '../model/generated';
+import type { ViewRun } from '../model/view';
 import { useReport } from '../state';
 import { Notice, RunCell } from './common';
 
-const describeDisks = (run: RunModel): string =>
-  run.target.disks
-    .map((disk) =>
-      [
-        disk.name,
-        disk.model,
-        disk.firmware && `firmware ${disk.firmware}`,
-        disk.transport,
-        format.bytes(disk.sizeBytes),
-        disk.rotational ? 'rotational' : 'non-rotational',
-        disk.scheduler && `scheduler ${disk.scheduler}`,
-        disk.writeCache,
-        disk.discard ? 'discard' : 'no discard',
-      ]
-        .filter(Boolean)
-        .join(', '),
-    )
-    .join('; ') || format.missing;
+/**
+ * One attribute of the runs. A row in which the runs differ carries a
+ * sign and words besides its tint, so the tint never carries the
+ * meaning alone.
+ */
+function AttributeRow(props: {
+  readonly attribute: Attribute;
+  readonly runs: readonly RunIndex[];
+  readonly differs: boolean;
+}) {
+  return (
+    <tr class={[{ differs: props.differs }]}>
+      <th>
+        {props.attribute.title}
+        <Show when={props.differs}>
+          <span
+            class="differs-mark"
+            role="img"
+            aria-label="The runs differ in this row"
+            title="The runs differ in this row"
+          >
+            ≠
+          </span>
+        </Show>
+      </th>
+      <For each={props.runs}>
+        {(run) => (
+          <td>
+            {props.attribute.values[run] || format.missing}
+            <Show when={props.attribute.stated[run]}>{(stated) => <span class="stated">label: {stated()}</span>}</Show>
+          </td>
+        )}
+      </For>
+    </tr>
+  );
+}
 
-const rows: readonly (readonly [string, (run: RunModel) => string])[] = [
-  ['Status', (run) => run.status],
-  ['Started', (run) => run.startedAt],
-  ['Duration', (run) => format.duration(run.durationS)],
-  ['Profile', (run) => `${run.profile.name}, working set ${format.bytes(run.profile.sizeBytes)}`],
-  [
-    'Runtimes',
-    (run) =>
-      Object.entries(run.profile.runtimes)
-        .map(([name, value]) => `${name} ${value}`)
-        .join(', '),
-  ],
-  ['Ramp and settle', (run) => `ramp ${run.profile.rampTime}, settle ${run.profile.settleTime}`],
-  ['I/O engine', (run) => run.ioengine],
-  ['Target', (run) => `${run.target.path} (${run.target.kind})`],
-  ['Filesystem', (run) => (run.target.fsType ? `${run.target.fsType}, ${run.target.mountOptions}` : format.missing)],
-  ['Block device', (run) => run.target.device || 'none resolved'],
-  ['Disks', describeDisks],
-  ['Host', (run) => run.system.hostname],
-  ['Operating system', (run) => `${run.system.os}, kernel ${run.system.kernel}`],
-  ['CPU', (run) => `${run.system.cpuModel} (${run.system.cpus} CPUs)`],
-  ['Memory', (run) => format.bytes(run.system.memoryBytes)],
-  ['fio', (run) => run.system.fioVersion],
-];
-
-function DiskHealth(props: { readonly run: RunModel; readonly disk: HealthModel }) {
+function DiskHealth(props: { readonly run: ViewRun; readonly disk: HealthModel }) {
   const report = useReport();
   const title = () => `Drive health of ${props.disk.disk}${report.isComparison ? ` (${props.run.label})` : ''}`;
   // Changed values first: those are the ones a run explains.
@@ -102,11 +98,12 @@ function DiskHealth(props: { readonly run: RunModel; readonly disk: HealthModel 
 
 export function RunDetails() {
   const report = useReport();
-  const runOf = (run: RunIndex): RunModel | undefined => report.model.runs[run];
-  const cell = (run: RunIndex, read: (model: RunModel) => string): string => {
-    const model = runOf(run);
-    return (model && read(model)) || format.missing;
-  };
+  const runOf = (run: RunIndex): ViewRun | undefined => report.model.runs[run];
+  const attributes = attributesOf(report.model.runs);
+  const facts = attributes.filter((attribute) => attribute.kind !== 'label');
+  const labels = attributes.filter((attribute) => attribute.kind === 'label');
+  const differences = createMemo(() => differencesAmong(attributes, report.visibleRuns()));
+  const differs = (attribute: Attribute) => differsAmong(attribute, report.visibleRuns());
   return (
     <section class="category" id="run-details">
       <div class="section-head">
@@ -114,6 +111,13 @@ export function RunDetails() {
         <p>Where and how each run was measured. Compare runs only when the setup matches what you want to compare.</p>
       </div>
       <div class="card">
+        <Show when={report.visibleRuns().length > 1}>
+          <p class="differences">
+            {differences().length > 0
+              ? `The runs differ in: ${differences().map(nameInText).join(', ')}.`
+              : 'The runs have the same settings, detected facts and labels.'}
+          </p>
+        </Show>
         <div class="table-scroll">
           <table class="data">
             <thead>
@@ -129,14 +133,28 @@ export function RunDetails() {
               </tr>
             </thead>
             <tbody>
-              <For each={rows}>
-                {([name, read]) => (
-                  <tr>
-                    <th>{name}</th>
-                    <For each={report.visibleRuns()}>{(run) => <td>{cell(run, read)}</td>}</For>
-                  </tr>
+              {/* While an attribute names the runs, their names show nowhere else. */}
+              <Show when={report.model.nameBy !== null}>
+                <tr>
+                  <th>Name</th>
+                  <For each={report.visibleRuns()}>{(run) => <td>{runOf(run)?.name}</td>}</For>
+                </tr>
+              </Show>
+              <For each={facts}>
+                {(attribute) => (
+                  <AttributeRow attribute={attribute} runs={report.visibleRuns()} differs={differs(attribute)} />
                 )}
               </For>
+              <Show when={labels.length > 0}>
+                <tr class="group-head">
+                  <th colspan={report.visibleRuns().length + 1}>Labels</th>
+                </tr>
+                <For each={labels}>
+                  {(attribute) => (
+                    <AttributeRow attribute={attribute} runs={report.visibleRuns()} differs={differs(attribute)} />
+                  )}
+                </For>
+              </Show>
             </tbody>
           </table>
         </div>

@@ -30,7 +30,8 @@ export function comparisonRows(model: Model): Row[] {
     'group',
     'metric',
     'unit',
-    ...model.runs.flatMap((run) => [run.label, `${run.label} vs baseline`]),
+    // The downloads name runs by their names, whatever the page shows.
+    ...model.runs.flatMap((run) => [run.name, `${run.name} vs baseline`]),
   ];
   const rows = model.comparison.entries.map((entry) => {
     const unit = units[entry.metricKind];
@@ -52,11 +53,11 @@ export function comparisonRows(model: Model): Row[] {
 
 export function scoreRows(model: Model): Row[] {
   const rows = model.comparison.scores.flatMap((score, run) => {
-    const label = model.runs[run]?.label ?? '';
+    const name = model.runs[run]?.name ?? '';
     return [
-      [label, 'overall', fixed(score.overall, 1, 4), String(score.entries)],
+      [name, 'overall', fixed(score.overall, 1, 4), String(score.entries)],
       ...score.categories.map((category) => [
-        label,
+        name,
         category.category,
         fixed(category.score, 1, 4),
         String(category.entries),

@@ -11,7 +11,8 @@ import (
 func runModelOf(run results.Run) RunModel {
 	record := run.Manifest
 	model := RunModel{
-		Label:     record.Label,
+		Name:      record.Name,
+		Labels:    maps.Clone(record.Labels),
 		Tool:      record.Tool,
 		Status:    string(record.Status),
 		StartedAt: record.StartedAt.UTC().Format("2006-01-02 15:04 UTC"),
@@ -38,6 +39,10 @@ func runModelOf(run results.Run) RunModel {
 		Skipped:   []SkippedModel{},
 		Failed:    []SkippedModel{},
 		Variables: []VariableModel{},
+	}
+	if model.Labels == nil {
+		// An empty map encodes as {}, so the page always finds an object.
+		model.Labels = map[string]string{}
 	}
 	if !record.FinishedAt.IsZero() {
 		model.DurationS = rounded(record.FinishedAt.Sub(record.StartedAt).Seconds(), 0)
