@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/pkgshed/benchmarking-io/internal/jobfile"
-	"github.com/pkgshed/benchmarking-io/internal/results"
+	"github.com/pkgshed/diskbench/internal/jobfile"
+	"github.com/pkgshed/diskbench/internal/results"
 )
 
 // CSV files use decimal megabytes per second and microseconds, the

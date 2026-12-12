@@ -6,10 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pkgshed/benchmarking-io/internal/fio"
-	"github.com/pkgshed/benchmarking-io/internal/jobfile"
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
-	"github.com/pkgshed/benchmarking-io/internal/results"
+	"github.com/pkgshed/diskbench/internal/fio"
+	"github.com/pkgshed/diskbench/internal/jobfile"
+	"github.com/pkgshed/diskbench/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/results"
 )
 
 func job(t *testing.T, id, category, metric string, sweep jobfile.Sweep) jobfile.Job {

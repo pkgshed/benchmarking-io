@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
-	"github.com/pkgshed/benchmarking-io/internal/smart"
-	"github.com/pkgshed/benchmarking-io/internal/target"
+	"github.com/pkgshed/diskbench/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/smart"
+	"github.com/pkgshed/diskbench/internal/target"
 )
 
 // smartctlTimeout bounds one smartctl call; a sleeping HDD may need a

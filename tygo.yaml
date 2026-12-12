@@ -1,7 +1,7 @@
 # Generates the TypeScript types of the report data from the Go model.
 # Run `just generate-types` after changing internal/report/model.go.
 packages:
-  - path: github.com/pkgshed/benchmarking-io/internal/report
+  - path: github.com/pkgshed/diskbench/internal/report
     include_files:
       - model.go
     output_path: web/report/src/model/generated.ts

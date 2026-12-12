@@ -15,7 +15,7 @@ ARG TARGETPLATFORM
 COPY $TARGETPLATFORM/diskbench /usr/local/bin/diskbench
 
 # diskbench writes its run directories to the results directory below the
-# working directory. The README mounts a host directory there.
+# working directory. docs/container.md mounts a host directory there.
 WORKDIR /work
 
 ENTRYPOINT ["/usr/local/bin/diskbench"]

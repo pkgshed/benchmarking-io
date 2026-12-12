@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pkgshed/benchmarking-io/internal/jobfile"
-	"github.com/pkgshed/benchmarking-io/internal/profile"
-	"github.com/pkgshed/benchmarking-io/suite"
+	"github.com/pkgshed/diskbench/internal/jobfile"
+	"github.com/pkgshed/diskbench/internal/profile"
+	"github.com/pkgshed/diskbench/suite"
 )
 
 // builtinVariables mirrors what the runner defines for a filesystem

@@ -1,4 +1,4 @@
-module github.com/pkgshed/benchmarking-io/tools/wandelzeug
+module github.com/pkgshed/diskbench/tools/wandelzeug
 
 go 1.27.5
 

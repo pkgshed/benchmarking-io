@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gotest.tools/v3/golden"
 
-	"github.com/pkgshed/benchmarking-io/internal/results"
+	"github.com/pkgshed/diskbench/internal/results"
 )
 
 // The tests build reports from the recorded run in the results package.

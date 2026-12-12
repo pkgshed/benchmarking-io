@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/pkgshed/benchmarking-io/internal/report"
+	"github.com/pkgshed/diskbench/internal/report"
 )
 
 // ViewerCmd writes the viewer page to a file.

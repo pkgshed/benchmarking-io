@@ -1,4 +1,4 @@
-module github.com/pkgshed/benchmarking-io/tools/golangci-lint
+module github.com/pkgshed/diskbench/tools/golangci-lint
 
 go 1.27.5
 

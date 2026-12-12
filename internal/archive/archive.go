@@ -23,9 +23,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
-	"github.com/pkgshed/benchmarking-io/internal/report"
-	"github.com/pkgshed/benchmarking-io/internal/results"
+	"github.com/pkgshed/diskbench/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/report"
+	"github.com/pkgshed/diskbench/internal/results"
 )
 
 // Names inside an archive, and the archive file extension.

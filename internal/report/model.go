@@ -11,10 +11,10 @@ import (
 	"slices"
 	"time"
 
-	"github.com/pkgshed/benchmarking-io/internal/catalogue"
-	"github.com/pkgshed/benchmarking-io/internal/headline"
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
-	"github.com/pkgshed/benchmarking-io/internal/results"
+	"github.com/pkgshed/diskbench/internal/catalogue"
+	"github.com/pkgshed/diskbench/internal/headline"
+	"github.com/pkgshed/diskbench/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/results"
 )
 
 // SchemaVersion changes when RunReport or PageData change incompatibly.

@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
-	"github.com/pkgshed/benchmarking-io/internal/sysinfo"
-	"github.com/pkgshed/benchmarking-io/internal/target"
+	"github.com/pkgshed/diskbench/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/sysinfo"
+	"github.com/pkgshed/diskbench/internal/target"
 )
 
 // Options configure a run.

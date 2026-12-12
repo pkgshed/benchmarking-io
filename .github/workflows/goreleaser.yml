@@ -84,9 +84,9 @@ jobs:
         shell: bash
         env:
           GIT_AUTHOR_NAME: diskbench release rehearsal
-          GIT_AUTHOR_EMAIL: rehearsal@benchmarking-io.invalid
+          GIT_AUTHOR_EMAIL: rehearsal@diskbench.invalid
           GIT_COMMITTER_NAME: diskbench release rehearsal
-          GIT_COMMITTER_EMAIL: rehearsal@benchmarking-io.invalid
+          GIT_COMMITTER_EMAIL: rehearsal@diskbench.invalid
         run: |
           pending=$(go tool -modfile=tools/freigabezeug/go.mod frz --json plan | jq --raw-output '.plan.version // empty')
           if [ -z "$pending" ]; then

@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/pkgshed/benchmarking-io/internal/jobfile"
-	"github.com/pkgshed/benchmarking-io/internal/profile"
+	"github.com/pkgshed/diskbench/internal/jobfile"
+	"github.com/pkgshed/diskbench/internal/profile"
 )
 
 // Suite is a loaded benchmark suite.

@@ -10,12 +10,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/pkgshed/benchmarking-io/internal/archive"
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
-	"github.com/pkgshed/benchmarking-io/internal/profile"
-	"github.com/pkgshed/benchmarking-io/internal/runner"
-	"github.com/pkgshed/benchmarking-io/internal/target"
-	"github.com/pkgshed/benchmarking-io/internal/units"
+	"github.com/pkgshed/diskbench/internal/archive"
+	"github.com/pkgshed/diskbench/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/profile"
+	"github.com/pkgshed/diskbench/internal/runner"
+	"github.com/pkgshed/diskbench/internal/target"
+	"github.com/pkgshed/diskbench/internal/units"
 )
 
 // selection holds the flags that choose what a run does. plan and run

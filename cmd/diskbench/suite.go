@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/pkgshed/benchmarking-io/internal/catalogue"
-	"github.com/pkgshed/benchmarking-io/suite"
+	"github.com/pkgshed/diskbench/internal/catalogue"
+	"github.com/pkgshed/diskbench/suite"
 )
 
 // loadSuite reads the suite from directory, or the built-in suite when

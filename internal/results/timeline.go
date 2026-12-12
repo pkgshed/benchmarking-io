@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/pkgshed/benchmarking-io/internal/fio"
-	"github.com/pkgshed/benchmarking-io/internal/jobfile"
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/fio"
+	"github.com/pkgshed/diskbench/internal/jobfile"
+	"github.com/pkgshed/diskbench/internal/manifest"
 )
 
 // TimelinePercentiles are the completion latency percentiles tracked per

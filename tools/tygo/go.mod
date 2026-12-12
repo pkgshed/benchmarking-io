@@ -1,4 +1,4 @@
-module github.com/pkgshed/benchmarking-io/tools/tygo
+module github.com/pkgshed/diskbench/tools/tygo
 
 go 1.27.5
 

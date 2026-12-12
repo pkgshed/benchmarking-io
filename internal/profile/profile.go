@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/pkgshed/benchmarking-io/internal/units"
+	"github.com/pkgshed/diskbench/internal/units"
 )
 
 // RuntimeClass names one of the runtimes a job file can refer to.

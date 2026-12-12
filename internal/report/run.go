@@ -4,8 +4,8 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
-	"github.com/pkgshed/benchmarking-io/internal/results"
+	"github.com/pkgshed/diskbench/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/results"
 )
 
 func runModelOf(run results.Run) RunModel {

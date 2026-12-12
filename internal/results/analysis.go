@@ -4,8 +4,8 @@ import (
 	"math"
 	"slices"
 
-	"github.com/pkgshed/benchmarking-io/internal/jobfile"
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/jobfile"
+	"github.com/pkgshed/diskbench/internal/manifest"
 )
 
 // Analysis describes how a throughput series behaves over time: where it

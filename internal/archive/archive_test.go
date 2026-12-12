@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"gotest.tools/v3/golden"
 
-	"github.com/pkgshed/benchmarking-io/internal/report"
-	"github.com/pkgshed/benchmarking-io/internal/results"
+	"github.com/pkgshed/diskbench/internal/report"
+	"github.com/pkgshed/diskbench/internal/results"
 )
 
 // The tests archive the recorded run of the results package.
