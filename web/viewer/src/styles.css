@@ -665,6 +665,10 @@ fieldset.control {
 .empty-state .card {
   max-width: 72ch;
 }
+/* Shown while the view of the first run loads. */
+.loading-note {
+  color: var(--ink-2);
+}
 .empty-actions {
   display: flex;
   flex-wrap: wrap;

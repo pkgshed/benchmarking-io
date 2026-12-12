@@ -1,32 +1,14 @@
-// The viewer page: masthead, controls, overview, one section per test
-// category, run details and the colophon.
-import { createEffect, For, Show } from 'solid-js';
+// The shell of the viewer page: masthead, controls, the place for open
+// runs, and the colophon. The view of the runs loads on demand.
+import { createEffect, Loading, Show } from 'solid-js';
 import { DropTarget, EmptyState, LoadErrors } from './components/Archives';
 import { categoryId } from './components/common';
 import { Controls, Masthead, type Section } from './components/Header';
-import { Overview } from './components/Overview';
-import { RunDetails } from './components/RunDetails';
-import { TestCard } from './components/TestCard';
-import type { CategoryModel, RunReport } from './model/generated';
+import type { RunReport } from './model/generated';
 import type { Model } from './model/view';
+import { LazyRunView } from './runViewLoader';
 import { thirdPartyNoticesId } from './shared/notices';
 import { createReportState, createWorkspace, ReportContext, useReport, type Workspace } from './state';
-
-function CategorySection(props: { readonly category: CategoryModel }) {
-  const report = useReport();
-  const tests = () => props.category.tests.flatMap((id) => report.model.tests.filter((test) => test.id === id));
-  return (
-    <section class="category" id={categoryId(props.category.id)}>
-      <div class="section-head">
-        <h2>{props.category.title}</h2>
-        <Show when={props.category.description}>
-          <p>{props.category.description}</p>
-        </Show>
-      </div>
-      <For each={tests()}>{(test) => <TestCard test={test} />}</For>
-    </section>
-  );
-}
 
 function Colophon() {
   const report = useReport();
@@ -67,9 +49,15 @@ function ReportView(props: { readonly workspace: Workspace; readonly model: Mode
       <main id="report">
         <LoadErrors />
         <Show when={props.model.runs.length > 0} fallback={<EmptyState />}>
-          <Overview />
-          <For each={props.model.categories}>{(category) => <CategorySection category={category} />}</For>
-          <RunDetails />
+          <Loading
+            fallback={
+              <p class="loading-note" role="status">
+                Loading the charts…
+              </p>
+            }
+          >
+            <LazyRunView />
+          </Loading>
         </Show>
       </main>
       <Colophon />

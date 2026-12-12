@@ -3,11 +3,15 @@
 // The files never leave the browser.
 import { createSignal, For, onSettled, Show } from 'solid-js';
 import { failureReason, readRunArchive } from '../archive/load';
+import { LazyRunView } from '../runViewLoader';
 import { type LoadError, type RunSource, useReport, type Workspace } from '../state';
 import { Notice } from './common';
 
 /** Reads archives in parallel and adds the runs that open. */
 export async function openArchives(workspace: Workspace, files: readonly File[]): Promise<void> {
+  // The view of the runs loads while the archives are read. A failure to
+  // load it shows where the view is rendered.
+  LazyRunView.preload().catch(() => undefined);
   const outcomes = await Promise.all(
     files.map(async (file): Promise<RunSource | LoadError> => {
       try {

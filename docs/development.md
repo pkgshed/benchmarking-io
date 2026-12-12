@@ -90,6 +90,8 @@ The build writes the page and its assets into `internal/viewer/dist`, which is n
 
 `diskbench serve` serves the files of the build and nothing else. The assets carry a hash of their content in their names, so browsers may keep them, and the page itself is always checked again. The content security policy of the server allows scripts and styles only from the server and forbids the page every connection, so an opened archive can't leave the browser. The page therefore has no inline scripts or styles.
 
+The page starts with a small script: its shell, with the empty state and the archive reader. Everything that shows runs, in `web/viewer/src/RunView.tsx`, loads when the reader opens the first archive. The chart library is part of that module, so code that the shell imports must not import a chart.
+
 The TypeScript types of the report data are generated from the Go model with [tygo](https://github.com/gzuidhof/tygo), so both sides change together. The Go tests keep the document of a sample run as the golden file `internal/report/testdata/run-report.json.golden`; the frontend tests and the development server use it as their data. Merging runs and comparing them happen only in the page, in `web/viewer/src/model`.
 
 The page reads archives with its own small zip reader in `web/viewer/src/archive`, on the browser's `DecompressionStream`. It reads only the entries it needs and checks their size limits and checksums. The Go tests keep the archive of the sample run as the golden file `internal/archive/testdata/fixture.diskbench.zip.golden`, and the frontend tests read the same file, so a format change on either side fails a test.
