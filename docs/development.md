@@ -75,9 +75,10 @@ The code is organized as follows:
 | `internal/runner` | Running fio, the monitor and `smartctl`; the run manifest |
 | `internal/fio` | Parsing fio's JSON+ output, logs and histograms |
 | `internal/results`, `internal/headline` | Loading runs, timeline analysis, and the headline number of each test |
-| `internal/report` | The run document, its CSV files, and the embedded viewer page |
+| `internal/report` | The run document and its CSV files |
 | `internal/archive` | Run archives |
-| `web/viewer` | The viewer page: a Solid and TypeScript app built into one HTML file |
+| `internal/viewer` | The built viewer page, embedded with the `viewer` build tag, and the server's handler for it |
+| `web/viewer` | The viewer page: a Solid and TypeScript app with routes |
 
 ## Tests
 
