@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/pkgshed/benchmarking-io/internal/fio"
-	"github.com/pkgshed/benchmarking-io/internal/jobfile"
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
-	"github.com/pkgshed/benchmarking-io/internal/monitor"
-	"github.com/pkgshed/benchmarking-io/internal/smart"
+	"github.com/pkgshed/diskbench/internal/fio"
+	"github.com/pkgshed/diskbench/internal/jobfile"
+	"github.com/pkgshed/diskbench/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/monitor"
+	"github.com/pkgshed/diskbench/internal/smart"
 )
 
 // Load reads a run directory. A job whose files cannot be read becomes a

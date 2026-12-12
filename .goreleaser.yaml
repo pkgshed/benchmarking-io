@@ -91,7 +91,7 @@ dockers_v2:
     labels: &image_metadata
       org.opencontainers.image.title: diskbench
       org.opencontainers.image.description: Evaluates a disk with a suite of fio jobs and builds an offline HTML report.
-      org.opencontainers.image.source: https://github.com/pkgshed/benchmarking-io
+      org.opencontainers.image.source: https://github.com/pkgshed/diskbench
       org.opencontainers.image.version: "{{ .Version }}"
       org.opencontainers.image.revision: "{{ .FullCommit }}"
       org.opencontainers.image.created: "{{ .CommitDate }}"
@@ -142,6 +142,6 @@ snapshot:
 release:
   github:
     owner: pkgshed
-    name: benchmarking-io
+    name: diskbench
   # Tags such as v1.2.0-rc.1 become pre-releases.
   prerelease: auto

@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
-	"github.com/pkgshed/benchmarking-io/internal/report"
-	"github.com/pkgshed/benchmarking-io/internal/results"
+	"github.com/pkgshed/diskbench/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/report"
+	"github.com/pkgshed/diskbench/internal/results"
 )
 
 // reportPage is the HTML file inside a report directory.

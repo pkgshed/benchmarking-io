@@ -1,4 +1,4 @@
-# benchmarking-io
+# diskbench
 
 `diskbench` evaluates a disk with [fio](https://github.com/axboe/fio) beyond peak sequential throughput. It runs a suite of fio job files that cover burst and sustained throughput, random IOPS, latency percentiles under load, queue depth, thread and block size scaling, mixed and contending workloads, page cache effects, flush latency, filesystem metadata and TRIM. It then builds an offline HTML report with coordinated charts, plus CSV and JSON files for your own analysis. Each run is also packed into one archive file, and the report page opens up to eight archives from your disk to compare them against a baseline.
 
@@ -377,7 +377,7 @@ Each archive of a release, and its `checksums.txt`, has a signature next to it: 
 
 ```sh
 cosign verify-blob \
-  --certificate-identity "https://github.com/pkgshed/benchmarking-io/.github/workflows/goreleaser.yml@refs/tags/TAG" \
+  --certificate-identity "https://github.com/pkgshed/diskbench/.github/workflows/goreleaser.yml@refs/tags/TAG" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --bundle ARCHIVE.sigstore.json \
   ARCHIVE
@@ -389,7 +389,7 @@ To verify the container image, run the following command:
 
 ```sh
 cosign verify \
-  --certificate-identity "https://github.com/pkgshed/benchmarking-io/.github/workflows/goreleaser.yml@refs/tags/TAG" \
+  --certificate-identity "https://github.com/pkgshed/diskbench/.github/workflows/goreleaser.yml@refs/tags/TAG" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   ghcr.io/pkgshed/diskbench:VERSION
 ```

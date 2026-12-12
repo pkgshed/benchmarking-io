@@ -10,10 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"gotest.tools/v3/golden"
 
-	"github.com/pkgshed/benchmarking-io/internal/catalogue"
-	"github.com/pkgshed/benchmarking-io/internal/profile"
-	"github.com/pkgshed/benchmarking-io/internal/target"
-	"github.com/pkgshed/benchmarking-io/internal/units"
+	"github.com/pkgshed/diskbench/internal/catalogue"
+	"github.com/pkgshed/diskbench/internal/profile"
+	"github.com/pkgshed/diskbench/internal/target"
+	"github.com/pkgshed/diskbench/internal/units"
 )
 
 // testdata/suite holds three jobs: one for any target, one that needs a

@@ -1,4 +1,4 @@
-module github.com/pkgshed/benchmarking-io
+module github.com/pkgshed/diskbench
 
 go 1.27.5
 

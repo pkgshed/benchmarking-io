@@ -4,10 +4,10 @@
 package results
 
 import (
-	"github.com/pkgshed/benchmarking-io/internal/fio"
-	"github.com/pkgshed/benchmarking-io/internal/jobfile"
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
-	"github.com/pkgshed/benchmarking-io/internal/monitor"
+	"github.com/pkgshed/diskbench/internal/fio"
+	"github.com/pkgshed/diskbench/internal/jobfile"
+	"github.com/pkgshed/diskbench/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/monitor"
 )
 
 // Run is a loaded run directory.

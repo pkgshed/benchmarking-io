@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 
-	"github.com/pkgshed/benchmarking-io/internal/archive"
-	"github.com/pkgshed/benchmarking-io/internal/results"
+	"github.com/pkgshed/diskbench/internal/archive"
+	"github.com/pkgshed/diskbench/internal/results"
 )
 
 // ArchiveCmd packs a run into one file for the report page.

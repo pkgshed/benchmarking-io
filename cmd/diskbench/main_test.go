@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"gotest.tools/v3/golden"
 
-	"github.com/pkgshed/benchmarking-io/internal/archive"
-	"github.com/pkgshed/benchmarking-io/internal/profile"
+	"github.com/pkgshed/diskbench/internal/archive"
+	"github.com/pkgshed/diskbench/internal/profile"
 )
 
 // fixtureRun is the recorded run of the results package.

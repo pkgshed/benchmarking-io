@@ -1,4 +1,4 @@
-module github.com/pkgshed/benchmarking-io/tools/freigabezeug
+module github.com/pkgshed/diskbench/tools/freigabezeug
 
 go 1.27.5
 

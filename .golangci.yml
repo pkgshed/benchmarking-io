@@ -50,7 +50,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/pkgshed/benchmarking-io
+        - github.com/pkgshed/diskbench
 
 issues:
   # Report every finding instead of the first few per linter.

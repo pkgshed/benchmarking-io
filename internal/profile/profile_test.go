@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pkgshed/benchmarking-io/internal/units"
+	"github.com/pkgshed/diskbench/internal/units"
 )
 
 func TestParse(t *testing.T) {

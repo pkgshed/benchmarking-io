@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/pkgshed/benchmarking-io/internal/catalogue"
-	"github.com/pkgshed/benchmarking-io/internal/jobfile"
-	"github.com/pkgshed/benchmarking-io/internal/profile"
-	"github.com/pkgshed/benchmarking-io/internal/target"
-	"github.com/pkgshed/benchmarking-io/internal/units"
+	"github.com/pkgshed/diskbench/internal/catalogue"
+	"github.com/pkgshed/diskbench/internal/jobfile"
+	"github.com/pkgshed/diskbench/internal/profile"
+	"github.com/pkgshed/diskbench/internal/target"
+	"github.com/pkgshed/diskbench/internal/units"
 )
 
 // PlannedJob is a job the profile selected, with the reason it will not

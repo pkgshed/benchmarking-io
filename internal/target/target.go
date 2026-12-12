@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/pkgshed/benchmarking-io/internal/units"
+	"github.com/pkgshed/diskbench/internal/units"
 )
 
 // Kind says whether jobs write to a file or to a raw device.

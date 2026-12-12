@@ -15,10 +15,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/pkgshed/benchmarking-io/internal/fio"
-	"github.com/pkgshed/benchmarking-io/internal/manifest"
-	"github.com/pkgshed/benchmarking-io/internal/monitor"
-	"github.com/pkgshed/benchmarking-io/internal/units"
+	"github.com/pkgshed/diskbench/internal/fio"
+	"github.com/pkgshed/diskbench/internal/manifest"
+	"github.com/pkgshed/diskbench/internal/monitor"
+	"github.com/pkgshed/diskbench/internal/units"
 )
 
 // percentileList is what fio prints in its own report. diskbench computes

@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/pkgshed/benchmarking-io/internal/jobfile"
+	"github.com/pkgshed/diskbench/internal/jobfile"
 )
 
 // stepTimeline builds one sample per second: fast for the first

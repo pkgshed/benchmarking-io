@@ -21,8 +21,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/pkgshed/benchmarking-io/internal/sysinfo"
-	"github.com/pkgshed/benchmarking-io/internal/target"
+	"github.com/pkgshed/diskbench/internal/sysinfo"
+	"github.com/pkgshed/diskbench/internal/target"
 )
 
 // SchemaVersion changes when run.json changes incompatibly.
